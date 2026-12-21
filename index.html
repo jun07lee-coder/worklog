@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>굴착기 작업확인서</title>
+<meta name="claude:search" content="굴착기 작업확인서를 휴대폰에서 작성하고 손가락 서명을 받는 작업일보 앱. 확인서를 그림으로 저장하고, 월별·거래처별 금액과 미수금을 모아 본다. 중장비 작업일지.">
+<style>
+:root{color-scheme:light dark;--bg:#f4f3ee;--card:#fff;--ink:#17181a;--mut:#60636a;--line:#c9c8c0;--acc:#f2b705;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--card:#1f2124;--ink:#f1f1ee;--mut:#a7abb2;--line:#41444a;--bad:#ff8a80}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:12px 14px 40px}
+h1{font-size:22px;margin:6px 0 12px;text-align:center;letter-spacing:.15em}
+h2{font-size:18px;margin:20px 0 8px}
+input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:11px;width:100%;min-width:0}
+button{cursor:pointer;font-weight:600}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:8px;padding:12px;margin-top:8px}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%;min-width:0}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0;text-align:center}
+#cal button{padding:6px 0;font-size:15px;min-height:48px;line-height:1.2}#cal button.has{background:var(--acc);color:#17181a}
+#cal button[aria-pressed=true]{outline:3px solid var(--ink)}#cal small{display:block;font-size:11px}
+#stmt img{width:100%;border:1px solid var(--line);margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{width:auto}
+#dlist label{display:flex;gap:10px;align-items:center;color:inherit;font-size:16px;margin:0 0 8px}#dlist input{width:26px;height:26px;flex:none}
+#dlist img{width:56px;height:56px;object-fit:cover}#dlist span{overflow-wrap:anywhere}
+.p{background:var(--acc);color:#17181a;border-color:var(--acc)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+nav{display:flex;gap:8px;margin-bottom:12px}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
+.mut{color:var(--mut);font-size:14px}.due{color:var(--bad);font-weight:700}
+#msg{position:sticky;bottom:8px;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;text-align:center}
+#preview img{width:100%;border:1px solid var(--line);margin-top:10px}
+#copybox{height:160px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>작업확인서</h1>
+<nav><button id="t1" aria-selected="true">작성</button><button id="t2" aria-selected="false">장부</button><button id="t3" aria-selected="false">등록</button><button id="t4" aria-selected="false">서류</button></nav>
+<p class="mut" id="state">저장소 연결 중…</p>
+
+<form id="f">
+<label for="date">날짜</label><input type="date" id="date" required>
+<label>내 장비 (누르면 자동 입력)</label><div id="eqchips" class="chips"></div>
+<label for="type">차종</label><input id="type">
+<label for="num">차량번호</label><input id="num">
+<label for="driver">기사명</label><input id="driver">
+<label>저장한 거래처 (누르면 자동 입력)</label><div id="cochips" class="chips"></div>
+<label for="company">회사명 (거래처)</label><input id="company" list="companies" required><datalist id="companies"></datalist>
+<label for="phone">담당자 휴대폰</label><input id="phone" type="tel" placeholder="한 번 저장하면 다음부터 자동">
+<label for="place">작업장소</label><input id="place">
+<label for="work">작업내용</label><textarea id="work" rows="3" placeholder="키보드의 마이크를 눌러 말해도 됩니다"></textarea>
+<label for="time1">작업시간</label><input id="time1" placeholder="예: 08:00 ~ 12:00">
+<input id="time2" aria-label="작업시간 둘째 줄" placeholder="예: 13:00 ~ 17:00" style="margin-top:6px">
+<div class="row">
+<div><label for="price">단가(원)</label><input id="price" inputmode="numeric"></div>
+<div><label for="qty">수량(일·시간)</label><input id="qty" inputmode="decimal"></div>
+</div>
+<label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric">
+<label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
+<button type="button" id="clear" style="margin-top:6px">서명 지우기</button>
+<div class="row" style="margin-top:14px"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
+<button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
+<div id="preview"></div>
+<a id="sms" class="btn p">담당자에게 문자 보내기</a>
+<button type="button" id="copyone" style="margin-top:8px">번호·내용 보기 / 내용 복사 (카톡용)</button>
+<textarea id="onebox" rows="9" hidden readonly style="margin-top:8px"></textarea>
+</form>
+
+<section id="book" hidden>
+<label for="month">월</label><input type="month" id="month">
+<div id="cal"></div>
+<button type="button" id="addday" class="p" hidden></button>
+<p class="mut">노란 날짜가 일한 날입니다. 지난 날짜를 누르면 그날 작업을 새로 쓸 수 있습니다. 고칠 때는 아래 목록의 '열기'를 누르세요.</p>
+<div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
+<h2>거래명세표</h2>
+<label for="sno">등록번호</label><input id="sno">
+<label for="saddr">주소</label><input id="saddr">
+<label><input type="checkbox" id="vat" style="width:auto"> 부가세 10% 별도로 더하기</label>
+<button id="mk" class="p">선택한 회사 거래명세표 만들기</button>
+<div id="stmt"></div>
+<h2>이 달 합계</h2>
+<div id="sum"></div>
+<button id="copy" class="p">이 달 청구 내역 복사</button>
+<textarea id="copybox" hidden readonly></textarea>
+<h2>작업 목록</h2>
+<div id="list"></div>
+</section>
+<section id="reg" hidden>
+<p class="mut">한 번 저장한 기록의 장비와 거래처는 여기에 자동으로 등록됩니다.</p>
+<h2>내 장비</h2>
+<div class="row"><input id="etype" placeholder="차종" aria-label="장비 차종"><input id="enum" placeholder="차량번호" aria-label="장비 차량번호"></div>
+<button type="button" id="eadd" class="p" style="margin-top:8px">장비 등록</button><div id="elist" style="margin-top:8px"></div>
+<h2>거래처</h2>
+<div class="row"><input id="cname" placeholder="회사명" aria-label="거래처 회사명"><input id="cphone" type="tel" placeholder="담당자 휴대폰" aria-label="거래처 담당자 휴대폰"></div>
+<button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
+<h2>기록 백업</h2>
+<p class="mut">작업 기록·장비·거래처를 파일로 보관합니다. 서류는 포함되지 않습니다.</p>
+<button type="button" id="bout">백업 파일 저장</button>
+<label class="btn">백업 파일 불러오기<input id="bin" type="file" hidden></label>
+</section>
+<section id="docs" hidden>
+<p class="mut">서류는 이 휴대폰 안에만 저장됩니다. 원본은 갤러리에도 남겨 두세요.</p>
+<label class="btn p">+ 서류 넣기 (사진·PDF)<input id="dadd" type="file" accept="image/*,application/pdf" multiple hidden></label>
+<div id="dlist" style="margin-top:10px"></div>
+<h2>받는 거래처</h2><div id="dchips" class="chips"></div>
+<label for="dtel">담당자 휴대폰 (새 거래처는 직접 입력)</label><input id="dtel" type="tel">
+<button type="button" id="dsend" class="p" style="margin-top:12px">선택한 서류 보내기</button>
+</section>
+<p id="msg" role="status" hidden></p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const IDS=['date','type','num','driver','company','phone','place','work','time1','time2','price','qty','amount'];
+const BIZ='성주종합건기(대동중기)', TEL='010-4119-4040';
+let logs=[], editId=null, signature='', store=null, downloads=null, timer;
+const num=v=>Number(String(v||'').replace(/[^\d.]/g,''))||0;
+const won=n=>n.toLocaleString('ko-KR')+'원';
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3500)}
+
+const pad=$('sign'), px=pad.getContext('2d');let down=false;
+const pos=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*220/r.height]};
+pad.onpointerdown=e=>{down=true;pad.setPointerCapture(e.pointerId);px.lineWidth=4;px.lineCap='round';px.strokeStyle='#000';px.beginPath();px.moveTo(...pos(e))};
+pad.onpointermove=e=>{if(down){px.lineTo(...pos(e));px.stroke()}};
+pad.onpointerup=pad.onpointercancel=()=>{if(down){down=false;signature=pad.toDataURL('image/png');keep()}};
+function showSign(s){signature=s||'';px.clearRect(0,0,600,220);if(s){const i=new Image();i.onload=()=>px.drawImage(i,0,0);i.src=s}}
+$('clear').onclick=()=>{showSign('');keep()};
+
+const read=()=>{const o={sign:signature};IDS.forEach(k=>o[k]=$(k).value.trim());return o};
+function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');showSign(o.sign);$('preview').textContent='';$('onebox').hidden=true;link()}
+function blank(){editId=null;const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
+function keep(){window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
+$('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
+function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,`시간: ${[o.time1,o.time2].filter(Boolean).join(', ')}`,`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
+function link(){const o=read(),n=o.phone.replace(/[^\d+]/g,'');$('sms').href=n?`sms:${n}?&body=${encodeURIComponent(message(o))}`:'#'}
+$('sms').onclick=e=>{link();if($('sms').getAttribute('href')==='#'){e.preventDefault();say('담당자 휴대폰 번호를 넣어 주세요')}else say('문자창이 안 열리면 아래 내용 복사를 눌러 주세요')};
+$('f').addEventListener('input',link);$('sign').addEventListener('pointerup',link);
+$('company').addEventListener('change',()=>{const l=logs.find(x=>x.company===$('company').value.trim()&&x.phone);$('phone').value=l?l.phone:'';link();keep()});
+$('copyone').onclick=async()=>{const o=read(),t=message(o);$('onebox').value=(o.phone?`받는 번호: ${o.phone}\n\n`:'')+t;$('onebox').hidden=false;
+ try{await navigator.clipboard.writeText(t);say('내용을 복사했습니다. 카톡에 붙여넣으세요')}catch(e){$('onebox').select();say('아래 글을 길게 눌러 복사하세요')}};
+$('new').onclick=()=>{blank();keep()};
+
+$('f').onsubmit=async e=>{e.preventDefault();if(!store)return;
+ const id=editId||'w'+Date.now().toString(36), old=logs.find(l=>l.id===id);
+ $('save').disabled=true;
+ try{const o=read();await store.put(id,{...o,paid:!!old?.paid});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;$('save').textContent='수정 저장';say('저장했습니다')}
+ catch(err){say('저장 실패. 인터넷을 확인하고 다시 눌러 주세요')}
+ $('save').disabled=false};
+
+function sheet(o){const c=document.createElement('canvas');c.width=1000;c.height=1400;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,1000,1400);g.fillStyle=g.strokeStyle='#000';g.textAlign='center';g.textBaseline='middle';g.lineWidth=2;
+ g.font='bold 64px sans-serif';g.fillText('작 업 확 인 서',500,100);g.fillRect(250,150,500,3);g.fillRect(250,158,500,3);
+ const rows=[['차종',o.type],['차량번호',o.num],['기사명',o.driver],['회사명',o.company],['작업장소',o.place],['작업내용',o.work],['작업시간',[o.time1,o.time2]],['확인','']];
+ let y=200;
+ rows.forEach(([name,val])=>{const h=name==='작업시간'?180:name==='작업내용'?170:name==='확인'?150:90;
+  g.strokeRect(70,y,860,h);g.strokeRect(70,y,260,h);g.font='36px sans-serif';g.textAlign='center';g.fillText(name,200,y+h/2);
+  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>g.fillText(v||'',630,y+45+i*90,560))}
+  else if(val){const lines=[''];for(const ch of val){const n=lines.length-1;if(ch==='\n')lines.push('');else if(g.measureText(lines[n]+ch).width>560)lines.push(ch);else lines[n]+=ch}
+   const size=Math.min(36,(h-20)/lines.length/1.2);g.font=size+'px sans-serif';
+   lines.forEach((l,i)=>g.fillText(l,630,y+h/2+(i-(lines.length-1)/2)*size*1.2))}
+  y+=h});
+ const d=new Date(o.date+'T00:00:00');g.textAlign='center';g.font='34px sans-serif';
+ g.fillText(`${d.getFullYear()}년   ${d.getMonth()+1}월   ${d.getDate()}일   ${'일월화수목금토'[d.getDay()]}요일`,500,1270);
+ g.font='bold 52px sans-serif';g.fillText(BIZ,500,1335);g.font='34px sans-serif';g.fillText('☎ '+TEL,500,1382);
+ return c}
+function makeImage(o){return new Promise(done=>{const draw=img=>{const c=sheet({...o,sign:''});if(img)c.getContext('2d').drawImage(img,430,1002,400,146);done(c)};
+ if(!o.sign)return draw();const i=new Image();i.onload=()=>draw(i);i.onerror=()=>draw();i.src=o.sign})}
+$('make').onclick=async()=>{const o=read();if(!o.date){say('날짜를 넣어 주세요');return}
+ const c=await makeImage(o), box=$('preview');box.textContent='';
+ const img=new Image();img.src=c.toDataURL('image/png');img.alt='작업확인서';box.append(img);
+ const tip=document.createElement('p');tip.className='mut';tip.textContent='그림을 길게 눌러 저장·공유해 보세요. 안 되면 화면을 캡처하세요.';box.append(tip);shareButton(box,c,`작업확인서_${o.date}.png`);
+ if(downloads){const b=document.createElement('button');b.type='button';b.className='p';b.textContent='휴대폰에 그림 저장';
+  b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`작업확인서_${o.date}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
+ img.scrollIntoView({behavior:'smooth'})};
+
+async function share(files){if(!navigator.canShare?.({files})){say('보내기가 안 됩니다. 삼성 인터넷이나 크롬에서 열어 주세요');return}
+ try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say('보내지 못했습니다. 나눠서 보내 보세요')}}
+function shareButton(box,c,name){const b=el('button','문자·카톡으로 그림 보내기','p');b.type='button';b.style.marginTop='8px';
+ b.onclick=()=>c.toBlob(blob=>share([new File([blob],name,{type:'image/png'})]));box.append(b)}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+const ofMonth=()=>logs.filter(l=>l.date.startsWith($('month').value));
+let day='';
+const picked=()=>ofMonth().filter(l=>(!$('fc').value||l.company===$('fc').value)&&(!$('fp').value||(l.place||'')===$('fp').value));
+const shown=()=>picked().filter(l=>!day||l.date===day);
+function options(sel,all,values){const cur=sel.value;sel.replaceChildren(new Option(all,''),...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
+function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
+ options($('fc'),'모든 회사',ofMonth().map(l=>l.company));
+ options($('fp'),'모든 현장',ofMonth().filter(l=>!$('fc').value||l.company===$('fc').value).map(l=>l.place));
+ const cells=[...'일월화수목금토'].map(d=>el('div',d,'mut'));
+ for(let i=new Date(y,m-1,1).getDay();i>0;i--)cells.push(el('div',''));
+ for(let d=1;d<=new Date(y,m,0).getDate();d++){const date=$('month').value+'-'+String(d).padStart(2,'0'),n=picked().filter(l=>l.date===date),b=el('button',d,n.length?'has':'');
+  b.type='button';b.setAttribute('aria-pressed',day===date);if(n.length)b.append(el('small',n.length+'건'));
+  b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
+ $('cal').replaceChildren(...cells)}
+$('fc').onchange=()=>{$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
+
+function statement(list,company){const h=640+list.length*56,c=document.createElement('canvas');c.width=1000;c.height=h;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,1000,h);g.fillStyle=g.strokeStyle='#000';g.textBaseline='middle';
+ const text=(t,x,y,a='left',w=900,f='28px sans-serif')=>{g.font=f;g.textAlign=a;g.fillText(t,x,y,w)};
+ text('거 래 명 세 표',500,70,'center',900,'bold 56px sans-serif');
+ text(company+' 귀하',40,160,'left',450,'bold 34px sans-serif');text(`${$('month').value.replace('-','년 ')}월분`,40,210);
+ [`상호: ${BIZ}`,`등록번호: ${$('sno').value}`,`대표: 송준칠`,`주소: ${$('saddr').value}`,`전화: ${TEL}`].forEach((t,i)=>text(t,500,145+i*40,'left',460,'26px sans-serif'));
+ const cols=[30,140,360,790,970];let y=360;
+ const row=(v,bold)=>{v.forEach((t,i)=>{g.strokeRect(cols[i],y,cols[i+1]-cols[i],56);const f=(bold?'bold ':'')+'26px sans-serif',w=cols[i+1]-cols[i]-16;
+   if(i===3)text(t,cols[4]-8,y+28,'right',w,f);else text(t,cols[i]+8,y+28,'left',w,f)});y+=56};
+ row(['날짜','현장','작업내용','금액'],true);
+ let sum=0;list.forEach(l=>{sum+=num(l.amount);row([l.date.slice(5),l.place||'',l.work||'',won(num(l.amount))])});
+ const tax=$('vat').checked?Math.round(sum*0.1):0;y+=30;
+ if(tax){text(`공급가액 ${won(sum)}`,960,y,'right');y+=42;text(`부가세 ${won(tax)}`,960,y,'right');y+=46}
+ text(`합계 ${won(sum+tax)}`,960,y,'right',900,'bold 40px sans-serif');
+ return c}
+$('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='';
+ if(!company){say('위에서 회사를 먼저 골라 주세요');return}
+ const list=picked().sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('기록이 없습니다');return}
+ const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
+ shareButton(box,c,`거래명세표_${$('month').value}.png`);
+ const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
+ if(downloads){const b=el('button','거래명세표 그림 저장','p');b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`거래명세표_${$('month').value}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
+ else box.append(el('p','화면을 캡처해 주세요.','mut'))};
+function render(){
+ $('companies').replaceChildren(...[...new Set(logs.map(l=>l.company))].map(c=>new Option(c,c)));
+ const m=ofMonth(), by={};let total=0,due=0;
+ m.forEach(l=>{const a=num(l.amount),b=by[l.company]||={n:0,t:0,d:0};b.n++;b.t+=a;total+=a;if(!l.paid){b.d+=a;due+=a}});
+ const unpaidAll=logs.filter(l=>!l.paid).reduce((s,l)=>s+num(l.amount),0);
+ const head=el('div','','item');head.append(el('div',`이 달 ${m.length}건 · ${won(total)}`),el('div',`이 달 미수 ${won(due)}`,'due'),el('div',`전체 기간 미수 ${won(unpaidAll)}`,'mut'));
+ $('sum').replaceChildren(head,...Object.entries(by).map(([c,b])=>{const d=el('div','','item');d.append(el('b',c),el('div',`${b.n}건 · ${won(b.t)} · 미수 ${won(b.d)}`));return d}));
+ calendar();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
+ $('list').replaceChildren(...(v.length?v.map(l=>{const d=el('div','','item'),r=el('div','','row');
+  d.append(el('b',`${l.date.slice(5)} ${l.company}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${l.paid?'입금 완료':'미입금'}${l.sign?' · 서명 있음':''}`,l.paid?'mut':'due'));
+  const paid=el('button',l.paid?'미입금으로':'입금 확인'),edit=el('button','열기'),del=el('button','삭제');
+  const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
+  paid.onclick=()=>{const{id,...o}=l;run(store.put(id,{...o,paid:!l.paid}))};
+  edit.onclick=()=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(true);keep()};
+  del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
+  r.append(paid,edit,del);d.append(r);return d}):[el('p','해당하는 기록이 없습니다.','mut')]))}
+function tab(n){n=n===true?1:n;['f','book','reg','docs'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render()}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
+$('month').value=today().slice(0,7);$('month').onchange=()=>{day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
+$('copy').onclick=async()=>{const m=ofMonth().slice().sort((a,b)=>a.company.localeCompare(b.company)||a.date.localeCompare(b.date));
+ if(!m.length){say('이 달 기록이 없습니다');return}
+ let out=`${BIZ} ${Number($('month').value.slice(5))}월 작업 내역`,cur=null,sum=0;
+ const close=()=>{if(cur!==null)out+=`\n합계 ${won(sum)}`};
+ m.forEach(l=>{if(l.company!==cur){close();cur=l.company;sum=0;out+=`\n\n[${cur}]`}sum+=num(l.amount);out+=`\n${l.date.slice(5)} ${l.place} ${l.work} ${won(num(l.amount))}${l.paid?' (입금)':''}`});
+ close();out+=`\n\n문의 ${TEL}`;
+ $('copybox').value=out;$('copybox').hidden=false;
+ try{await navigator.clipboard.writeText(out);say('복사했습니다. 보낼 거래처 부분만 남겨서 보내세요')}catch(e){$('copybox').select();say('아래 글을 길게 눌러 복사하세요')}};
+
+let items=[];
+const equips=()=>items.filter(i=>i.kind==='eq'), clients=()=>items.filter(i=>i.kind==='co');
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+async function saveEquip(type,n){if(!type&&!n)return;if(equips().some(e=>e.type===type&&e.num===n))return;await store.put(newId('e'),{kind:'eq',type,num:n})}
+async function saveClient(name,phone){if(!name)return;const old=clients().find(c=>c.name===name);if(old&&(!phone||old.phone===phone))return;await store.put(old?old.id:newId('c'),{kind:'co',name,phone:phone||''})}
+function registry(){
+ const chip=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=()=>{fn();link();keep()};return b};
+ const none=()=>el('span','아직 없습니다. 등록 탭에서 넣어 주세요.','mut');
+ const e=equips(),c=clients().sort((a,b)=>a.name.localeCompare(b.name));
+ $('eqchips').replaceChildren(...(e.length?e.map(x=>chip(`${x.type} ${x.num}`,()=>{$('type').value=x.type;$('num').value=x.num})):[none()]));
+ $('cochips').replaceChildren(...(c.length?c.map(x=>chip(x.name,()=>{$('company').value=x.name;$('phone').value=x.phone||''})):[none()]));
+ $('dchips').replaceChildren(...c.map(x=>chip(x.name,()=>{$('dtel').value=x.phone||'';say(x.name+' 선택')})));
+ const line=(x,label)=>{const d=el('div','','item'),del=el('button','삭제');d.append(el('div',label),del);del.type='button';
+  del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};return d};
+ $('elist').replaceChildren(...e.map(x=>line(x,`${x.type} ${x.num}`)));
+ $('clist').replaceChildren(...c.map(x=>line(x,`${x.name} ${x.phone||''}`)))}
+const tryAdd=async(fn,ids)=>{if(!store)return;try{await fn();ids.forEach(i=>$(i).value='');say('저장했습니다')}catch(e){say('저장 실패. 다시 눌러 주세요')}};
+$('eadd').onclick=()=>{const t=$('etype').value.trim(),n=$('enum').value.trim();if(!t&&!n){say('차종이나 차량번호를 넣어 주세요');return}tryAdd(()=>saveEquip(t,n),['etype','enum'])};
+$('cadd').onclick=()=>{const n=$('cname').value.trim();if(!n){say('회사명을 넣어 주세요');return}tryAdd(()=>saveClient(n,$('cphone').value.trim()),['cname','cphone'])};
+$('addday').onclick=()=>{blank();$('date').value=day;keep();tab(1);scrollTo(0,0)};
+function update(all){items=all.filter(x=>x.kind);registry();const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));render()}
+function ready(note){$('state').textContent=note;$('state').hidden=!note;$('save').disabled=false}
+function local(){let data={};try{data=JSON.parse(localStorage.getItem('worklogs'))||{}}catch(e){}
+ const flush=()=>update(Object.entries(data).map(([id,o])=>({...o,id})));
+ const write=async next=>{localStorage.setItem('worklogs',JSON.stringify(next));data=next;flush()};
+ store={put:(id,o)=>write({...data,[id]:o}),del:id=>{const n={...data};delete n[id];return write(n)}};
+ ready('이 휴대폰 안에만 저장됩니다.');flush()}
+async function connect(){
+ if(!window.claude){downloads={save:async({filename,data})=>saveFile(data,filename)}}
+ try{downloads=await window.claude?.use('downloads')}catch(e){}
+ let db=null,uid=null;
+ try{db=await window.claude?.use('db');const u=await window.claude?.use('user');uid=await u?.id()}catch(e){}
+ if(!db||!uid){local();return}
+ const col=db.collection('data/users/'+uid);
+ store={put:(id,o)=>col.doc(id).set(o),del:id=>col.doc(id).delete()};
+ const slow=setTimeout(()=>$('state').textContent='불러오는 중입니다. 계속 이러면 인터넷을 확인하세요.',10000);
+ let first=true;
+ col.onSnapshot(s=>{clearTimeout(slow);update(s.docs.map(d=>({...d.data(),id:d.id})));
+  if(first){first=false;ready('');if(!editId){const last=logs[0];if(last)['type','num','driver'].forEach(k=>{if(!$(k).value)$(k).value=last[k]||''})}}},
+  ()=>{clearTimeout(slow);$('state').hidden=false;$('state').textContent='저장 기록을 불러오지 못했습니다. 다시 열어 주세요.'})}
+let ddb,docs=[];const chosen=new Set();
+const dbo=indexedDB.open('docbox',1);
+dbo.onupgradeneeded=()=>dbo.result.createObjectStore('docs',{keyPath:'id'});
+dbo.onsuccess=()=>{ddb=dbo.result;load()};
+dbo.onerror=()=>say('저장소를 열 수 없습니다. 인터넷 창의 비밀 모드를 끄고 열어 주세요.');
+const st=m=>ddb.transaction('docs',m).objectStore('docs');
+function load(){const r=st('readonly').getAll();r.onsuccess=()=>{docs=r.result;draw()}}
+function delButton(fn){const b=el('button','삭제');b.onclick=()=>{if(b.textContent==='삭제')b.textContent='정말 삭제';else fn()};return b}
+function draw(){$('dlist').replaceChildren(...docs.map(d=>{const box=el('div',''),l=el('label',''),c=el('input','');box.className='item';c.type='checkbox';c.checked=chosen.has(d.id);
+ c.onchange=()=>c.checked?chosen.add(d.id):chosen.delete(d.id);l.append(c);
+ if(d.file.type.startsWith('image/')){const i=el('img','');i.src=URL.createObjectURL(d.file);i.onload=()=>URL.revokeObjectURL(i.src);i.alt='';l.append(i)}
+ l.append(el('span',d.file.name));box.append(l,delButton(()=>{chosen.delete(d.id);st('readwrite').delete(d.id).onsuccess=load}));return box}))}
+$('dadd').onchange=e=>{if(!ddb)return;const s=st('readwrite');[...e.target.files].forEach((f,i)=>s.put({id:Date.now()+'-'+i,file:f}));
+ s.transaction.oncomplete=()=>{e.target.value='';navigator.storage?.persist?.();say('저장했습니다');load()};s.transaction.onabort=()=>say('저장 공간이 부족해 저장하지 못했습니다')};
+$('dsend').onclick=()=>{const files=docs.filter(x=>chosen.has(x.id)).map(x=>x.file);if(!files.length){say('보낼 서류를 체크해 주세요');return}
+ const t=$('dtel').value.trim();if(t)navigator.clipboard?.writeText(t).then(()=>say('번호를 복사했습니다. 받는 사람 칸에 붙여넣으세요')).catch(()=>{});share(files)};
+function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+$('bout').onclick=()=>saveFile(new Blob([localStorage.getItem('worklogs')||'{}'],{type:'application/json'}),`작업기록백업_${today()}.json`);
+$('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());
+ if(!Object.values(n).every(o=>o&&(o.kind||typeof o.date==='string'&&typeof o.company==='string')))throw 0;
+ for(const[id,o]of Object.entries(n))await store.put(id,o);say('불러왔습니다')}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
+['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
+function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
