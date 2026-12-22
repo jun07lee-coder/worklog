@@ -25,6 +25,7 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 #dlist label{display:flex;gap:10px;align-items:center;color:inherit;font-size:16px;margin:0 0 8px}#dlist input{width:26px;height:26px;flex:none}
 #dlist img{width:56px;height:56px;object-fit:cover}#dlist span{overflow-wrap:anywhere}
 #spick label{display:flex;gap:10px;align-items:center;color:inherit;font-size:16px}#spick input{width:26px;height:26px;flex:none}
+.bar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:10px 0;margin-top:14px}
 .p{background:var(--acc);color:#17181a;border-color:var(--acc)}
 .row{display:flex;gap:8px}.row>*{flex:1}
 nav{display:flex;gap:8px;margin-bottom:12px}
@@ -34,9 +35,10 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
 .item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
 .mut{color:var(--mut);font-size:14px}.due{color:var(--bad);font-weight:700}
-#msg{position:sticky;bottom:8px;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;text-align:center}
+#msg{position:sticky;bottom:72px;z-index:6;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;text-align:center}
 #preview img{width:100%;border:1px solid var(--line);margin-top:10px}
 #copybox{height:160px;margin-top:8px}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:17px}.chk input{width:24px;height:24px}#ghbox{margin-top:6px}
 </style>
 </head>
 <body>
@@ -66,7 +68,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric">
 <label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
 <button type="button" id="clear" style="margin-top:6px">서명 지우기</button>
-<div class="row" style="margin-top:14px"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
+<div class="row bar"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
 <button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
 <div id="preview"></div>
 <a id="sms" class="btn p">담당자에게 문자 보내기</a>
@@ -108,6 +110,16 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <h2>거래처</h2>
 <div class="row"><input id="cname" placeholder="회사명" aria-label="거래처 회사명"><input id="cphone" type="tel" placeholder="담당자 휴대폰" aria-label="거래처 담당자 휴대폰"></div>
 <button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
+<h2>확인서 자동 보관</h2>
+<p class="mut">저장을 누르면 작업확인서 그림이 자동으로 만들어져 아래 방식으로 보관됩니다.</p>
+<label class="chk"><input type="checkbox" id="autodl"> 휴대폰에 그림 자동 저장 (다운로드 폴더)</label>
+<label class="chk"><input type="checkbox" id="autogh"> 깃허브 비공개 저장소에 자동 올리기</label>
+<div id="ghbox">
+<input id="ghrepo" placeholder="저장소 (예: jun07lee-coder/worklog-files)" aria-label="깃허브 저장소">
+<input id="ghtoken" type="password" placeholder="토큰 (이 휴대폰에만 저장됩니다)" aria-label="깃허브 토큰" style="margin-top:8px">
+<button type="button" id="ghtest" style="margin-top:8px">깃허브 연결 시험</button>
+</div>
+<p id="archmsg" class="mut"></p>
 <h2>기록 백업</h2>
 <p class="mut">작업 기록·장비·거래처를 파일로 보관합니다. 서류는 포함되지 않습니다.</p>
 <button type="button" id="bout">백업 파일 저장</button>
@@ -165,12 +177,14 @@ function newKeep(date){const o=read();const next=date||(editId&&o.date?addDay(o.
 IDS.forEach(k=>$(k).addEventListener('focus',()=>{if(carried.has(k)){carried.delete(k);try{$(k).select()}catch(e){}}}));
 $('new').onclick=()=>newKeep();
 
-$('f').onsubmit=async e=>{e.preventDefault();if(!store)return;
+let saving=false;
+$('f').onsubmit=async e=>{e.preventDefault();if(!store||saving)return;if(!$('f').reportValidity())return;saving=true;
  const id=editId||'w'+Date.now().toString(36), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
- try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.inv?{inv:old.inv}:{})});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;$('save').textContent='수정 저장';say('저장했습니다')}
+ try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.inv?{inv:old.inv}:{})});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;$('save').textContent='수정 저장';say('저장했습니다');archive(id,o)}
  catch(err){say('저장 실패. 인터넷을 확인하고 다시 눌러 주세요')}
- $('save').disabled=false};
+ $('save').disabled=false;saving=false};
+$('save').addEventListener('pointerdown',e=>{e.preventDefault();$('f').requestSubmit()});
 
 function sheet(o){const c=document.createElement('canvas');c.width=1000;c.height=1400;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,1000,1400);g.fillStyle=g.strokeStyle='#000';g.textAlign='center';g.textBaseline='middle';g.lineWidth=2;
@@ -179,7 +193,7 @@ function sheet(o){const c=document.createElement('canvas');c.width=1000;c.height
  let y=200;
  rows.forEach(([name,val])=>{const h=name==='작업시간'?180:name==='작업내용'?170:name==='확인'?150:90;
   g.strokeRect(70,y,860,h);g.strokeRect(70,y,260,h);g.font='36px sans-serif';g.textAlign='center';g.fillText(name,200,y+h/2);
-  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>{g.font=i===0&&hoursText(o)?'bold 52px sans-serif':'36px sans-serif';g.fillText(v||'',630,y+45+i*90,560)})}
+  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>{g.font='36px sans-serif';g.fillText(v||'',630,y+45+i*90,560)})}
   else if(val){const lines=[''];for(const ch of val){const n=lines.length-1;if(ch==='\n')lines.push('');else if(g.measureText(lines[n]+ch).width>560)lines.push(ch);else lines[n]+=ch}
    const size=Math.min(36,(h-20)/lines.length/1.2);g.font=size+'px sans-serif';
    lines.forEach((l,i)=>g.fillText(l,630,y+h/2+(i-(lines.length-1)/2)*size*1.2))}
@@ -252,7 +266,7 @@ function statement(list,company){
  const line=(i,v)=>{const y=Y0+RH*(i+1);v.forEach((t,k)=>cell(t,X[k],y,X[k+1]-X[k],RH,k===6||k===7?'right':'center',k===2?'22px sans-serif':undefined))};
  let pm='';
  for(let i=0;i<rows;i++){const l=list[i],x=extras[i-list.length];
-  if(l){const m=Number(l.date.slice(5,7));const h=total(l);line(i,[m!==pm?m:'',Number(l.date.slice(8)),itemText(l),l.type||'',h?h+'H':'','',num(l.amount).toLocaleString('ko-KR'),tax?Math.round(num(l.amount)*0.1).toLocaleString('ko-KR'):'','']);pm=m}
+  if(l){const m=Number(l.date.slice(5,7));const h=total(l);line(i,[m!==pm?m:'',Number(l.date.slice(8)),itemText(l),l.type||'',h?h+'h':'','',num(l.amount).toLocaleString('ko-KR'),tax?Math.round(num(l.amount)*0.1).toLocaleString('ko-KR'):'','']);pm=m}
   else if(x)line(i,['','',x.name,'','','',x.amount.toLocaleString('ko-KR'),tax?Math.round(x.amount*0.1).toLocaleString('ko-KR'):'','']);
   else line(i,['','','','','','','','',''])}
  const ty=Y0+RH*(rows+1);cell('합        계',40,ty,590,RH,'center','bold 24px sans-serif');cell(supply.toLocaleString('ko-KR'),630,ty,130,RH,'right');cell(vat?vat.toLocaleString('ko-KR'):'',760,ty,110,RH,'right');cell('',870,ty,90,RH);
@@ -368,6 +382,39 @@ $('dadd').onchange=e=>{if(!ddb)return;const s=st('readwrite');[...e.target.files
  s.transaction.oncomplete=()=>{e.target.value='';navigator.storage?.persist?.();say('저장했습니다');load()};s.transaction.onabort=()=>say('저장 공간이 부족해 저장하지 못했습니다')};
 $('dsend').onclick=()=>{const files=docs.filter(x=>chosen.has(x.id)).map(x=>x.file);if(!files.length){say('보낼 서류를 체크해 주세요');return}
  const t=$('dtel').value.trim();if(t)navigator.clipboard?.writeText(t).then(()=>say('번호를 복사했습니다. 받는 사람 칸에 붙여넣으세요')).catch(()=>{});share(files)};
+
+/* 확인서 자동 보관 */
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
+$('autodl').checked=ls('autodl')!=='0';$('autogh').checked=ls('autogh')==='1';
+$('ghrepo').value=ls('ghrepo');$('ghtoken').value=ls('ghtoken');
+$('autodl').onchange=()=>ls('autodl',$('autodl').checked?'1':'0');
+$('autogh').onchange=()=>ls('autogh',$('autogh').checked?'1':'0');
+$('ghrepo').oninput=()=>ls('ghrepo',$('ghrepo').value.trim());
+$('ghtoken').oninput=()=>ls('ghtoken',$('ghtoken').value.trim());
+const blobOf=c=>new Promise(r=>c.toBlob(r,'image/png'));
+async function ghPut(path,b64,msg){
+ const repo=ls('ghrepo'),tok=ls('ghtoken');if(!repo||!tok)throw new Error('저장소와 토큰을 먼저 넣어 주세요');
+ const url=`https://api.github.com/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+ const h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+ let sha;const g=await fetch(url,{headers:h});
+ if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status===401?'토큰이 맞지 않습니다':g.status===403?'토큰 권한이 없습니다':'저장소를 찾지 못했습니다');
+ const r=await fetch(url,{method:'PUT',headers:h,body:JSON.stringify({message:msg,content:b64,...(sha?{sha}:{})})});
+ if(!r.ok)throw new Error(r.status===404?'저장소를 찾지 못했습니다':r.status===403||r.status===401?'토큰 권한이 없습니다':'올리지 못했습니다 ('+r.status+')');
+}
+let lastArch={id:'',t:0};
+async function archive(id,o){
+ if(lastArch.id===id&&Date.now()-lastArch.t<4000)return;lastArch={id,t:Date.now()};
+ const dl=$('autodl').checked,gh=$('autogh').checked;if(!dl&&!gh)return;
+ const out=[];let c;try{c=await makeImage(o)}catch(e){$('archmsg').textContent='그림을 만들지 못했습니다';return}
+ const safe=(o.company||'회사').replace(/[\\/:*?"<>|#%]/g,'').trim()||'회사';
+ const name=`${o.date}_${safe}_${id}.png`;
+ if(dl){try{saveFile(await blobOf(c),`작업확인서_${o.date}_${safe}.png`);out.push('휴대폰 저장')}catch(e){out.push('휴대폰 저장 실패')}}
+ if(gh){try{const b64=c.toDataURL('image/png').split(',')[1];await ghPut(`확인서/${o.date.slice(0,7)}/${name}`,b64,`작업확인서 ${o.date} ${safe}`);out.push('깃허브 올림')}catch(e){out.push('깃허브 실패: '+(e.message||'네트워크 확인'))}}
+ const m=out.join(' · ');$('archmsg').textContent=`최근 보관: ${m}`;say('저장했습니다 · '+m)}
+$('ghtest').onclick=async()=>{$('archmsg').textContent='연결 확인 중...';
+ try{const c=document.createElement('canvas');c.width=c.height=20;const b64=c.toDataURL('image/png').split(',')[1];
+  await ghPut('연결시험.png',b64,'연결 시험');$('archmsg').textContent='연결 성공! 저장소에 연결시험.png가 올라갔습니다.'}
+ catch(e){$('archmsg').textContent='연결 실패: '+(e.message||'네트워크를 확인해 주세요')}};
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 $('bout').onclick=()=>saveFile(new Blob([localStorage.getItem('worklogs')||'{}'],{type:'application/json'}),`작업기록백업_${today()}.json`);
 $('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());
