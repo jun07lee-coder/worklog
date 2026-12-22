@@ -61,7 +61,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <label for="hours">총 작업시간 (비워 두면 위 시간으로 자동 계산)</label><input id="hours" inputmode="decimal" placeholder="예: 8">
 <div class="row">
 <div><label for="price">단가(원)</label><input id="price" inputmode="numeric"></div>
-<div><label for="qty">수량(일·시간)</label><input id="qty" inputmode="decimal"></div>
+<div><label for="qty">수량 = 시간 (예: 8 → 명세표에 8H)</label><input id="qty" inputmode="decimal"></div>
 </div>
 <label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric">
 <label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
@@ -86,6 +86,8 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <label><input type="checkbox" id="vat" style="width:auto" checked> 세액 10% 계산해서 넣기</label>
 <p class="mut">넣을 날짜만 체크하세요. 금액을 고치려면 아래 작업 목록의 '열기'를 누르세요.</p>
 <div id="spick"></div>
+<label for="sitem">명세표 품목 칸에 쓸 내용</label>
+<select id="sitem"><option value="place">작업장소 (예: 율곡체육관)</option><option value="rent">장비대</option><option value="work">작업내용</option></select>
 <label>추가 비용 (운반비·연장수당 등)</label>
 <div class="row"><input id="xname" placeholder="항목 이름" aria-label="추가 항목 이름"><input id="xamt" inputmode="numeric" placeholder="금액" aria-label="추가 항목 금액"></div>
 <button type="button" id="xadd" style="margin-top:6px">추가 비용 넣기</button><div id="xlist"></div>
@@ -144,7 +146,7 @@ function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');showSign(o.sign);$('preview
 function blank(){editId=null;const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
 function keep(){window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
 $('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
-function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,o.time2])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10}
+function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,o.time2])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10||num(o.qty)}
 const hoursText=o=>total(o)?`${total(o)}시간`:'';
 const ranges=o=>[o.time1,o.time2].filter(Boolean).join(', ');
 function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,hoursText(o)||ranges(o)?`시간: ${[hoursText(o),ranges(o)&&`(${ranges(o)})`].filter(Boolean).join(' ')}`:'',`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
@@ -154,7 +156,14 @@ $('f').addEventListener('input',link);$('sign').addEventListener('pointerup',lin
 $('company').addEventListener('change',()=>{const l=logs.find(x=>x.company===$('company').value.trim()&&x.phone);$('phone').value=l?l.phone:'';link();keep()});
 $('copyone').onclick=async()=>{const o=read(),t=message(o);$('onebox').value=(o.phone?`받는 번호: ${o.phone}\n\n`:'')+t;$('onebox').hidden=false;
  try{await navigator.clipboard.writeText(t);say('내용을 복사했습니다. 카톡에 붙여넣으세요')}catch(e){$('onebox').select();say('아래 글을 길게 눌러 복사하세요')}};
-$('new').onclick=()=>{blank();keep()};
+const carried=new Set();
+function addDay(s){const d=new Date(s+'T00:00:00'),p=n=>String(n).padStart(2,'0');d.setDate(d.getDate()+1);return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+function newKeep(date){const o=read();const next=date||(editId&&o.date?addDay(o.date):(o.date||today()));
+ if(!o.company){const l=logs[0];if(l)IDS.forEach(k=>{if(k!=='date'&&!o[k])o[k]=l[k]||''})}
+ fill({...o,date:next,sign:''});editId=null;$('save').textContent='저장';
+ carried.clear();IDS.forEach(k=>{if(k!=='date'&&$(k).value)carried.add(k)});keep()}
+IDS.forEach(k=>$(k).addEventListener('focus',()=>{if(carried.has(k)){carried.delete(k);try{$(k).select()}catch(e){}}}));
+$('new').onclick=()=>newKeep();
 
 $('f').onsubmit=async e=>{e.preventDefault();if(!store)return;
  const id=editId||'w'+Date.now().toString(36), old=logs.find(l=>l.id===id);
@@ -219,6 +228,7 @@ function pickList(){const list=$('fc').value?picked().slice().sort((a,b)=>a.date
 $('xadd').onclick=()=>{const name=$('xname').value.trim(),amount=num($('xamt').value);if(!name||!amount){say('항목 이름과 금액을 넣어 주세요');return}
  extras.push({name,amount});$('xname').value=$('xamt').value='';$('stmt').textContent='';pickList()};
 
+const itemText=l=>$('sitem').value==='rent'?'장비대':$('sitem').value==='work'?(l.work||''):(l.place||l.work||'');
 function statement(list,company){
  const rows=Math.max(15,list.length+extras.length),Y0=360,RH=44,H=Y0+RH*(rows+3)+60,c=document.createElement('canvas');c.width=1000;c.height=H;
  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1000,H);g.fillStyle=g.strokeStyle='#000';g.lineWidth=2;g.textBaseline='middle';
@@ -228,7 +238,7 @@ function statement(list,company){
  const last=list.length?list[list.length-1].date:today(),d=last.split('-');
  box(40,40,220,100);T('거 래 일 자',40,70,220);T(`${d[0]}년${d[1]}월${d[2]}일`,40,108,220,'center','22px sans-serif');
  cell('거 래 명 세 표',260,40,700,100,'center','bold 48px sans-serif');
- const phone=(clients().find(x=>x.name===company)||{}).phone||'';
+ const phone='';
  const tax=$('vat').checked;let supply=0,vat=0;
  list.forEach(l=>{supply+=num(l.amount);if(tax)vat+=Math.round(num(l.amount)*0.1)});extras.forEach(x=>{supply+=x.amount;if(tax)vat+=Math.round(x.amount*0.1)});
  cell('공급받는자',40,140,440,36,'center','bold 22px sans-serif');cell('공급자',480,140,480,36,'center','bold 22px sans-serif');
@@ -242,7 +252,7 @@ function statement(list,company){
  const line=(i,v)=>{const y=Y0+RH*(i+1);v.forEach((t,k)=>cell(t,X[k],y,X[k+1]-X[k],RH,k===6||k===7?'right':'center',k===2?'22px sans-serif':undefined))};
  let pm='';
  for(let i=0;i<rows;i++){const l=list[i],x=extras[i-list.length];
-  if(l){const m=Number(l.date.slice(5,7));const h=total(l);line(i,[m!==pm?m:'',Number(l.date.slice(8)),l.work||'',l.type||'',h?h+'h':'','',num(l.amount).toLocaleString('ko-KR'),tax?Math.round(num(l.amount)*0.1).toLocaleString('ko-KR'):'','']);pm=m}
+  if(l){const m=Number(l.date.slice(5,7));const h=total(l);line(i,[m!==pm?m:'',Number(l.date.slice(8)),itemText(l),l.type||'',h?h+'H':'','',num(l.amount).toLocaleString('ko-KR'),tax?Math.round(num(l.amount)*0.1).toLocaleString('ko-KR'):'','']);pm=m}
   else if(x)line(i,['','',x.name,'','','',x.amount.toLocaleString('ko-KR'),tax?Math.round(x.amount*0.1).toLocaleString('ko-KR'):'','']);
   else line(i,['','','','','','','','',''])}
  const ty=Y0+RH*(rows+1);cell('합        계',40,ty,590,RH,'center','bold 24px sans-serif');cell(supply.toLocaleString('ko-KR'),630,ty,130,RH,'right');cell(vat?vat.toLocaleString('ko-KR'):'',760,ty,110,RH,'right');cell('',870,ty,90,RH);
@@ -321,7 +331,7 @@ function registry(){
 const tryAdd=async(fn,ids)=>{if(!store)return;try{await fn();ids.forEach(i=>$(i).value='');say('저장했습니다')}catch(e){say('저장 실패. 다시 눌러 주세요')}};
 $('eadd').onclick=()=>{const t=$('etype').value.trim(),n=$('enum').value.trim();if(!t&&!n){say('차종이나 차량번호를 넣어 주세요');return}tryAdd(()=>saveEquip(t,n),['etype','enum'])};
 $('cadd').onclick=()=>{const n=$('cname').value.trim();if(!n){say('회사명을 넣어 주세요');return}tryAdd(()=>saveClient(n,$('cphone').value.trim()),['cname','cphone'])};
-$('addday').onclick=()=>{blank();$('date').value=day;keep();tab(1);scrollTo(0,0)};
+$('addday').onclick=()=>{newKeep(day);tab(1);scrollTo(0,0)};
 function update(all){items=all.filter(x=>x.kind);registry();const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));render()}
 function ready(note){$('state').textContent=note;$('state').hidden=!note;$('save').disabled=false}
 function local(){let data={};try{data=JSON.parse(localStorage.getItem('worklogs'))||{}}catch(e){}
