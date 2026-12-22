@@ -83,7 +83,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <h2>거래명세표</h2>
 <label for="sno">등록번호</label><input id="sno">
 <label for="saddr">주소</label><input id="saddr">
-<label><input type="checkbox" id="vat" style="width:auto"> 부가세 10% 별도로 더하기</label>
+<label><input type="checkbox" id="vat" style="width:auto" checked> 세액 10% 계산해서 넣기</label>
 <p class="mut">넣을 날짜만 체크하세요. 금액을 고치려면 아래 작업 목록의 '열기'를 누르세요.</p>
 <div id="spick"></div>
 <label>추가 비용 (운반비·연장수당 등)</label>
@@ -159,7 +159,7 @@ $('new').onclick=()=>{blank();keep()};
 $('f').onsubmit=async e=>{e.preventDefault();if(!store)return;
  const id=editId||'w'+Date.now().toString(36), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
- try{const o=read();await store.put(id,{...o,paid:!!old?.paid});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;$('save').textContent='수정 저장';say('저장했습니다')}
+ try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.inv?{inv:old.inv}:{})});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;$('save').textContent='수정 저장';say('저장했습니다')}
  catch(err){say('저장 실패. 인터넷을 확인하고 다시 눌러 주세요')}
  $('save').disabled=false};
 
@@ -214,62 +214,82 @@ const skipped=new Set();let extras=[];
 function pickList(){const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
  $('spick').replaceChildren(...(list.length?list.map(l=>{const lab=el('label',''),c=el('input','');c.type='checkbox';c.checked=!skipped.has(l.id);
   c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent=''};
-  lab.append(c,el('span',[l.date.slice(5),l.type,l.place,won(num(l.amount))].filter(Boolean).join(' · ')));return lab}):[el('p','위에서 회사를 고르면 날짜 목록이 나옵니다.','mut')]));
+  lab.append(c,el('span',[l.date.slice(5),l.type,l.place,won(num(l.amount)),invOf(l)?'이미 청구됨':''].filter(Boolean).join(' · ')));return lab}):[el('p','위에서 회사를 고르면 날짜 목록이 나옵니다.','mut')]));
  $('xlist').replaceChildren(...extras.map((x,i)=>{const b=el('button',`${x.name} ${won(x.amount)} — 빼기`);b.type='button';b.style.marginTop='6px';b.onclick=()=>{extras.splice(i,1);$('stmt').textContent='';pickList()};return b}))}
 $('xadd').onclick=()=>{const name=$('xname').value.trim(),amount=num($('xamt').value);if(!name||!amount){say('항목 이름과 금액을 넣어 주세요');return}
  extras.push({name,amount});$('xname').value=$('xamt').value='';$('stmt').textContent='';pickList()};
 
-function statement(list,company){const h=640+(list.length+extras.length)*56,c=document.createElement('canvas');c.width=1000;c.height=h;const g=c.getContext('2d');
- g.fillStyle='#fff';g.fillRect(0,0,1000,h);g.fillStyle=g.strokeStyle='#000';g.textBaseline='middle';
- const text=(t,x,y,a='left',w=900,f='28px sans-serif')=>{g.font=f;g.textAlign=a;g.fillText(t,x,y,w)};
- text('거 래 명 세 표',500,70,'center',900,'bold 56px sans-serif');
- text(company+' 귀하',40,160,'left',450,'bold 34px sans-serif');text(`${$('month').value.replace('-','년 ')}월분`,40,210);
- [`상호: ${BIZ}`,`등록번호: ${$('sno').value}`,`대표: 송준칠`,`주소: ${$('saddr').value}`,`전화: ${TEL}`].forEach((t,i)=>text(t,500,145+i*40,'left',460,'26px sans-serif'));
- const cols=[30,140,270,450,790,970];let y=360;
- const row=(v,bold)=>{v.forEach((t,i)=>{g.strokeRect(cols[i],y,cols[i+1]-cols[i],56);const f=(bold?'bold ':'')+'26px sans-serif',w=cols[i+1]-cols[i]-16;
-   if(i===4)text(t,cols[5]-8,y+28,'right',w,f);else text(t,cols[i]+8,y+28,'left',w,f)});y+=56};
- row(['날짜','기종','현장','작업내용','금액'],true);
- let sum=0;list.forEach(l=>{sum+=num(l.amount);row([l.date.slice(5),l.type||'',l.place||'',[l.work,hoursText(l)&&`(${hoursText(l)})`].filter(Boolean).join(' '),won(num(l.amount))])});
- extras.forEach(x=>{sum+=x.amount;row(['','','',x.name,won(x.amount)])});
- const tax=$('vat').checked?Math.round(sum*0.1):0;y+=30;
- if(tax){text(`공급가액 ${won(sum)}`,960,y,'right');y+=42;text(`부가세 ${won(tax)}`,960,y,'right');y+=46}
- text(`합계 ${won(sum+tax)}`,960,y,'right',900,'bold 40px sans-serif');
+function statement(list,company){
+ const rows=Math.max(15,list.length+extras.length),Y0=360,RH=44,H=Y0+RH*(rows+3)+60,c=document.createElement('canvas');c.width=1000;c.height=H;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1000,H);g.fillStyle=g.strokeStyle='#000';g.lineWidth=2;g.textBaseline='middle';
+ const box=(x,y,w,h)=>g.strokeRect(x,y,w,h);
+ const T=(t,x,y,w,a='center',f='24px sans-serif')=>{g.font=f;g.textAlign=a;g.fillText(String(t??''),a==='center'?x+w/2:a==='right'?x+w-8:x+8,y,w-12)};
+ const cell=(t,x,y,w,h,a='center',f)=>{box(x,y,w,h);T(t,x,y+h/2,w,a,f)};
+ const last=list.length?list[list.length-1].date:today(),d=last.split('-');
+ box(40,40,220,100);T('거 래 일 자',40,70,220);T(`${d[0]}년${d[1]}월${d[2]}일`,40,108,220,'center','22px sans-serif');
+ cell('거 래 명 세 표',260,40,700,100,'center','bold 48px sans-serif');
+ const phone=(clients().find(x=>x.name===company)||{}).phone||'';
+ const tax=$('vat').checked;let supply=0,vat=0;
+ list.forEach(l=>{supply+=num(l.amount);if(tax)vat+=Math.round(num(l.amount)*0.1)});extras.forEach(x=>{supply+=x.amount;if(tax)vat+=Math.round(x.amount*0.1)});
+ cell('공급받는자',40,140,440,36,'center','bold 22px sans-serif');cell('공급자',480,140,480,36,'center','bold 22px sans-serif');
+ [['상호',company],['사업장주소',''],['전화번호',phone],['합계금액',won(supply+vat)]].forEach(([k,v],i)=>{const y=176+i*46;cell(k,40,y,110,46);cell(v,150,y,330,46,'center',k==='합계금액'?'bold 26px sans-serif':undefined)});
+ cell('등록번호',480,176,110,46);cell($('sno').value,590,176,370,46);
+ cell('상호',480,222,110,46);cell(BIZ.replace('(대동중기)',''),590,222,200,46,'center','22px sans-serif');cell('성명',790,222,70,46);cell('송준칠',860,222,100,46);
+ cell('사업장주소',480,268,110,46,'center','20px sans-serif');cell($('saddr').value,590,268,370,46,'left','20px sans-serif');
+ cell('전화',480,314,110,46);cell(TEL,590,314,200,46,'center','22px sans-serif');cell('팩스',790,314,70,46);cell('0504-010-4040',860,314,100,46,'center','16px sans-serif');
+ const X=[40,90,140,330,440,520,630,760,870,960],names=['월','일','품 목','규 격','수량','단 가','공급가액','세 액','비고'];
+ names.forEach((n,i)=>cell(n,X[i],Y0,X[i+1]-X[i],RH));
+ const line=(i,v)=>{const y=Y0+RH*(i+1);v.forEach((t,k)=>cell(t,X[k],y,X[k+1]-X[k],RH,k===6||k===7?'right':'center',k===2?'22px sans-serif':undefined))};
+ let pm='';
+ for(let i=0;i<rows;i++){const l=list[i],x=extras[i-list.length];
+  if(l){const m=Number(l.date.slice(5,7));const h=total(l);line(i,[m!==pm?m:'',Number(l.date.slice(8)),l.work||'',l.type||'',h?h+'h':'','',num(l.amount).toLocaleString('ko-KR'),tax?Math.round(num(l.amount)*0.1).toLocaleString('ko-KR'):'','']);pm=m}
+  else if(x)line(i,['','',x.name,'','','',x.amount.toLocaleString('ko-KR'),tax?Math.round(x.amount*0.1).toLocaleString('ko-KR'):'','']);
+  else line(i,['','','','','','','','',''])}
+ const ty=Y0+RH*(rows+1);cell('합        계',40,ty,590,RH,'center','bold 24px sans-serif');cell(supply.toLocaleString('ko-KR'),630,ty,130,RH,'right');cell(vat?vat.toLocaleString('ko-KR'):'',760,ty,110,RH,'right');cell('',870,ty,90,RH);
+ const by=ty+RH;[['공급가액',40,100],[supply.toLocaleString('ko-KR'),140,170],['세액',310,70],[vat.toLocaleString('ko-KR'),380,140],['합계금액',520,90],[(supply+vat).toLocaleString('ko-KR'),610,170],['미수금',780,80],['',860,100]].forEach(([t,x,w])=>cell(t,x,by,w,RH,'center','20px sans-serif'));
  return c}
 $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='';
  if(!company){say('위에서 회사를 먼저 골라 주세요');return}
  const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
  shareButton(box,c,`거래명세표_${$('month').value}.png`);
- const label=`이 명세표 ${list.length}건 한 번에 입금 처리`,pay=el('button',label);pay.type='button';pay.style.marginTop='8px';pay.style.marginBottom='8px';
- let step=0;
- pay.onclick=async()=>{
-  if(step===0){step=1;pay.textContent='정말 입금 처리하시겠어요? 한 번 더 누르세요';return}
-  if(step===2){step=3;pay.textContent='정말 입금 취소하시겠어요? 한 번 더 누르세요';return}
-  const paying=step===1;pay.disabled=true;
-  try{for(const l of list){if(l.paid)continue;const now=logs.find(x=>x.id===l.id);if(!now)continue;const{id,...o}=now;await store.put(id,{...o,paid:paying})}
-   step=paying?2:0;pay.textContent=paying?'입금 처리했습니다 (누르면 취소)':label}
-  catch(e){say('처리하지 못했습니다. 다시 눌러 주세요')}
-  pay.disabled=false};
+ const fresh=list.filter(l=>!invOf(l)),done=list.length-fresh.length;
+ const pay=el('button',`이 명세표 청구 확정 (${fresh.length}건${done?`, 이미 청구된 ${done}건 제외`:''})`);pay.type='button';pay.className='p';pay.style.marginTop='8px';pay.disabled=!fresh.length;
+ pay.onclick=async()=>{if(!pay.textContent.startsWith('정말')){pay.dataset.t=pay.textContent;pay.textContent='정말 청구 확정하시겠어요? 한 번 더 누르세요';return}
+  try{const id=newId('i'),sum=fresh.reduce((t,l)=>t+num(l.amount),0)+extras.reduce((t,x)=>t+x.amount,0),tax=$('vat').checked?Math.round(sum*0.1):0;
+   await store.put(id,{kind:'inv',company,month:$('month').value,logIds:fresh.map(l=>l.id),extra:extras.length>0,supply:sum,tax,total:sum+tax,paid:false,created:today()+'T'+Date.now()});
+   for(const l of fresh){const{id:lid,...o}=l;await store.put(lid,{...o,inv:id})}
+   pay.textContent='청구 확정했습니다';pay.disabled=true}catch(e){pay.textContent=pay.dataset.t;say('처리하지 못했습니다. 다시 눌러 주세요')}};
  box.append(pay);
  const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
  if(downloads){const b=el('button','거래명세표 그림 저장','p');b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`거래명세표_${$('month').value}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
  else box.append(el('p','화면을 캡처해 주세요.','mut'))};
+const invs=()=>items.filter(i=>i.kind==='inv');
+const invOf=l=>l.inv&&invs().find(i=>i.id===l.inv);
+const status=l=>{const i=invOf(l);return i?(i.paid?'paid':'billed'):(l.paid?'paid':'open')};
 function render(){
  $('companies').replaceChildren(...[...new Set(logs.map(l=>l.company))].map(c=>new Option(c,c)));
- const m=ofMonth(), by={};let total=0,due=0;
- m.forEach(l=>{const a=num(l.amount),b=by[l.company]||={n:0,t:0,d:0};b.n++;b.t+=a;total+=a;if(!l.paid){b.d+=a;due+=a}});
- const unpaidAll=logs.filter(l=>!l.paid).reduce((s,l)=>s+num(l.amount),0);
- const head=el('div','','item');head.append(el('div',`이 달 ${m.length}건 · ${won(total)}`),el('div',`이 달 미수 ${won(due)}`,'due'),el('div',`전체 기간 미수 ${won(unpaidAll)}`,'mut'));
- $('sum').replaceChildren(head,...Object.entries(by).map(([c,b])=>{const d=el('div','','item');d.append(el('b',c),el('div',`${b.n}건 · ${won(b.t)} · 미수 ${won(b.d)}`));return d}));
+ const m=ofMonth(), open=m.filter(l=>status(l)==='open'),mon=$('month').value;
+ const openSum=open.reduce((t,l)=>t+num(l.amount),0), allOpen=logs.filter(l=>status(l)==='open').reduce((t,l)=>t+num(l.amount),0);
+ const unpaidInv=invs().filter(i=>!i.paid).reduce((t,i)=>t+i.total,0);
+ const head=el('div','','item');head.append(el('div',`이 달 작업 ${m.length}건`),el('div',`미청구 ${open.length}건 · ${won(openSum)}`,open.length?'due':'mut'),el('div',`입금 기다리는 청구서 합계(전체 기간) ${won(unpaidInv)}`,unpaidInv?'due':'mut'),el('div',`미청구 합계(전체 기간) ${won(allOpen)}`,'mut'));
+ const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
+ const cards=invs().filter(i=>i.month===mon).sort((x,y)=>y.created.localeCompare(x.created)).map(i=>{const d=el('div','','item'),r=el('div','','row');
+  d.append(el('b',`청구서 · ${i.company}`),el('div',`${i.logIds.length}건${i.extra?' + 추가비용':''} · ${won(i.total)}${i.tax?' (부가세 포함)':''}`),el('div',i.paid?'입금 완료':'입금 대기(미수)',i.paid?'mut':'due'));
+  const pay=el('button',i.paid?'미입금으로':'입금 확인'),cancel=el('button','청구 취소');
+  pay.onclick=()=>{const{id,...o}=i;run(store.put(id,{...o,paid:!i.paid}))};
+  cancel.onclick=()=>{if(cancel.textContent==='청구 취소'){cancel.textContent='정말 취소';return}
+   run((async()=>{for(const l of logs.filter(x=>x.inv===i.id)){const{id,inv,...o}=l;await store.put(id,o)}await store.del(i.id)})())};
+  r.append(pay,cancel);d.append(r);return d});
+ $('sum').replaceChildren(head,...(cards.length?cards:[el('p','이 달 청구서가 없습니다. 거래명세표를 만들고 청구 확정을 누르면 생깁니다.','mut')]));
  calendar();pickList();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
  $('list').replaceChildren(...(v.length?v.map(l=>{const d=el('div','','item'),r=el('div','','row');
-  d.append(el('b',`${l.date.slice(5)} ${l.company}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${l.paid?'입금 완료':'미입금'}${l.sign?' · 서명 있음':''}`,l.paid?'mut':'due'));
-  const paid=el('button',l.paid?'미입금으로':'입금 확인'),edit=el('button','열기'),del=el('button','삭제');
+  const st=status(l);d.append(el('b',`${l.date.slice(5)} ${l.company}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${st==='paid'?'입금 완료':st==='billed'?'청구됨(입금 대기)':'미청구'}${l.sign?' · 서명 있음':''}`,st==='paid'?'mut':'due'));
+  const edit=el('button','열기'),del=el('button','삭제');
   const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
-  paid.onclick=()=>{const{id,...o}=l;run(store.put(id,{...o,paid:!l.paid}))};
   edit.onclick=()=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(true);keep()};
-  del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
-  r.append(paid,edit,del);d.append(r);return d}):[el('p','해당하는 기록이 없습니다.','mut')]))}
+  del.onclick=()=>{if(l.inv&&invOf(l)){say('청구된 기록입니다. 위에서 청구를 취소한 뒤 삭제하세요');return}if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
+  r.append(edit,del);d.append(r);return d}):[el('p','해당하는 기록이 없습니다.','mut')]))}
 function tab(n){n=n===true?1:n;['f','book','reg','docs'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render()}
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
 $('month').value=today().slice(0,7);$('month').onchange=()=>{skipped.clear();extras=[];day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
@@ -277,7 +297,7 @@ $('copy').onclick=async()=>{const m=ofMonth().slice().sort((a,b)=>a.company.loca
  if(!m.length){say('이 달 기록이 없습니다');return}
  let out=`${BIZ} ${Number($('month').value.slice(5))}월 작업 내역`,cur=null,sum=0;
  const close=()=>{if(cur!==null)out+=`\n합계 ${won(sum)}`};
- m.forEach(l=>{if(l.company!==cur){close();cur=l.company;sum=0;out+=`\n\n[${cur}]`}sum+=num(l.amount);out+=`\n${l.date.slice(5)} ${l.place} ${l.work} ${won(num(l.amount))}${l.paid?' (입금)':''}`});
+ m.forEach(l=>{if(l.company!==cur){close();cur=l.company;sum=0;out+=`\n\n[${cur}]`}sum+=num(l.amount);out+=`\n${l.date.slice(5)} ${l.place} ${l.work} ${won(num(l.amount))}${status(l)==='paid'?' (입금)':''}`});
  close();out+=`\n\n문의 ${TEL}`;
  $('copybox').value=out;$('copybox').hidden=false;
  try{await navigator.clipboard.writeText(out);say('복사했습니다. 보낼 거래처 부분만 남겨서 보내세요')}catch(e){$('copybox').select();say('아래 글을 길게 눌러 복사하세요')}};
