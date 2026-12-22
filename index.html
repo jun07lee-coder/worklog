@@ -240,9 +240,16 @@ $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='
  const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
  shareButton(box,c,`거래명세표_${$('month').value}.png`);
- const pay=el('button',`이 명세표 ${list.length}건 한 번에 입금 처리`);pay.type='button';pay.style.marginTop='8px';
- pay.onclick=async()=>{if(pay.textContent.startsWith('이 명세표')){pay.textContent='정말 입금 처리하시겠어요? 한 번 더 누르세요';return}
-  try{for(const l of list){const{id,...o}=l;await store.put(id,{...o,paid:true})}pay.textContent='입금 처리했습니다';pay.disabled=true}catch(e){say('처리하지 못했습니다. 다시 눌러 주세요')}};
+ const label=`이 명세표 ${list.length}건 한 번에 입금 처리`,pay=el('button',label);pay.type='button';pay.style.marginTop='8px';pay.style.marginBottom='8px';
+ let step=0;
+ pay.onclick=async()=>{
+  if(step===0){step=1;pay.textContent='정말 입금 처리하시겠어요? 한 번 더 누르세요';return}
+  if(step===2){step=3;pay.textContent='정말 입금 취소하시겠어요? 한 번 더 누르세요';return}
+  const paying=step===1;pay.disabled=true;
+  try{for(const l of list){if(l.paid)continue;const now=logs.find(x=>x.id===l.id);if(!now)continue;const{id,...o}=now;await store.put(id,{...o,paid:paying})}
+   step=paying?2:0;pay.textContent=paying?'입금 처리했습니다 (누르면 취소)':label}
+  catch(e){say('처리하지 못했습니다. 다시 눌러 주세요')}
+  pay.disabled=false};
  box.append(pay);
  const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
  if(downloads){const b=el('button','거래명세표 그림 저장','p');b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`거래명세표_${$('month').value}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
