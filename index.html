@@ -24,6 +24,7 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{width:auto}
 #dlist label{display:flex;gap:10px;align-items:center;color:inherit;font-size:16px;margin:0 0 8px}#dlist input{width:26px;height:26px;flex:none}
 #dlist img{width:56px;height:56px;object-fit:cover}#dlist span{overflow-wrap:anywhere}
+#spick label{display:flex;gap:10px;align-items:center;color:inherit;font-size:16px}#spick input{width:26px;height:26px;flex:none}
 .p{background:var(--acc);color:#17181a;border-color:var(--acc)}
 .row{display:flex;gap:8px}.row>*{flex:1}
 nav{display:flex;gap:8px;margin-bottom:12px}
@@ -57,6 +58,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <label for="work">작업내용</label><textarea id="work" rows="3" placeholder="키보드의 마이크를 눌러 말해도 됩니다"></textarea>
 <label for="time1">작업시간</label><input id="time1" placeholder="예: 08:00 ~ 12:00">
 <input id="time2" aria-label="작업시간 둘째 줄" placeholder="예: 13:00 ~ 17:00" style="margin-top:6px">
+<label for="hours">총 작업시간 (비워 두면 위 시간으로 자동 계산)</label><input id="hours" inputmode="decimal" placeholder="예: 8">
 <div class="row">
 <div><label for="price">단가(원)</label><input id="price" inputmode="numeric"></div>
 <div><label for="qty">수량(일·시간)</label><input id="qty" inputmode="decimal"></div>
@@ -82,7 +84,12 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <label for="sno">등록번호</label><input id="sno">
 <label for="saddr">주소</label><input id="saddr">
 <label><input type="checkbox" id="vat" style="width:auto"> 부가세 10% 별도로 더하기</label>
-<button id="mk" class="p">선택한 회사 거래명세표 만들기</button>
+<p class="mut">넣을 날짜만 체크하세요. 금액을 고치려면 아래 작업 목록의 '열기'를 누르세요.</p>
+<div id="spick"></div>
+<label>추가 비용 (운반비·연장수당 등)</label>
+<div class="row"><input id="xname" placeholder="항목 이름" aria-label="추가 항목 이름"><input id="xamt" inputmode="numeric" placeholder="금액" aria-label="추가 항목 금액"></div>
+<button type="button" id="xadd" style="margin-top:6px">추가 비용 넣기</button><div id="xlist"></div>
+<button id="mk" class="p" style="margin-top:8px">선택한 회사 거래명세표 만들기</button>
 <div id="stmt"></div>
 <h2>이 달 합계</h2>
 <div id="sum"></div>
@@ -116,7 +123,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 </main>
 <script>
 const $=i=>document.getElementById(i);
-const IDS=['date','type','num','driver','company','phone','place','work','time1','time2','price','qty','amount'];
+const IDS=['date','type','num','driver','company','phone','place','work','time1','time2','hours','price','qty','amount'];
 const BIZ='성주종합건기(대동중기)', TEL='010-4119-4040';
 let logs=[], editId=null, signature='', store=null, downloads=null, timer;
 const num=v=>Number(String(v||'').replace(/[^\d.]/g,''))||0;
@@ -137,7 +144,10 @@ function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');showSign(o.sign);$('preview
 function blank(){editId=null;const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
 function keep(){window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
 $('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
-function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,`시간: ${[o.time1,o.time2].filter(Boolean).join(', ')}`,`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
+function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,o.time2])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10}
+const hoursText=o=>total(o)?`${total(o)}시간`:'';
+const ranges=o=>[o.time1,o.time2].filter(Boolean).join(', ');
+function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,hoursText(o)||ranges(o)?`시간: ${[hoursText(o),ranges(o)&&`(${ranges(o)})`].filter(Boolean).join(' ')}`:'',`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
 function link(){const o=read(),n=o.phone.replace(/[^\d+]/g,'');$('sms').href=n?`sms:${n}?&body=${encodeURIComponent(message(o))}`:'#'}
 $('sms').onclick=e=>{link();if($('sms').getAttribute('href')==='#'){e.preventDefault();say('담당자 휴대폰 번호를 넣어 주세요')}else say('문자창이 안 열리면 아래 내용 복사를 눌러 주세요')};
 $('f').addEventListener('input',link);$('sign').addEventListener('pointerup',link);
@@ -156,11 +166,11 @@ $('f').onsubmit=async e=>{e.preventDefault();if(!store)return;
 function sheet(o){const c=document.createElement('canvas');c.width=1000;c.height=1400;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,1000,1400);g.fillStyle=g.strokeStyle='#000';g.textAlign='center';g.textBaseline='middle';g.lineWidth=2;
  g.font='bold 64px sans-serif';g.fillText('작 업 확 인 서',500,100);g.fillRect(250,150,500,3);g.fillRect(250,158,500,3);
- const rows=[['차종',o.type],['차량번호',o.num],['기사명',o.driver],['회사명',o.company],['작업장소',o.place],['작업내용',o.work],['작업시간',[o.time1,o.time2]],['확인','']];
+ const rows=[['차종',o.type],['차량번호',o.num],['기사명',o.driver],['회사명',o.company],['작업장소',o.place],['작업내용',o.work],['작업시간',hoursText(o)?[hoursText(o),ranges(o)]:[o.time1,o.time2]],['확인','']];
  let y=200;
  rows.forEach(([name,val])=>{const h=name==='작업시간'?180:name==='작업내용'?170:name==='확인'?150:90;
   g.strokeRect(70,y,860,h);g.strokeRect(70,y,260,h);g.font='36px sans-serif';g.textAlign='center';g.fillText(name,200,y+h/2);
-  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>g.fillText(v||'',630,y+45+i*90,560))}
+  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>{g.font=i===0&&hoursText(o)?'bold 52px sans-serif':'36px sans-serif';g.fillText(v||'',630,y+45+i*90,560)})}
   else if(val){const lines=[''];for(const ch of val){const n=lines.length-1;if(ch==='\n')lines.push('');else if(g.measureText(lines[n]+ch).width>560)lines.push(ch);else lines[n]+=ch}
    const size=Math.min(36,(h-20)/lines.length/1.2);g.font=size+'px sans-serif';
    lines.forEach((l,i)=>g.fillText(l,630,y+h/2+(i-(lines.length-1)/2)*size*1.2))}
@@ -198,28 +208,42 @@ function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)re
   b.type='button';b.setAttribute('aria-pressed',day===date);if(n.length)b.append(el('small',n.length+'건'));
   b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
  $('cal').replaceChildren(...cells)}
-$('fc').onchange=()=>{$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
+$('fc').onchange=()=>{skipped.clear();extras=[];$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
 
-function statement(list,company){const h=640+list.length*56,c=document.createElement('canvas');c.width=1000;c.height=h;const g=c.getContext('2d');
+const skipped=new Set();let extras=[];
+function pickList(){const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
+ $('spick').replaceChildren(...(list.length?list.map(l=>{const lab=el('label',''),c=el('input','');c.type='checkbox';c.checked=!skipped.has(l.id);
+  c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent=''};
+  lab.append(c,el('span',[l.date.slice(5),l.type,l.place,won(num(l.amount))].filter(Boolean).join(' · ')));return lab}):[el('p','위에서 회사를 고르면 날짜 목록이 나옵니다.','mut')]));
+ $('xlist').replaceChildren(...extras.map((x,i)=>{const b=el('button',`${x.name} ${won(x.amount)} — 빼기`);b.type='button';b.style.marginTop='6px';b.onclick=()=>{extras.splice(i,1);$('stmt').textContent='';pickList()};return b}))}
+$('xadd').onclick=()=>{const name=$('xname').value.trim(),amount=num($('xamt').value);if(!name||!amount){say('항목 이름과 금액을 넣어 주세요');return}
+ extras.push({name,amount});$('xname').value=$('xamt').value='';$('stmt').textContent='';pickList()};
+
+function statement(list,company){const h=640+(list.length+extras.length)*56,c=document.createElement('canvas');c.width=1000;c.height=h;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,1000,h);g.fillStyle=g.strokeStyle='#000';g.textBaseline='middle';
  const text=(t,x,y,a='left',w=900,f='28px sans-serif')=>{g.font=f;g.textAlign=a;g.fillText(t,x,y,w)};
  text('거 래 명 세 표',500,70,'center',900,'bold 56px sans-serif');
  text(company+' 귀하',40,160,'left',450,'bold 34px sans-serif');text(`${$('month').value.replace('-','년 ')}월분`,40,210);
  [`상호: ${BIZ}`,`등록번호: ${$('sno').value}`,`대표: 송준칠`,`주소: ${$('saddr').value}`,`전화: ${TEL}`].forEach((t,i)=>text(t,500,145+i*40,'left',460,'26px sans-serif'));
- const cols=[30,140,360,790,970];let y=360;
+ const cols=[30,140,270,450,790,970];let y=360;
  const row=(v,bold)=>{v.forEach((t,i)=>{g.strokeRect(cols[i],y,cols[i+1]-cols[i],56);const f=(bold?'bold ':'')+'26px sans-serif',w=cols[i+1]-cols[i]-16;
-   if(i===3)text(t,cols[4]-8,y+28,'right',w,f);else text(t,cols[i]+8,y+28,'left',w,f)});y+=56};
- row(['날짜','현장','작업내용','금액'],true);
- let sum=0;list.forEach(l=>{sum+=num(l.amount);row([l.date.slice(5),l.place||'',l.work||'',won(num(l.amount))])});
+   if(i===4)text(t,cols[5]-8,y+28,'right',w,f);else text(t,cols[i]+8,y+28,'left',w,f)});y+=56};
+ row(['날짜','기종','현장','작업내용','금액'],true);
+ let sum=0;list.forEach(l=>{sum+=num(l.amount);row([l.date.slice(5),l.type||'',l.place||'',[l.work,hoursText(l)&&`(${hoursText(l)})`].filter(Boolean).join(' '),won(num(l.amount))])});
+ extras.forEach(x=>{sum+=x.amount;row(['','','',x.name,won(x.amount)])});
  const tax=$('vat').checked?Math.round(sum*0.1):0;y+=30;
  if(tax){text(`공급가액 ${won(sum)}`,960,y,'right');y+=42;text(`부가세 ${won(tax)}`,960,y,'right');y+=46}
  text(`합계 ${won(sum+tax)}`,960,y,'right',900,'bold 40px sans-serif');
  return c}
 $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='';
  if(!company){say('위에서 회사를 먼저 골라 주세요');return}
- const list=picked().sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('기록이 없습니다');return}
+ const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
  shareButton(box,c,`거래명세표_${$('month').value}.png`);
+ const pay=el('button',`이 명세표 ${list.length}건 한 번에 입금 처리`);pay.type='button';pay.style.marginTop='8px';
+ pay.onclick=async()=>{if(pay.textContent.startsWith('이 명세표')){pay.textContent='정말 입금 처리하시겠어요? 한 번 더 누르세요';return}
+  try{for(const l of list){const{id,...o}=l;await store.put(id,{...o,paid:true})}pay.textContent='입금 처리했습니다';pay.disabled=true}catch(e){say('처리하지 못했습니다. 다시 눌러 주세요')}};
+ box.append(pay);
  const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
  if(downloads){const b=el('button','거래명세표 그림 저장','p');b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`거래명세표_${$('month').value}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
  else box.append(el('p','화면을 캡처해 주세요.','mut'))};
@@ -230,7 +254,7 @@ function render(){
  const unpaidAll=logs.filter(l=>!l.paid).reduce((s,l)=>s+num(l.amount),0);
  const head=el('div','','item');head.append(el('div',`이 달 ${m.length}건 · ${won(total)}`),el('div',`이 달 미수 ${won(due)}`,'due'),el('div',`전체 기간 미수 ${won(unpaidAll)}`,'mut'));
  $('sum').replaceChildren(head,...Object.entries(by).map(([c,b])=>{const d=el('div','','item');d.append(el('b',c),el('div',`${b.n}건 · ${won(b.t)} · 미수 ${won(b.d)}`));return d}));
- calendar();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
+ calendar();pickList();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
  $('list').replaceChildren(...(v.length?v.map(l=>{const d=el('div','','item'),r=el('div','','row');
   d.append(el('b',`${l.date.slice(5)} ${l.company}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${l.paid?'입금 완료':'미입금'}${l.sign?' · 서명 있음':''}`,l.paid?'mut':'due'));
   const paid=el('button',l.paid?'미입금으로':'입금 확인'),edit=el('button','열기'),del=el('button','삭제');
@@ -241,7 +265,7 @@ function render(){
   r.append(paid,edit,del);d.append(r);return d}):[el('p','해당하는 기록이 없습니다.','mut')]))}
 function tab(n){n=n===true?1:n;['f','book','reg','docs'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render()}
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
-$('month').value=today().slice(0,7);$('month').onchange=()=>{day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
+$('month').value=today().slice(0,7);$('month').onchange=()=>{skipped.clear();extras=[];day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
 $('copy').onclick=async()=>{const m=ofMonth().slice().sort((a,b)=>a.company.localeCompare(b.company)||a.date.localeCompare(b.date));
  if(!m.length){say('이 달 기록이 없습니다');return}
  let out=`${BIZ} ${Number($('month').value.slice(5))}월 작업 내역`,cur=null,sum=0;
@@ -280,7 +304,7 @@ function local(){let data={};try{data=JSON.parse(localStorage.getItem('worklogs'
  ready('이 휴대폰 안에만 저장됩니다.');flush()}
 async function connect(){
  if(!window.claude){downloads={save:async({filename,data})=>saveFile(data,filename)}}
- try{downloads=await window.claude?.use('downloads')}catch(e){}
+ try{if(window.claude)downloads=await window.claude.use('downloads')}catch(e){}
  let db=null,uid=null;
  try{db=await window.claude?.use('db');const u=await window.claude?.use('user');uid=await u?.id()}catch(e){}
  if(!db||!uid){local();return}
