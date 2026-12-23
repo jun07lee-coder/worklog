@@ -87,7 +87,6 @@ nav button{padding-left:4px;padding-right:4px}
 <div id="cal"></div>
 <div id="daylist" style="margin-top:8px"></div>
 <button type="button" id="addday" class="p" hidden></button>
-<div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
 <h2>확인서 모아서 보내기</h2>
 <label for="bco">회사</label><select id="bco"></select>
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
@@ -96,7 +95,7 @@ nav button{padding-left:4px;padding-right:4px}
 <button type="button" id="bimg" style="margin-top:8px">문자(MMS)용 작은 그림 만들기</button>
 <div id="bres"></div>
 <h2>거래명세표</h2>
-<label for="sco">회사 선택</label><select id="sco"></select>
+<div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
 <label for="sno">등록번호</label><input id="sno">
 <label for="saddr">주소</label><input id="saddr">
 <label><input type="checkbox" id="vat" style="width:auto" checked> 세액 10% 계산해서 넣기</label>
@@ -244,7 +243,6 @@ const shown=()=>picked();
 function options(sel,all,values){const cur=sel.value;sel.replaceChildren(new Option(all,''),...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
 function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
  options($('fc'),'모든 회사',ofMonth().map(l=>l.company));
- options($('sco'),'회사를 선택하세요',ofMonth().map(l=>l.company));$('sco').value=$('fc').value;
  options($('fp'),'모든 현장',ofMonth().filter(l=>!$('fc').value||l.company===$('fc').value).map(l=>l.place));
  const cells=[...'일월화수목금토'].map(d=>el('div',d,'mut'));
  for(let i=new Date(y,m-1,1).getDay();i>0;i--)cells.push(el('div',''));
@@ -252,7 +250,7 @@ function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)re
   b.type='button';b.setAttribute('aria-pressed',day===date);if(n.length)b.append(el('small',n.length+'건'));
   b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
  $('cal').replaceChildren(...cells)}
-$('fc').onchange=()=>{skipped.clear();extras=[];$('fp').value='';$('stmt').textContent='';render()};$('sco').onchange=()=>{$('fc').value=$('sco').value;$('fc').onchange()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
+$('fc').onchange=()=>{skipped.clear();extras=[];$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
 
 const skipped=new Set();let extras=[];
 function pickList(){const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
@@ -294,7 +292,7 @@ function statement(list,company){
  const by=ty+RH;[['공급가액',40,100],[supply.toLocaleString('ko-KR'),140,170],['세액',310,70],[vat.toLocaleString('ko-KR'),380,140],['합계금액',520,90],[(supply+vat).toLocaleString('ko-KR'),610,170],['미수금',780,80],['',860,100]].forEach(([t,x,w])=>cell(t,x,by,w,RH,'center','20px sans-serif'));
  return c}
 $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='';
- if(!company){say('거래명세표의 회사 선택에서 회사를 골라 주세요');return}
+ if(!company){say('거래명세표 아래 회사 칸에서 회사를 골라 주세요');return}
  const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
  shareButton(box,c,`거래명세표_${$('month').value}.png`);
