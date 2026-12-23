@@ -40,13 +40,15 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 #copybox{height:160px;margin-top:8px}
 .chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:17px}.chk input{width:24px;height:24px}#ghbox{margin-top:6px}
 .signing main>*:not(#signview):not(#msg){display:none!important}#signview table{width:100%;border-collapse:collapse;margin:10px 0}#signview th,#signview td{border:1px solid #999;padding:10px;text-align:left;font-size:17px}#signview th{width:28%;background:#f2f2f2}.dis{opacity:.45}#reqsms{background:#fff;border:1px solid var(--line);margin-top:14px;color:inherit}
+#dtab{width:100%;border-collapse:collapse;margin-top:12px;font-size:18px}#dtab th,#dtab td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:right}#dtab th:first-child,#dtab td:first-child{text-align:left}#dtab th{font-size:14px;color:var(--mut);font-weight:400}#dtab tr.tot td{font-weight:700;border-top:2px solid var(--ink)}#dtab td.z{color:var(--mut)}
+nav button{padding-left:4px;padding-right:4px}
 #preview button{display:block;width:100%;margin-top:14px!important}#preview .mut{margin-bottom:4px}
 </style>
 </head>
 <body>
 <main>
 <h1>작업확인서</h1>
-<nav><button id="t1" aria-selected="true">작성</button><button id="t2" aria-selected="false">장부</button><button id="t3" aria-selected="false">등록</button><button id="t4" aria-selected="false">서류</button></nav>
+<nav><button id="t1" aria-selected="true">작성</button><button id="t2" aria-selected="false">장부</button><button id="t3" aria-selected="false">등록</button><button id="t4" aria-selected="false">서류</button><button id="t5" aria-selected="false">일수</button></nav>
 <p class="mut" id="state">저장소 연결 중…</p>
 
 <form id="f">
@@ -141,6 +143,12 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <p class="mut">작업 기록·장비·거래처를 파일로 보관합니다. 서류는 포함되지 않습니다.</p>
 <button type="button" id="bout">백업 파일 저장</button>
 <label class="btn">백업 파일 불러오기<input id="bin" type="file" hidden></label>
+</section>
+<section id="days" hidden>
+<div class="row"><button type="button" id="yprev" aria-label="전년">◀</button><b id="ylab" style="flex:2;text-align:center;font-size:20px;align-self:center"></b><button type="button" id="ynext" aria-label="다음해">▶</button></div>
+<label for="dco">회사</label><select id="dco"></select>
+<table id="dtab"></table>
+<p class="mut">같은 날 여러 건을 써도 하루로 셉니다.</p>
 </section>
 <section id="docs" hidden>
 <p class="mut">서류는 이 휴대폰 안에만 저장됩니다. 원본은 갤러리에도 남겨 두세요.</p>
@@ -334,7 +342,16 @@ function render(){
   edit.onclick=()=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(true);keep()};
   del.onclick=()=>{if(l.inv&&invOf(l)){say('청구된 기록입니다. 위에서 청구를 취소한 뒤 삭제하세요');return}if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
   r.append(edit,del);d.append(r);return d}):[el('p','해당하는 기록이 없습니다.','mut')]))}
-function tab(n){n=n===true?1:n;['f','book','reg','docs'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render()}
+let dyear=+today().slice(0,4);
+function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.map(l=>l.company).filter(Boolean))].sort();
+ sel.replaceChildren(new Option('전체',''),...cos.map(c=>new Option(c,c)));sel.value=cos.includes(cur)?cur:'';
+ $('ylab').textContent=dyear+'년';const co=sel.value;const set=Array.from({length:12},()=>new Set());
+ logs.forEach(l=>{if(co&&l.company!==co)return;if(+l.date.slice(0,4)!==dyear)return;set[+l.date.slice(5,7)-1].add(l.date)});
+ let acc=0;const rows=[el('tr','')];rows[0].replaceChildren(el('th','월'),el('th','일한 날'),el('th','누적'));
+ set.forEach((st,i)=>{acc+=st.size;const tr=el('tr','');tr.append(el('td',(i+1)+'월'),el('td',st.size?st.size+'일':'-'),el('td',acc+'일'));if(!st.size)tr.children[1].className='z';rows.push(tr)});
+ const t=el('tr','','tot');t.append(el('td',dyear+'년 합계'),el('td',acc+'일'),el('td',''));rows.push(t);$('dtab').replaceChildren(...rows)}
+function tab(n){n=n===true?1:n;['f','book','reg','docs','days'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI()}
+$('t5').onclick=()=>tab(5);$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
 $('month').value=today().slice(0,7);$('month').onchange=()=>{skipped.clear();extras=[];day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
 $('copy').onclick=async()=>{const m=ofMonth().slice().sort((a,b)=>a.company.localeCompare(b.company)||a.date.localeCompare(b.date));
@@ -366,7 +383,7 @@ const tryAdd=async(fn,ids)=>{if(!store)return;try{await fn();ids.forEach(i=>$(i)
 $('eadd').onclick=()=>{const t=$('etype').value.trim(),n=$('enum').value.trim();if(!t&&!n){say('차종이나 차량번호를 넣어 주세요');return}tryAdd(()=>saveEquip(t,n),['etype','enum'])};
 $('cadd').onclick=()=>{const n=$('cname').value.trim();if(!n){say('회사명을 넣어 주세요');return}tryAdd(()=>saveClient(n,$('cphone').value.trim()),['cname','cphone'])};
 $('addday').onclick=()=>{newKeep(day);tab(1);scrollTo(0,0)};
-function update(all){items=all.filter(x=>x.kind);registry();const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));render();bundleUI();
+function update(all){items=all.filter(x=>x.kind);registry();const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));render();bundleUI();if(!$('days').hidden)daysUI();
  if(pendingSig&&store){const h=pendingSig;pendingSig=null;applySig(h)}}
 function ready(note){$('state').textContent=note;$('state').hidden=!note;$('save').disabled=false}
 function local(){let data={};try{data=JSON.parse(localStorage.getItem('worklogs'))||{}}catch(e){}
