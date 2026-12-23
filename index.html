@@ -88,12 +88,13 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 <p class="mut">노란 날짜가 일한 날입니다. 지난 날짜를 누르면 그날 작업을 새로 쓸 수 있습니다. 고칠 때는 아래 목록의 '열기'를 누르세요.</p>
 <div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
 <h2>확인서 모아서 보내기</h2>
-<p class="mut">회사와 기간을 고르면 그 기간의 작업확인서를 PDF 한 파일(여러 쪽)이나 그림 여러 장으로 만들어 보냅니다. 인쇄해서 서명받기에도 좋습니다.</p>
+<p class="mut">회사와 기간을 고르면 그 기간의 작업확인서를 PDF 한 파일(여러 쪽)로 묶습니다. 카톡으로 보내면 상대가 인쇄해서 서명받기에도 좋습니다.</p>
 <label for="bco">회사</label><select id="bco"></select>
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
 <p id="bcount" class="mut"></p>
 <button type="button" id="bpdf" class="p">확인서 모아서 PDF 만들기</button>
-<button type="button" id="bimg" style="margin-top:8px">그림 여러 장으로 만들기</button>
+<button type="button" id="bimg" style="margin-top:8px">문자(MMS)용 작은 그림 만들기</button>
+<p class="mut">카톡은 PDF가 잘 갑니다. 문자는 PDF를 못 받아서 작은 그림으로 나눠 보냅니다.</p>
 <div id="bres"></div>
 <h2>거래명세표</h2>
 <label for="sno">등록번호</label><input id="sno">
@@ -520,21 +521,28 @@ function makePdf(pages){const te=new TextEncoder(),parts=[],off=[];let len=0;
  const out=new Uint8Array(len);let o=0;for(const u of parts){out.set(u,o);o+=u.length}return new Blob([out],{type:'application/pdf'})}
 const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|#%\s]/g,'');
 function bActions(box,files,note){box.textContent='';const m=document.createElement('p');m.className='mut';m.textContent=note;box.append(m);
- const b1=el('button','카톡·문자로 보내기','p');b1.type='button';b1.onclick=()=>share(files);
+ const b1=el('button','카톡으로 보내기 (PDF)','p');b1.type='button';b1.onclick=()=>share(files);
  const b2=el('button','휴대폰에 저장');b2.type='button';b2.style.marginTop='8px';b2.onclick=()=>{files.forEach(f=>saveFile(f,f.name));say('저장했습니다')};
- box.append(b1,b2)}
+ const t=document.createElement('p');t.className='mut';t.textContent='공유창이 뜨면 카카오톡을 고르세요. 문자는 PDF를 받지 못합니다.';
+ box.append(b1,b2,t)}
 $('bpdf').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확인서가 없습니다');return}
  $('bres').textContent='PDF 만드는 중...';
  try{const pages=[];for(const l of a){const c=await makeImage(l);pages.push({w:c.width,h:c.height,bytes:jpegBytes(c)})}
   const name=`작업확인서_${fsafe($('bco').value)}_${$('bfrom').value}_${$('bto').value}.pdf`,f=new File([makePdf(pages)],name,{type:'application/pdf'});
   bActions($('bres'),[f],`${a.length}쪽 PDF를 만들었습니다 (${(f.size/1048576).toFixed(1)}MB). 아래 버튼으로 보내거나 저장하세요.`)}
  catch(e){$('bres').textContent='';say('PDF를 만들지 못했습니다. 기간을 줄여 보세요')}};
+const MMS_N=6;
 $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확인서가 없습니다');return}
- $('bres').textContent='그림 만드는 중...';
- try{const files=[],seen={};for(const l of a){const c=await makeImage(l),blob=await blobOf(c);seen[l.date]=(seen[l.date]||0)+1;
-   files.push(new File([blob],`작업확인서_${l.date}${seen[l.date]>1?'_'+seen[l.date]:''}_${fsafe(l.company)}.png`,{type:'image/png'}))}
-  bActions($('bres'),files,`그림 ${files.length}장을 만들었습니다.${files.length>20?' 많으면 카톡이 한 번에 못 받을 수 있으니 PDF를 추천합니다.':''}`)}
- catch(e){$('bres').textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
+ const box=$('bres');box.textContent='문자용 그림 만드는 중...';
+ try{const files=[],seen={};
+  for(const l of a){const c=await makeImage(l),t=document.createElement('canvas');t.width=700;t.height=980;const g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,700,980);g.drawImage(c,0,0,700,980);
+   const blob=await new Promise(r=>t.toBlob(r,'image/jpeg',0.72));seen[l.date]=(seen[l.date]||0)+1;
+   files.push(new File([blob],`작업확인서_${l.date}${seen[l.date]>1?'_'+seen[l.date]:''}_${fsafe(l.company)}.jpg`,{type:'image/jpeg'}))}
+  box.textContent='';const kb=Math.round(files.reduce((t,f)=>t+f.size,0)/1024),n=Math.ceil(files.length/MMS_N);
+  const m=document.createElement('p');m.className='mut';m.textContent=`작은 그림 ${files.length}장 (합계 ${kb}KB)을 ${MMS_N}장씩 ${n}번에 나눠 보냅니다. 버튼을 하나씩 눌러 같은 번호로 보내세요.`;box.append(m);
+  for(let k=0;k<n;k++){const part=files.slice(k*MMS_N,(k+1)*MMS_N),b=el('button',`문자로 보내기 ${k+1}/${n}  (${k*MMS_N+1}~${k*MMS_N+part.length}장)`,k?'':'p');b.type='button';b.style.marginTop='8px';b.onclick=()=>share(part);box.append(b)}
+  const t2=document.createElement('p');t2.className='mut';t2.textContent='공유창이 뜨면 메시지 앱을 고르고 받는 번호를 넣으세요. 용량 때문에 안 가면 장수를 줄이거나 카톡 PDF로 보내세요.';box.append(t2)}
+ catch(e){box.textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 $('bout').onclick=()=>saveFile(new Blob([localStorage.getItem('worklogs')||'{}'],{type:'application/json'}),`작업기록백업_${today()}.json`);
 $('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());
