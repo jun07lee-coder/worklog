@@ -84,7 +84,7 @@ nav button{padding-left:4px;padding-right:4px}
 </form>
 
 <section id="book" hidden>
-<label for="month">월</label><input type="month" id="month">
+<label for="month">월</label><div style="display:flex;gap:8px"><button type="button" id="mprev" aria-label="이전 달" style="width:56px;flex:none">◀</button><input type="month" id="month" style="flex:1;min-width:0;text-align:center"><button type="button" id="mnext" aria-label="다음 달" style="width:56px;flex:none">▶</button></div>
 <div id="cal"></div>
 <div id="daylist" style="margin-top:8px"></div>
 <button type="button" id="addday" class="p" hidden></button>
@@ -311,7 +311,8 @@ $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='
 const invs=()=>items.filter(i=>i.kind==='inv');
 const invOf=l=>l.inv&&invs().find(i=>i.id===l.inv);
 const status=l=>{const i=invOf(l);return i?(i.paid?'paid':'billed'):(l.paid?'paid':'open')};
-function render(){
+function render(){const y=scrollY;draw_();scrollTo(0,y)}
+function draw_(){
  $('companies').replaceChildren(...[...new Set(logs.map(l=>l.company))].map(c=>new Option(c,c)));
  const m=ofMonth(), open=m.filter(l=>status(l)==='open'),mon=$('month').value;
  const openSum=open.reduce((t,l)=>t+num(l.amount),0), allOpen=logs.filter(l=>status(l)==='open').reduce((t,l)=>t+num(l.amount),0);
@@ -348,6 +349,8 @@ function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.ma
 function tab(n){n=n===true?1:n;['f','book','reg','docs','days'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI()}
 $('t5').onclick=()=>tab(5);$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
+const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
+$('mprev').onclick=()=>moveMonth(-1);$('mnext').onclick=()=>moveMonth(1);
 $('month').value=today().slice(0,7);$('month').onchange=()=>{skipped.clear();extras=[];day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
 $('copy').onclick=async()=>{const m=ofMonth().slice().sort((a,b)=>a.company.localeCompare(b.company)||a.date.localeCompare(b.date));
  if(!m.length){say('이 달 기록이 없습니다');return}
