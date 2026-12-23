@@ -33,7 +33,7 @@ nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
 .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
-.item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
+.item.sel{border:3px solid var(--ink,#111)}.item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
 .mut{color:var(--mut);font-size:14px}.due{color:var(--bad);font-weight:700}
 #msg{position:sticky;bottom:72px;z-index:6;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;text-align:center}
 #preview img{width:100%;border:1px solid var(--line);margin-top:10px}
@@ -87,7 +87,7 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="month">월</label><input type="month" id="month">
 <div id="cal"></div>
 <button type="button" id="addday" class="p" hidden></button>
-<p class="mut">노란 날짜가 일한 날입니다. 지난 날짜를 누르면 그날 작업을 새로 쓸 수 있습니다. 고칠 때는 아래 목록의 '열기'를 누르세요.</p>
+<p class="mut">노란 날짜가 일한 날입니다. 지난 날짜를 누르면 그날 작업을 새로 쓸 수 있습니다. 날짜를 눌러도 아래에 이 달 작업 목록이 그대로 보이고, 고른 날짜는 굵은 테두리로 표시됩니다. 고칠 때는 '열기'를 누르세요.</p>
 <div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
 <h2>확인서 모아서 보내기</h2>
 <p class="mut">회사와 기간을 고르면 그 기간의 작업확인서를 PDF 한 파일(여러 쪽)로 묶습니다. 카톡으로 보내면 상대가 인쇄해서 서명받기에도 좋습니다.</p>
@@ -248,7 +248,7 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 const ofMonth=()=>logs.filter(l=>l.date.startsWith($('month').value));
 let day='';
 const picked=()=>ofMonth().filter(l=>(!$('fc').value||l.company===$('fc').value)&&(!$('fp').value||(l.place||'')===$('fp').value));
-const shown=()=>picked().filter(l=>!day||l.date===day);
+const shown=()=>picked();
 function options(sel,all,values){const cur=sel.value;sel.replaceChildren(new Option(all,''),...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
 function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
  options($('fc'),'모든 회사',ofMonth().map(l=>l.company));
@@ -335,7 +335,7 @@ function render(){
   r.append(pay,cancel);d.append(r);return d});
  $('sum').replaceChildren(head,...(cards.length?cards:[el('p','이 달 청구서가 없습니다. 거래명세표를 만들고 청구 확정을 누르면 생깁니다.','mut')]));
  calendar();pickList();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
- $('list').replaceChildren(...(v.length?v.map(l=>{const d=el('div','','item'),r=el('div','','row');
+ $('list').replaceChildren(...(v.length?v.map(l=>{const d=el('div','',l.date===day?'item sel':'item'),r=el('div','','row');
   const st=status(l);d.append(el('b',`${l.date.slice(5)} ${l.company}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${st==='paid'?'입금 완료':st==='billed'?'청구됨(입금 대기)':'미청구'}${l.sign?' · 서명 있음':''}`,st==='paid'?'mut':'due'));
   const edit=el('button','열기'),del=el('button','삭제');
   const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
