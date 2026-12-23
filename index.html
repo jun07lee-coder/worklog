@@ -232,7 +232,8 @@ $('make').onclick=async()=>{const o=read();if(!o.date){say('날짜를 넣어 주
  img.scrollIntoView({behavior:'smooth'})};
 
 async function share(files){if(!navigator.canShare?.({files})){say('보내기가 안 됩니다. 삼성 인터넷이나 크롬에서 열어 주세요');return}
- try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say('보내지 못했습니다. 나눠서 보내 보세요')}}
+ try{await navigator.share({files,title:files[0].name})}catch(e){if(e.name==='AbortError')return;
+  say(files.some(f=>f.type==='application/pdf')?`공유가 안 됩니다 (${e.name}). '휴대폰에 저장' 후 내 파일에서 PDF를 눌러 카톡으로 보내세요`:`보내지 못했습니다 (${e.name}). 장수를 줄여 보내 보세요`)}}
 function shareButton(box,c,name){const b=el('button','문자·카톡으로 그림 보내기','p');b.type='button';b.style.marginTop='8px';
  b.onclick=()=>c.toBlob(blob=>share([new File([blob],name,{type:'image/png'})]));box.append(b)}
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
@@ -522,8 +523,8 @@ function makePdf(pages){const te=new TextEncoder(),parts=[],off=[];let len=0;
 const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|#%\s]/g,'');
 function bActions(box,files,note){box.textContent='';const m=document.createElement('p');m.className='mut';m.textContent=note;box.append(m);
  const b1=el('button','카톡으로 보내기 (PDF)','p');b1.type='button';b1.onclick=()=>share(files);
- const b2=el('button','휴대폰에 저장');b2.type='button';b2.style.marginTop='8px';b2.onclick=()=>{files.forEach(f=>saveFile(f,f.name));say('저장했습니다')};
- const t=document.createElement('p');t.className='mut';t.textContent='공유창이 뜨면 카카오톡을 고르세요. 문자는 PDF를 받지 못합니다.';
+ const b2=el('button','휴대폰에 저장');b2.type='button';b2.style.marginTop='8px';b2.onclick=()=>{files.forEach(f=>saveFile(f,f.name));say('저장했습니다. 내 파일에서 PDF를 눌러 카톡으로 보내세요')};
+ const t=document.createElement('p');t.className='mut';t.textContent='바로 보내기가 안 되면 \'휴대폰에 저장\' 후 내 파일에서 PDF를 눌러 공유 → 카카오톡을 고르세요. 문자는 PDF를 받지 못합니다.';
  box.append(b1,b2,t)}
 $('bpdf').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확인서가 없습니다');return}
  $('bres').textContent='PDF 만드는 중...';
