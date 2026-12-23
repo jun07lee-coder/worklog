@@ -78,7 +78,6 @@ nav button{padding-left:4px;padding-right:4px}
 <div id="preview"></div>
 <a id="sms" class="btn p">담당자에게 문자 보내기</a>
 <a id="reqsms" class="btn">서명 요청 문자 보내기 (현장에 없을 때)</a>
-<p class="mut">담당자가 문자의 링크를 열어 서명하고 보내면, 누르는 순간 이 확인서에 서명이 들어가 자동 보관됩니다.</p>
 <button type="button" id="copyone" style="margin-top:8px">번호·내용 보기 / 내용 복사 (카톡용)</button>
 <textarea id="onebox" rows="9" hidden readonly style="margin-top:8px"></textarea>
 </form>
@@ -86,23 +85,20 @@ nav button{padding-left:4px;padding-right:4px}
 <section id="book" hidden>
 <label for="month">월</label><input type="month" id="month">
 <div id="cal"></div>
+<div id="daylist" style="margin-top:8px"></div>
 <button type="button" id="addday" class="p" hidden></button>
-<p class="mut">노란 날짜가 일한 날입니다. 지난 날짜를 누르면 그날 작업을 새로 쓸 수 있습니다. 날짜를 눌러도 아래에 이 달 작업 목록이 그대로 보이고, 고른 날짜는 굵은 테두리로 표시됩니다. 고칠 때는 '열기'를 누르세요.</p>
 <div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
 <h2>확인서 모아서 보내기</h2>
-<p class="mut">회사와 기간을 고르면 그 기간의 작업확인서를 PDF 한 파일(여러 쪽)로 묶습니다. 카톡으로 보내면 상대가 인쇄해서 서명받기에도 좋습니다.</p>
 <label for="bco">회사</label><select id="bco"></select>
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
 <p id="bcount" class="mut"></p>
 <button type="button" id="bpdf" class="p">확인서 모아서 PDF 만들기</button>
 <button type="button" id="bimg" style="margin-top:8px">문자(MMS)용 작은 그림 만들기</button>
-<p class="mut">카톡은 PDF가 잘 갑니다. 문자는 PDF를 못 받아서 작은 그림으로 나눠 보냅니다.</p>
 <div id="bres"></div>
 <h2>거래명세표</h2>
 <label for="sno">등록번호</label><input id="sno">
 <label for="saddr">주소</label><input id="saddr">
 <label><input type="checkbox" id="vat" style="width:auto" checked> 세액 10% 계산해서 넣기</label>
-<p class="mut">넣을 날짜만 체크하세요. 금액을 고치려면 아래 작업 목록의 '열기'를 누르세요.</p>
 <div id="spick"></div>
 <label for="sitem">명세표 품목 칸에 쓸 내용</label>
 <select id="sitem"><option value="place">작업장소 (예: 율곡체육관)</option><option value="rent">장비대</option><option value="work">작업내용</option></select>
@@ -119,7 +115,6 @@ nav button{padding-left:4px;padding-right:4px}
 <div id="list"></div>
 </section>
 <section id="reg" hidden>
-<p class="mut">한 번 저장한 기록의 장비와 거래처는 여기에 자동으로 등록됩니다.</p>
 <h2>내 장비</h2>
 <div class="row"><input id="etype" placeholder="차종" aria-label="장비 차종"><input id="enum" placeholder="차량번호" aria-label="장비 차량번호"></div>
 <button type="button" id="eadd" class="p" style="margin-top:8px">장비 등록</button><div id="elist" style="margin-top:8px"></div>
@@ -127,7 +122,6 @@ nav button{padding-left:4px;padding-right:4px}
 <div class="row"><input id="cname" placeholder="회사명" aria-label="거래처 회사명"><input id="cphone" type="tel" placeholder="담당자 휴대폰" aria-label="거래처 담당자 휴대폰"></div>
 <button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
 <h2>확인서 자동 보관</h2>
-<p class="mut">저장을 누르면 작업확인서 그림이 자동으로 만들어져 아래 방식으로 보관됩니다.</p>
 <label class="chk"><input type="checkbox" id="autoall"> <b>자동 보관 사용</b> (휴대폰·깃허브 한꺼번에 켜고 끄기)</label>
 <div id="autoopts">
 <label class="chk"><input type="checkbox" id="autodl"> 휴대폰에 그림 자동 저장 (다운로드 폴더)</label>
@@ -140,7 +134,6 @@ nav button{padding-left:4px;padding-right:4px}
 </div>
 <p id="archmsg" class="mut"></p>
 <h2>기록 백업</h2>
-<p class="mut">작업 기록·장비·거래처를 파일로 보관합니다. 서류는 포함되지 않습니다.</p>
 <button type="button" id="bout">백업 파일 저장</button>
 <label class="btn">백업 파일 불러오기<input id="bin" type="file" hidden></label>
 </section>
@@ -148,10 +141,8 @@ nav button{padding-left:4px;padding-right:4px}
 <div class="row"><button type="button" id="yprev" aria-label="전년">◀</button><b id="ylab" style="flex:2;text-align:center;font-size:20px;align-self:center"></b><button type="button" id="ynext" aria-label="다음해">▶</button></div>
 <label for="dco">회사</label><select id="dco"></select>
 <table id="dtab"></table>
-<p class="mut">같은 날 여러 건을 써도 하루로 셉니다.</p>
 </section>
 <section id="docs" hidden>
-<p class="mut">서류는 이 휴대폰 안에만 저장됩니다. 원본은 갤러리에도 남겨 두세요.</p>
 <label class="btn p">+ 서류 넣기 (사진·PDF)<input id="dadd" type="file" accept="image/*,application/pdf" multiple hidden></label>
 <div id="dlist" style="margin-top:10px"></div>
 <h2>받는 거래처</h2><div id="dchips" class="chips"></div>
@@ -234,7 +225,7 @@ function makeImage(o){return new Promise(done=>{const draw=img=>{const c=sheet({
 $('make').onclick=async()=>{const o=read();if(!o.date){say('날짜를 넣어 주세요');return}
  const c=await makeImage(o), box=$('preview');box.textContent='';
  const img=new Image();img.src=c.toDataURL('image/png');img.alt='작업확인서';box.append(img);
- const tip=document.createElement('p');tip.className='mut';tip.textContent='그림을 길게 눌러 저장·공유해 보세요. 안 되면 화면을 캡처하세요.';box.append(tip);shareButton(box,c,`작업확인서_${o.date}.png`);
+ shareButton(box,c,`작업확인서_${o.date}.png`);
  if(downloads){const b=document.createElement('button');b.type='button';b.className='p';b.textContent='휴대폰에 그림 저장';
   b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`작업확인서_${o.date}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
  img.scrollIntoView({behavior:'smooth'})};
@@ -335,13 +326,15 @@ function render(){
   r.append(pay,cancel);d.append(r);return d});
  $('sum').replaceChildren(head,...(cards.length?cards:[el('p','이 달 청구서가 없습니다. 거래명세표를 만들고 청구 확정을 누르면 생깁니다.','mut')]));
  calendar();pickList();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
- $('list').replaceChildren(...(v.length?v.map(l=>{const d=el('div','',l.date===day?'item sel':'item'),r=el('div','','row');
+ const card=l=>{const d=el('div','',l.date===day?'item sel':'item'),r=el('div','','row');
   const st=status(l);d.append(el('b',`${l.date.slice(5)} ${l.company}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${st==='paid'?'입금 완료':st==='billed'?'청구됨(입금 대기)':'미청구'}${l.sign?' · 서명 있음':''}`,st==='paid'?'mut':'due'));
   const edit=el('button','열기'),del=el('button','삭제');
   const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
   edit.onclick=()=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(true);keep()};
   del.onclick=()=>{if(l.inv&&invOf(l)){say('청구된 기록입니다. 위에서 청구를 취소한 뒤 삭제하세요');return}if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
-  r.append(edit,del);d.append(r);return d}):[el('p','해당하는 기록이 없습니다.','mut')]))}
+  r.append(edit,del);d.append(r);return d};
+ $('daylist').replaceChildren(...v.filter(l=>l.date===day).map(card));
+ $('list').replaceChildren(...(v.length?v.map(card):[el('p','해당하는 기록이 없습니다.','mut')]))}
 let dyear=+today().slice(0,4);
 function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.map(l=>l.company).filter(Boolean))].sort();
  sel.replaceChildren(new Option('전체',''),...cos.map(c=>new Option(c,c)));sel.value=cos.includes(cur)?cur:'';
@@ -538,11 +531,10 @@ function makePdf(pages){const te=new TextEncoder(),parts=[],off=[];let len=0;
  add(t+`trailer\n<< /Size ${N+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
  const out=new Uint8Array(len);let o=0;for(const u of parts){out.set(u,o);o+=u.length}return new Blob([out],{type:'application/pdf'})}
 const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|#%\s]/g,'');
-function bActions(box,files,note){box.textContent='';const m=document.createElement('p');m.className='mut';m.textContent=note;box.append(m);
+function bActions(box,files,note){box.textContent='';
  const b1=el('button','카톡으로 보내기 (PDF)','p');b1.type='button';b1.onclick=()=>share(files);
  const b2=el('button','휴대폰에 저장');b2.type='button';b2.style.marginTop='8px';b2.onclick=()=>{files.forEach(f=>saveFile(f,f.name));say('저장했습니다. 내 파일에서 PDF를 눌러 카톡으로 보내세요')};
- const t=document.createElement('p');t.className='mut';t.textContent='바로 보내기가 안 되면 \'휴대폰에 저장\' 후 내 파일에서 PDF를 눌러 공유 → 카카오톡을 고르세요. 문자는 PDF를 받지 못합니다.';
- box.append(b1,b2,t)}
+ box.append(b1,b2)}
 $('bpdf').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확인서가 없습니다');return}
  $('bres').textContent='PDF 만드는 중...';
  try{const pages=[];for(const l of a){const c=await makeImage(l);pages.push({w:c.width,h:c.height,bytes:jpegBytes(c)})}
@@ -557,9 +549,9 @@ $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확�
    const blob=await new Promise(r=>t.toBlob(r,'image/jpeg',0.72));seen[l.date]=(seen[l.date]||0)+1;
    files.push(new File([blob],`작업확인서_${l.date}${seen[l.date]>1?'_'+seen[l.date]:''}_${fsafe(l.company)}.jpg`,{type:'image/jpeg'}))}
   box.textContent='';const kb=Math.round(files.reduce((t,f)=>t+f.size,0)/1024),n=Math.ceil(files.length/MMS_N);
-  const m=document.createElement('p');m.className='mut';m.textContent=`작은 그림 ${files.length}장 (합계 ${kb}KB)을 ${MMS_N}장씩 ${n}번에 나눠 보냅니다. 버튼을 하나씩 눌러 같은 번호로 보내세요.`;box.append(m);
+
   for(let k=0;k<n;k++){const part=files.slice(k*MMS_N,(k+1)*MMS_N),b=el('button',`문자로 보내기 ${k+1}/${n}  (${k*MMS_N+1}~${k*MMS_N+part.length}장)`,k?'':'p');b.type='button';b.style.marginTop='8px';b.onclick=()=>share(part);box.append(b)}
-  const t2=document.createElement('p');t2.className='mut';t2.textContent='공유창이 뜨면 메시지 앱을 고르고 받는 번호를 넣으세요. 용량 때문에 안 가면 장수를 줄이거나 카톡 PDF로 보내세요.';box.append(t2)}
+}
  catch(e){box.textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 $('bout').onclick=()=>saveFile(new Blob([localStorage.getItem('worklogs')||'{}'],{type:'application/json'}),`작업기록백업_${today()}.json`);
