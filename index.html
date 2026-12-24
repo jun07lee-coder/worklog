@@ -105,13 +105,15 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="dep">입금액 넣고 맞는 청구서 찾기</label><input id="dep" inputmode="numeric" placeholder="예: 7150000">
 <div id="unpaid" style="margin-top:8px"></div>
 <h2>확인서 모아서 보내기</h2>
-<label for="bco">회사</label><select id="bco"></select>
+<select id="bco" aria-label="회사"></select>
+<div id="bbody" hidden>
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
 <label id="bpl">보낼 날짜 고르기 (안 고르면 전부)</label><div id="bpick"></div><button type="button" id="bclr" style="margin-top:8px" hidden>고른 날짜 모두 풀기</button>
 <p id="bcount" class="mut" style="font-size:16px"></p>
 <button type="button" id="bpdf" class="p">확인서 모아서 PDF 만들기</button>
 <button type="button" id="bimg" style="margin-top:8px">문자(MMS)용 작은 그림 만들기</button>
 <div id="bres"></div>
+</div>
 <h2>거래명세표</h2>
 <div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
 <label for="sno">등록번호</label><input id="sno">
@@ -409,7 +411,7 @@ function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.ma
  const t=el('tr','','tot');t.append(el('td',dyear+'년 합계'),cell(acc,sum),el('td',''));rows.push(t);$('dtab').replaceChildren(...rows)}
 function tab(n){n=n===true?1:n;['f','book','reg','docs','days'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI()}
 $('t5').onclick=()=>tab(5);$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
-$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>{$('bco').value='';bpicked.clear();bRange();bCount();tab(2)};$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
 const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
 $('mprev').onclick=()=>moveMonth(-1);$('mnext').onclick=()=>moveMonth(1);
 $('month').value=today().slice(0,7);$('month').onchange=()=>{skipped.clear();extras=[];day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render()};
@@ -602,11 +604,11 @@ function bPick(){const a=ball(),box=$('bpick'),y=box.scrollTop,seen={},cnt={};a.
  box.replaceChildren(...Object.keys(ms).sort().reverse().flatMap(m=>{const g=el('div','','bg');g.append(...ms[m]);return[el('div',`${m.slice(0,4)}년 ${Number(m.slice(5))}월`,'bm'),g]}));box.scrollTop=y;$('bpl').hidden=!a.length}
 $('bclr').onclick=()=>{bpicked.clear();bCount()};
 function bundleUI(){const cos=[...new Set(logs.map(l=>l.company).filter(Boolean))].sort(),cur=$('bco').value;
- $('bco').replaceChildren(...cos.map(c=>{const o=document.createElement('option');o.value=o.textContent=c;return o}));
- if(cos.includes(cur))$('bco').value=cur;else if(cos.length){$('bco').value=cos[0];bRange()}
+ $('bco').replaceChildren(new Option('회사를 선택하세요',''),...cos.map(c=>{const o=document.createElement('option');o.value=o.textContent=c;return o}));
+ if(cos.includes(cur))$('bco').value=cur;else{$('bco').value='';bpicked.clear();bRange()}
  bCount()}
 function bRange(){const d=logs.filter(l=>l.company===$('bco').value).map(l=>l.date).sort();$('bfrom').value=d[0]||'';$('bto').value=d[d.length-1]||''}
-function bCount(){bPick();const a=bset(),on=a.some(l=>bpicked.has(l.id));$('bclr').hidden=!on;const sg=a.filter(l=>l.sign).length;$('bcount').textContent=a.length?`${on?'고른 것':'전체'} ${a.length}건 (서명 있음 ${sg}건, 없음 ${a.length-sg}건)`:'해당하는 확인서가 없습니다.';$('bres').textContent=''}
+function bCount(){$('bbody').hidden=!$('bco').value;bPick();const a=bset(),on=a.some(l=>bpicked.has(l.id));$('bclr').hidden=!on;const sg=a.filter(l=>l.sign).length;$('bcount').textContent=a.length?`${on?'고른 것':'전체'} ${a.length}건 (서명 있음 ${sg}건, 없음 ${a.length-sg}건)`:'해당하는 확인서가 없습니다.';$('bres').textContent=''}
 $('bco').onchange=()=>{bpicked.clear();bRange();bCount()};$('bfrom').onchange=$('bto').onchange=bCount;
 const jpegBytes=c=>{const b=atob(c.toDataURL('image/jpeg',0.85).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 function makePdf(pages){const te=new TextEncoder(),parts=[],off=[];let len=0;
