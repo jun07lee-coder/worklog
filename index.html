@@ -525,14 +525,22 @@ const b64d=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.c
 const enc=o=>b64e(new TextEncoder().encode(JSON.stringify(o)));
 const dec=s=>JSON.parse(new TextDecoder().decode(b64d(s)));
 const baseUrl=()=>location.origin+location.pathname;
-$('reqsms').addEventListener('click',e=>{const o=read(),n=o.phone.replace(/[^\d+]/g,'');
+const reqGo=e=>{const o=read(),n=o.phone.replace(/[^\d+]/g,'');
  if(!o.company){e.preventDefault();say('회사명을 넣어 주세요');return}
  if(!n){e.preventDefault();say('담당자 휴대폰을 넣어 주세요');return}
  if(!TEL){e.preventDefault();say('등록 탭의 내 정보에 전화번호를 먼저 넣어 주세요');return}
  const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL});
  const body=`[작업확인서 서명 요청] ${o.date} ${o.company}\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${baseUrl()}#r=${r}\n${BIZ} ${TEL}`;
- $('reqsms').href=`sms:${n}?&body=${encodeURIComponent(body)}`;
- if(!editId){noArch=true;$('f').requestSubmit();noArch=false}});
+ const q=$('reqsms'),top=q.getBoundingClientRect().top;let moved=false;addEventListener('touchstart',()=>{moved=true},{once:true,passive:true});
+ const hold=()=>{if(moved)return;const d=q.getBoundingClientRect().top-top;if(Math.abs(d)>2)scrollBy(0,d)};
+ if(!editId){noArch=true;$('f').requestSubmit();noArch=false}
+ e.preventDefault();const a=el('a','');a.href=`sms:${n}?&body=${encodeURIComponent(body)}`;a.hidden=true;document.body.append(a);a.click();a.remove();
+ hold();[50,300,800].forEach(t=>setTimeout(hold,t))};
+/* 손을 떼는 순간 바로 처리: 키보드가 닫히며 화면이 움직여 첫 번째 누름이 사라지는 것을 막는다 */
+{const q=$('reqsms');let s0=null;
+ q.addEventListener('touchstart',e=>{const t=e.touches[0];s0=e.touches.length===1?[t.clientX,t.clientY,Date.now()]:null},{passive:true});
+ q.addEventListener('touchend',e=>{const t=e.changedTouches[0],s=s0;s0=null;if(!s||!e.cancelable||Date.now()-s[2]>800||Math.hypot(t.clientX-s[0],t.clientY-s[1])>12)return;e.preventDefault();reqGo(e)});
+ q.addEventListener('click',reqGo)}
 
 function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
  const biz=p.z??OLD_ME.biz,tel=p.y||OLD_ME.tel;
