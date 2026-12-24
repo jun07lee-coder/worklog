@@ -130,12 +130,13 @@ nav button{padding-left:4px;padding-right:4px}
 <h2>거래처</h2>
 <div class="row"><input id="cname" placeholder="회사명" aria-label="거래처 회사명"><input id="cphone" type="tel" placeholder="담당자 휴대폰" aria-label="거래처 담당자 휴대폰"></div>
 <button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
-<details style="margin-top:16px"><summary style="font-size:19px;font-weight:700;padding:8px 0">고급 설정 (자동 보관)</summary>
+<h2>확인서 자동 저장</h2>
 <label class="chk"><input type="checkbox" id="autoall"> <b>자동 보관 사용</b> (휴대폰·깃허브 한꺼번에 켜고 끄기)</label>
 <div id="autoopts">
 <label class="chk"><input type="checkbox" id="autodl"> 휴대폰에 그림 자동 저장 (다운로드 폴더)</label>
-<label class="chk"><input type="checkbox" id="autogh"> 깃허브 비공개 저장소에 자동 올리기</label>
 </div>
+<details style="margin-top:16px"><summary style="font-size:19px;font-weight:700;padding:8px 0">고급 설정 (깃허브 보관)</summary>
+<label class="chk"><input type="checkbox" id="autogh"> 깃허브 비공개 저장소에 자동 올리기</label>
 <div id="ghbox">
 <input id="ghrepo" placeholder="저장소 (예: 내아이디/저장소이름)" aria-label="깃허브 저장소">
 <input id="ghtoken" type="password" placeholder="토큰 (이 휴대폰에만 저장됩니다)" aria-label="깃허브 토큰" style="margin-top:8px">
