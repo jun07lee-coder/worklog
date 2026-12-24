@@ -46,6 +46,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 #dtab{width:100%;border-collapse:collapse;margin-top:12px;font-size:18px}#dtab th,#dtab td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:right}#dtab th:first-child,#dtab td:first-child{text-align:left}#dtab th{font-size:14px;color:var(--mut);font-weight:400}#dtab tr.tot td{font-weight:700;border-top:2px solid var(--ink)}#dtab td.z{color:var(--mut)}
 nav button{padding-left:4px;padding-right:4px}
 #preview button{display:block;width:100%;margin-top:14px!important}#preview .mut{margin-bottom:4px}
+#bpick{max-height:300px;overflow-y:auto}#bpick .bm{font-weight:700;margin:8px 0 4px}#bpick .bg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bpick button{padding:6px 0;min-height:48px;font-size:16px;line-height:1.2}#bpick button[aria-pressed=true]{background:var(--acc);color:#17181a;font-weight:700;border-color:#17181a}#bpick small{display:block;font-size:12px}
 #cal button{min-width:0;overflow:hidden}#cal button.has{color:#111}
 #cal .co,#cal .pl{display:block;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;border-radius:3px;margin-top:1px}
 #cal .pl{background:#111;color:#fff}
@@ -106,7 +107,8 @@ nav button{padding-left:4px;padding-right:4px}
 <h2>확인서 모아서 보내기</h2>
 <label for="bco">회사</label><select id="bco"></select>
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
-<p id="bcount" class="mut"></p>
+<label id="bpl">보낼 날짜 고르기 (안 고르면 전부)</label><div id="bpick"></div><button type="button" id="bclr" style="margin-top:8px" hidden>고른 날짜 모두 풀기</button>
+<p id="bcount" class="mut" style="font-size:16px"></p>
 <button type="button" id="bpdf" class="p">확인서 모아서 PDF 만들기</button>
 <button type="button" id="bimg" style="margin-top:8px">문자(MMS)용 작은 그림 만들기</button>
 <div id="bres"></div>
@@ -550,17 +552,17 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  const send=mk('a','서명 완료 · 문자로 보내기','btn p dis');send.id='sigsend';
  const bytes=()=>{const o=[];st.forEach((s,i)=>{if(i)o.push(255);(s.length<2?[s[0],s[0]]:s).forEach(([x,y])=>o.push(Math.min(200,Math.round(x/3)),Math.min(73,Math.round(y/3))))});return new Uint8Array(o)};
  BIZ=biz;TEL=tel;
- let mine=null,ver=0;const fname=`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명.png`;
- const keep=mk('button','내 휴대폰에 확인서 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname)};
- const prep=async()=>{const n=++ver;mine=null;keep.hidden=true;if(!st.length)return;
+ let mine=null,ver=0,want=false;const fname=`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명.png`;
+ const keep=mk('button','확인서 다시 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname)};
+ const prep=async()=>{const n=++ver;mine=null;want=false;keep.hidden=true;if(!st.length)return;
   const cv=await makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:strokesToPng(bytes())});
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;keep.hidden=false}};
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(want){want=false;saveFile(mine,fname);keep.hidden=false}}};
  const upd=()=>{prep().catch(()=>{});send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
   const body=`[서명 완료] ${p.d} ${p.c}\n이 링크를 누르면 서명이 확인서에 들어갑니다.\n${baseUrl()}#s=${b64e(bytes())}.${r}`;
   send.href=`sms:${tel.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
  c.onpointerup=c.onpointercancel=()=>{if(d){d=false;upd()}};
  const clr=mk('button','서명 지우기');clr.type='button';clr.style.marginTop='6px';clr.onclick=()=>{g.clearRect(0,0,600,220);st=[];upd()};
- send.addEventListener('click',e=>{if(!st.length){e.preventDefault();say('먼저 서명해 주세요');return}if(mine)saveFile(mine,fname)});
+ send.addEventListener('click',e=>{if(!st.length){e.preventDefault();say('먼저 서명해 주세요');return}if(mine){saveFile(mine,fname);keep.hidden=false}else want=true});
  v.append(c,clr,send,keep,mk('p','문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
 
 function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
@@ -583,14 +585,21 @@ if(location.hash.startsWith('#r='))signView(location.hash.slice(3));
 else if(location.hash.startsWith('#s='))pendingSig=location.hash.slice(3);
 
 /* 확인서 모아서 보내기 */
-const bset=()=>logs.filter(l=>l.company===$('bco').value&&l.date>=($('bfrom').value||'0')&&l.date<=($('bto').value||'9')).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+const bpicked=new Set();
+const ball=()=>logs.filter(l=>l.company===$('bco').value&&l.date>=($('bfrom').value||'0')&&l.date<=($('bto').value||'9')).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+const bset=()=>{const a=ball(),c=a.filter(l=>bpicked.has(l.id));return c.length?c:a};
+function bPick(){const a=ball(),box=$('bpick'),y=box.scrollTop,seen={},cnt={};a.forEach(l=>cnt[l.date]=(cnt[l.date]||0)+1);const ms={};
+ a.forEach(l=>{const m=l.date.slice(0,7);seen[l.date]=(seen[l.date]||0)+1;const b=el('button',`${bpicked.has(l.id)?'✓ ':''}${Number(l.date.slice(8))}일${cnt[l.date]>1?'-'+seen[l.date]:''}`);b.type='button';b.setAttribute('aria-pressed',bpicked.has(l.id));b.append(el('small',l.sign?'서명 있음':'서명 없음'));
+  b.onclick=()=>{bpicked.has(l.id)?bpicked.delete(l.id):bpicked.add(l.id);bCount()};(ms[m]=ms[m]||[]).push(b)});
+ box.replaceChildren(...Object.keys(ms).sort().reverse().flatMap(m=>{const g=el('div','','bg');g.append(...ms[m]);return[el('div',`${m.slice(0,4)}년 ${Number(m.slice(5))}월`,'bm'),g]}));box.scrollTop=y;$('bpl').hidden=!a.length}
+$('bclr').onclick=()=>{bpicked.clear();bCount()};
 function bundleUI(){const cos=[...new Set(logs.map(l=>l.company).filter(Boolean))].sort(),cur=$('bco').value;
  $('bco').replaceChildren(...cos.map(c=>{const o=document.createElement('option');o.value=o.textContent=c;return o}));
  if(cos.includes(cur))$('bco').value=cur;else if(cos.length){$('bco').value=cos[0];bRange()}
  bCount()}
 function bRange(){const d=logs.filter(l=>l.company===$('bco').value).map(l=>l.date).sort();$('bfrom').value=d[0]||'';$('bto').value=d[d.length-1]||''}
-function bCount(){const a=bset(),sg=a.filter(l=>l.sign).length;$('bcount').textContent=a.length?`${a.length}건 (서명 있음 ${sg}건, 없음 ${a.length-sg}건)`:'해당하는 확인서가 없습니다.';$('bres').textContent=''}
-$('bco').onchange=()=>{bRange();bCount()};$('bfrom').onchange=$('bto').onchange=bCount;
+function bCount(){bPick();const a=bset(),on=a.some(l=>bpicked.has(l.id));$('bclr').hidden=!on;const sg=a.filter(l=>l.sign).length;$('bcount').textContent=a.length?`${on?'고른 것':'전체'} ${a.length}건 (서명 있음 ${sg}건, 없음 ${a.length-sg}건)`:'해당하는 확인서가 없습니다.';$('bres').textContent=''}
+$('bco').onchange=()=>{bpicked.clear();bRange();bCount()};$('bfrom').onchange=$('bto').onchange=bCount;
 const jpegBytes=c=>{const b=atob(c.toDataURL('image/jpeg',0.85).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 function makePdf(pages){const te=new TextEncoder(),parts=[],off=[];let len=0;
  const add=x=>{const u=typeof x==='string'?te.encode(x):x;parts.push(u);len+=u.length};
@@ -614,7 +623,7 @@ function bActions(box,files,note){box.textContent='';
 $('bpdf').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확인서가 없습니다');return}
  $('bres').textContent='PDF 만드는 중...';
  try{const pages=[];for(const l of a){const c=await makeImage(l);pages.push({w:c.width,h:c.height,bytes:jpegBytes(c)})}
-  const name=`작업확인서_${fsafe($('bco').value)}_${$('bfrom').value}_${$('bto').value}.pdf`,f=new File([makePdf(pages)],name,{type:'application/pdf'});
+  const name=`작업확인서_${fsafe($('bco').value)}_${a.some(l=>bpicked.has(l.id))?(a.length<4?a.map(l=>l.date).join('_'):`${a[0].date}_외${a.length-1}건`):`${$('bfrom').value}_${$('bto').value}`}.pdf`,f=new File([makePdf(pages)],name,{type:'application/pdf'});
   bActions($('bres'),[f],`${a.length}쪽 PDF를 만들었습니다 (${(f.size/1048576).toFixed(1)}MB). 아래 버튼으로 보내거나 저장하세요.`)}
  catch(e){$('bres').textContent='';say('PDF를 만들지 못했습니다. 기간을 줄여 보세요')}};
 const MMS_N=6;
