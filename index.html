@@ -537,6 +537,9 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  document.body.classList.add('signing');const v=$('signview');v.hidden=false;
  const mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
  v.append(mk('h1','작업확인서'),mk('p','내용을 확인하고 아래 칸에 손가락으로 서명해 주세요.','mut'));
+ let own=null;try{own=JSON.parse(localStorage.getItem('worklogs')||'{}')[p.i]}catch(e){}
+ if(own){const n=mk('div',null,'item');n.id='ownnote';n.append(mk('b',own.sign?'이미 서명을 받은 확인서입니다':'내가 보낸 서명 요청입니다'),mk('div',own.sign?'작업일보에서 서명된 확인서를 볼 수 있습니다.':'서명을 받으려면 거래처가 보낸 [서명 완료] 문자의 링크를 누르세요.'));
+  const bk=mk('button','작업일보로 가기','p');bk.type='button';bk.style.marginTop='8px';bk.onclick=()=>{history.replaceState(null,'',location.pathname);location.reload()};n.append(bk);v.append(n)}
  const tb=mk('table'),hrs=[hoursText({hours:p.h,time1:p.a,time2:p.b}),ranges({time1:p.a,time2:p.b})].filter(Boolean).join(' / ');
  [['날짜',p.d],['차종',p.t],['차량번호',p.n],['기사명',p.r],['회사명',p.c],['작업장소',p.p],['작업내용',p.w],['작업시간',hrs]].forEach(([k,x])=>{const tr=mk('tr');tr.append(mk('th',k),mk('td',x||''));tb.append(tr)});
  v.append(tb);
@@ -575,6 +578,7 @@ async function applySig(h){let sg,p;
  try{await store.put(p.i,o)}catch(e){say('저장 실패. 링크를 다시 눌러 주세요');return}
  editId=p.i;fill(o);$('save').textContent='수정 저장';tab(1);scrollTo(0,0);
  say(`${o.company} 서명을 받아 저장했습니다${old?'':' (금액은 입력해 주세요)'}`);archive(p.i,o)}
+addEventListener('hashchange',()=>{if(/^#[rs]=/.test(location.hash))location.reload()});
 if(location.hash.startsWith('#r='))signView(location.hash.slice(3));
 else if(location.hash.startsWith('#s='))pendingSig=location.hash.slice(3);
 
