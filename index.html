@@ -44,7 +44,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 #preview img{width:100%;border:1px solid var(--line);margin-top:10px}
 #copybox{height:160px;margin-top:8px}
 .chk{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:17px}.chk input{width:24px;height:24px}#ghbox{margin-top:6px}
-.signing main>*:not(#signview):not(#msg){display:none!important}#signview table{width:100%;border-collapse:collapse;margin:10px 0}#signview th,#signview td{border:1px solid #999;padding:10px;text-align:left;font-size:17px}#signview th{width:28%;background:#f2f2f2}.dis{opacity:.45}#reqsms{background:#fff;border:1px solid var(--line);margin-top:14px;color:inherit}
+.signing main>*:not(#signview):not(#msg){display:none!important}#signview table{width:100%;border-collapse:collapse;margin:10px 0}#signview th,#signview td{border:1px solid #999;padding:10px;text-align:left;font-size:17px}#signview th{width:28%;background:#f2f2f2}.dis{opacity:.45}#reqsms{margin-top:14px}
 #dtab{width:100%;border-collapse:collapse;margin-top:12px;font-size:18px}#dtab th,#dtab td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:right}#dtab th:first-child,#dtab td:first-child{text-align:left}#dtab th{font-size:14px;color:var(--mut);font-weight:400}#dtab tr.tot td{font-weight:700;border-top:2px solid var(--ink)}#dtab td.z{color:var(--mut)}
 nav button{padding-left:4px;padding-right:4px}
 #preview button{display:block;width:100%;margin-top:14px!important}#preview .mut{margin-bottom:4px}
@@ -88,10 +88,7 @@ nav button{padding-left:4px;padding-right:4px}
 <div class="row bar"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
 <button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
 <div id="preview"></div>
-<a id="sms" class="btn p">담당자에게 문자 보내기</a>
-<a id="reqsms" class="btn">서명 요청 문자 보내기 (현장에 없을 때)</a>
-<button type="button" id="copyone" style="margin-top:8px">번호·내용 보기 / 내용 복사 (카톡용)</button>
-<textarea id="onebox" rows="9" hidden readonly style="margin-top:8px"></textarea>
+<a id="reqsms" class="btn p">서명 요청 문자 보내기 (현장에 없을 때)</a>
 </form>
 
 <section id="book" hidden>
@@ -207,7 +204,7 @@ function showSign(s){signature=s||'';px.clearRect(0,0,600,220);if(s){const i=new
 $('clear').onclick=()=>{showSign('');keep()};
 
 const read=()=>{const o={sign:signature};IDS.forEach(k=>o[k]=$(k).value.trim());return o};
-function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');showSign(o.sign);$('preview').textContent='';$('onebox').hidden=true;link()}
+function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');showSign(o.sign);$('preview').textContent='';}
 function blank(){editId=null;pendingId='';const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
 function keep(){window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
 $('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
@@ -215,12 +212,7 @@ function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1
 const hoursText=o=>total(o)?`${total(o)}시간`:'';
 const ranges=o=>[o.time1,o.time2].filter(Boolean).join(', ');
 function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,hoursText(o)||ranges(o)?`시간: ${[hoursText(o),ranges(o)&&`(${ranges(o)})`].filter(Boolean).join(' ')}`:'',`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
-function link(){const o=read(),n=o.phone.replace(/[^\d+]/g,'');$('sms').href=n?`sms:${n}?&body=${encodeURIComponent(message(o))}`:'#'}
-$('sms').onclick=e=>{link();if($('sms').getAttribute('href')==='#'){e.preventDefault();say('담당자 휴대폰 번호를 넣어 주세요')}else say('문자창이 안 열리면 아래 내용 복사를 눌러 주세요')};
-$('f').addEventListener('input',link);$('sign').addEventListener('pointerup',link);
-$('company').addEventListener('change',()=>{const l=logs.find(x=>x.company===$('company').value.trim()&&x.phone);$('phone').value=l?l.phone:'';link();keep()});
-$('copyone').onclick=async()=>{const o=read(),t=message(o);$('onebox').value=(o.phone?`받는 번호: ${o.phone}\n\n`:'')+t;$('onebox').hidden=false;
- try{await navigator.clipboard.writeText(t);say('내용을 복사했습니다. 카톡에 붙여넣으세요')}catch(e){$('onebox').select();say('아래 글을 길게 눌러 복사하세요')}};
+$('company').addEventListener('change',()=>{const l=logs.find(x=>x.company===$('company').value.trim()&&x.phone);$('phone').value=l?l.phone:'';keep()});
 const carried=new Set();
 function addDay(s){const d=new Date(s+'T00:00:00'),p=n=>String(n).padStart(2,'0');d.setDate(d.getDate()+1);return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
 function newKeep(date){const o=read();const next=date||(editId&&o.date?addDay(o.date):(o.date||today()));
@@ -481,10 +473,10 @@ function regLine(x,label){const d=el('div','','item reg'),on=regOpen===x.id,h=el
    if(co&&na!==x.name)invs().filter(i=>i.company===x.name).forEach(i=>{const{id,...o}=i;put[id]={...o,company:na}})}
   if(co&&na!==x.name)try{const m=JSON.parse(getLs('cocolor')||'{}');if(x.name in m&&!(na in m)){m[na]=m[x.name];localStorage.setItem('cocolor',JSON.stringify(m))}}catch(e){}
   if(co){if($('company').value===x.name){$('company').value=na;if(nb)$('phone').value=nb}}else if($('type').value===x.type&&$('num').value===x.num){$('type').value=na;$('num').value=nb}
-  link();keep();regOpen='';regEdit=false;try{if(store.many)await store.many(put,del);else{for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)}say('수정했습니다')}catch(e){say('수정하지 못했습니다. 다시 해 주세요')}};
+  keep();regOpen='';regEdit=false;try{if(store.many)await store.many(put,del);else{for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)}say('수정했습니다')}catch(e){say('수정하지 못했습니다. 다시 해 주세요')}};
  r.append(no,ok);d.append(r);return d}
 function registry(){
- const chip=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=()=>{fn();link();keep()};return b};
+ const chip=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=()=>{fn();keep()};return b};
  const none=()=>el('span','아직 없습니다. 등록 탭에서 넣어 주세요.','mut');
  const e=equips(),c=clients().sort((a,b)=>a.name.localeCompare(b.name));
  $('eqchips').replaceChildren(...(e.length?e.map(x=>chip(`${x.type} ${x.num}`,()=>{$('type').value=x.type;$('num').value=x.num})):[none()]));
@@ -716,7 +708,7 @@ function saveFile(blob,name){const a=document.createElement('a');a.href=URL.crea
 /* 백업에 내 정보도 함께 (깃허브 토큰은 넣지 않는다) */
 const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:getLs('cocolor'),stamp:getLs('stamp')}});
 function restoreInfo(i){let n=0;if((ME.biz||ME.tel)&&ME.biz!==i.me?.biz)return 0;['biz','name','tel','fax'].forEach(k=>{const v=i.me?.[k];if(!ME[k]&&typeof v==='string'&&v){ME[k]=v;$('m'+k).value=v;n++}});
- if(n){BIZ=ME.biz;TEL=ME.tel;localStorage.setItem('me',JSON.stringify(ME));link()}
+ if(n){BIZ=ME.biz;TEL=ME.tel;localStorage.setItem('me',JSON.stringify(ME));}
  ['sno','saddr'].forEach(k=>{if(!$(k).value&&typeof i[k]==='string'&&i[k]){$(k).value=i[k];localStorage.setItem(k,i[k]);n++}});
  if(!getLs('stamp')&&/^data:image\/png;base64,/.test(i.stamp||'')){localStorage.setItem('stamp',i.stamp);stampUI();n++}
  if(i.cocolor&&(!getLs('cocolor')||!logs.length))try{JSON.parse(i.cocolor);localStorage.setItem('cocolor',i.cocolor)}catch(e){}
@@ -730,7 +722,7 @@ $('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text(
   if(ex){skip++;if(o.gong&&o.gong!=='1'&&!ex.gong){const{id:k,...v}=ex;await store.put(k,{...v,gong:o.gong})}continue}
   await store.put(id,o);added++}
  say(`${added}건 불러왔습니다${skip?`, 이미 있는 날짜 ${skip}건은 그대로 뒀습니다`:''}${got?' · 내 정보도 채웠습니다':''}`)}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
-['biz','name','tel','fax'].forEach(k=>{const i=$('m'+k);i.value=ME[k];i.oninput=()=>{ME[k]=i.value.trim();BIZ=ME.biz;TEL=ME.tel;try{localStorage.setItem('me',JSON.stringify(ME))}catch(e){}link()}});
+['biz','name','tel','fax'].forEach(k=>{const i=$('m'+k);i.value=ME[k];i.oninput=()=>{ME[k]=i.value.trim();BIZ=ME.biz;TEL=ME.tel;try{localStorage.setItem('me',JSON.stringify(ME))}catch(e){}}});
 stampUI();
 ['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
