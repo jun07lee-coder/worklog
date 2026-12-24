@@ -76,7 +76,7 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric">
 <label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
 <button type="button" id="clear" style="margin-top:6px">서명 지우기</button>
-<label class="chk"><input type="checkbox" id="autoall2"> 저장할 때 그림 자동 보관 (휴대폰·깃허브)</label>
+<label class="chk"><input type="checkbox" id="autoall2"> 저장할 때 그림 자동 보관</label>
 <div class="row bar"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
 <button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
 <div id="preview"></div>
@@ -119,24 +119,30 @@ nav button{padding-left:4px;padding-right:4px}
 <div id="list"></div>
 </section>
 <section id="reg" hidden>
+<h2>내 정보</h2>
+<label for="mbiz">상호</label><input id="mbiz">
+<label for="mname">성명</label><input id="mname">
+<label for="mtel">전화번호</label><input id="mtel" type="tel">
+<label for="mfax">팩스 (없으면 비움)</label><input id="mfax" type="tel">
 <h2>내 장비</h2>
 <div class="row"><input id="etype" placeholder="차종" aria-label="장비 차종"><input id="enum" placeholder="차량번호" aria-label="장비 차량번호"></div>
 <button type="button" id="eadd" class="p" style="margin-top:8px">장비 등록</button><div id="elist" style="margin-top:8px"></div>
 <h2>거래처</h2>
 <div class="row"><input id="cname" placeholder="회사명" aria-label="거래처 회사명"><input id="cphone" type="tel" placeholder="담당자 휴대폰" aria-label="거래처 담당자 휴대폰"></div>
 <button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
-<h2>확인서 자동 보관</h2>
+<details style="margin-top:16px"><summary style="font-size:19px;font-weight:700;padding:8px 0">고급 설정 (자동 보관)</summary>
 <label class="chk"><input type="checkbox" id="autoall"> <b>자동 보관 사용</b> (휴대폰·깃허브 한꺼번에 켜고 끄기)</label>
 <div id="autoopts">
 <label class="chk"><input type="checkbox" id="autodl"> 휴대폰에 그림 자동 저장 (다운로드 폴더)</label>
 <label class="chk"><input type="checkbox" id="autogh"> 깃허브 비공개 저장소에 자동 올리기</label>
 </div>
 <div id="ghbox">
-<input id="ghrepo" placeholder="저장소 (예: jun07lee-coder/worklog-files)" aria-label="깃허브 저장소">
+<input id="ghrepo" placeholder="저장소 (예: 내아이디/저장소이름)" aria-label="깃허브 저장소">
 <input id="ghtoken" type="password" placeholder="토큰 (이 휴대폰에만 저장됩니다)" aria-label="깃허브 토큰" style="margin-top:8px">
 <button type="button" id="ghtest" style="margin-top:8px">깃허브 연결 시험</button>
 </div>
 <p id="archmsg" class="mut"></p>
+</details>
 <h2>기록 백업</h2>
 <button type="button" id="bout">백업 파일 저장</button>
 <label class="btn">백업 파일 불러오기<input id="bin" type="file" hidden></label>
@@ -159,7 +165,11 @@ nav button{padding-left:4px;padding-right:4px}
 <script>
 const $=i=>document.getElementById(i);
 const IDS=['date','type','num','driver','company','phone','place','work','time1','time2','hours','gong','price','qty','amount'];
-const BIZ='성주종합건기(대동중기)', TEL='010-4119-4040';
+/* 내 정보: 휴대폰마다 따로 저장. 이미 기록이 있는 휴대폰만 처음 한 번 기존 정보를 채운다 */
+const OLD_ME={biz:'성주종합건기(대동중기)',name:'송준칠',tel:'010-4119-4040',fax:'0504-010-4040'};
+let ME={biz:'',name:'',tel:'',fax:''};
+try{const saved=localStorage.getItem('me');if(saved)ME={...ME,...JSON.parse(saved)};else{if(Object.keys(JSON.parse(localStorage.getItem('worklogs')||'{}')).length)ME={...OLD_ME};localStorage.setItem('me',JSON.stringify(ME))}}catch(e){}
+let BIZ=ME.biz, TEL=ME.tel;
 let pendingId='', pendingSig=null;
 let logs=[], editId=null, signature='', store=null, downloads=null, timer;
 const num=v=>Number(String(v||'').replace(/[^\d.]/g,''))||0;
@@ -222,7 +232,7 @@ function sheet(o){const c=document.createElement('canvas');c.width=1000;c.height
   y+=h});
  const d=new Date(o.date+'T00:00:00');g.textAlign='center';g.font='34px sans-serif';
  g.fillText(`${d.getFullYear()}년   ${d.getMonth()+1}월   ${d.getDate()}일   ${'일월화수목금토'[d.getDay()]}요일`,500,1270);
- g.font='bold 52px sans-serif';g.fillText(BIZ,500,1335);g.font='34px sans-serif';g.fillText('☎ '+TEL,500,1382);
+ g.font='bold 52px sans-serif';g.fillText(BIZ,500,1335);g.font='34px sans-serif';g.fillText(TEL?'☎ '+TEL:'',500,1382);
  return c}
 function makeImage(o){return new Promise(done=>{const draw=img=>{const c=sheet({...o,sign:''});if(img)c.getContext('2d').drawImage(img,430,1002,400,146);done(c)};
  if(!o.sign)return draw();const i=new Image();i.onload=()=>draw(i);i.onerror=()=>draw();i.src=o.sign})}
@@ -281,9 +291,9 @@ function statement(list,company){
  cell('공급받는자',40,140,440,36,'center','bold 22px sans-serif');cell('공급자',480,140,480,36,'center','bold 22px sans-serif');
  [['상호',company],['사업장주소',''],['전화번호',phone],['합계금액',won(supply+vat)]].forEach(([k,v],i)=>{const y=176+i*46;cell(k,40,y,110,46);cell(v,150,y,330,46,'center',k==='합계금액'?'bold 26px sans-serif':undefined)});
  cell('등록번호',480,176,110,46);cell($('sno').value,590,176,370,46);
- cell('상호',480,222,110,46);cell(BIZ.replace('(대동중기)',''),590,222,200,46,'center','22px sans-serif');cell('성명',790,222,70,46);cell('송준칠',860,222,100,46);
+ cell('상호',480,222,110,46);cell(BIZ.replace('(대동중기)',''),590,222,200,46,'center','22px sans-serif');cell('성명',790,222,70,46);cell(ME.name,860,222,100,46);
  cell('사업장주소',480,268,110,46,'center','20px sans-serif');cell($('saddr').value,590,268,370,46,'left','20px sans-serif');
- cell('전화',480,314,110,46);cell(TEL,590,314,200,46,'center','22px sans-serif');cell('팩스',790,314,70,46);cell('0504-010-4040',860,314,100,46,'center','16px sans-serif');
+ cell('전화',480,314,110,46);cell(TEL,590,314,200,46,'center','22px sans-serif');cell('팩스',790,314,70,46);cell(ME.fax,860,314,100,46,'center','16px sans-serif');
  const X=[40,90,140,330,440,520,630,760,870,960],names=['월','일','품 목','규 격','수량','단 가','공급가액','세 액','비고'];
  names.forEach((n,i)=>cell(n,X[i],Y0,X[i+1]-X[i],RH));
  const line=(i,v)=>{const y=Y0+RH*(i+1);v.forEach((t,k)=>cell(t,X[k],y,X[k+1]-X[k],RH,k===6||k===7?'right':'center',k===2?'22px sans-serif':undefined))};
@@ -470,12 +480,14 @@ const baseUrl=()=>location.origin+location.pathname;
 $('reqsms').addEventListener('click',e=>{const o=read(),n=o.phone.replace(/[^\d+]/g,'');
  if(!o.company){e.preventDefault();say('회사명을 넣어 주세요');return}
  if(!n){e.preventDefault();say('담당자 휴대폰을 넣어 주세요');return}
- const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours});
+ if(!TEL){e.preventDefault();say('등록 탭의 내 정보에 전화번호를 먼저 넣어 주세요');return}
+ const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL});
  const body=`[작업확인서 서명 요청] ${o.date} ${o.company}\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${baseUrl()}#r=${r}\n${BIZ} ${TEL}`;
  $('reqsms').href=`sms:${n}?&body=${encodeURIComponent(body)}`;
  if(!editId)$('f').requestSubmit()});
 
 function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
+ const biz=p.z??OLD_ME.biz,tel=p.y||OLD_ME.tel;
  document.body.classList.add('signing');const v=$('signview');v.hidden=false;
  const mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
  v.append(mk('h1','작업확인서'),mk('p','내용을 확인하고 아래 칸에 손가락으로 서명해 주세요.','mut'));
@@ -490,11 +502,11 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  const bytes=()=>{const o=[];st.forEach((s,i)=>{if(i)o.push(255);(s.length<2?[s[0],s[0]]:s).forEach(([x,y])=>o.push(Math.min(200,Math.round(x/3)),Math.min(73,Math.round(y/3))))});return new Uint8Array(o)};
  const upd=()=>{send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
   const body=`[서명 완료] ${p.d} ${p.c}\n이 링크를 누르면 서명이 확인서에 들어갑니다.\n${baseUrl()}#s=${b64e(bytes())}.${r}`;
-  send.href=`sms:${TEL.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
+  send.href=`sms:${tel.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
  c.onpointerup=c.onpointercancel=()=>{if(d){d=false;upd()}};
  const clr=mk('button','서명 지우기');clr.type='button';clr.style.marginTop='6px';clr.onclick=()=>{g.clearRect(0,0,600,220);st=[];upd()};
  send.addEventListener('click',e=>{if(!st.length){e.preventDefault();say('먼저 서명해 주세요')}});
- v.append(c,clr,send,mk('p','문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.','mut'),mk('p',`${BIZ} ${TEL}`,'mut'))}
+ v.append(c,clr,send,mk('p','문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
 
 function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
  let pts=[];const flush=()=>{if(pts.length){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
@@ -570,9 +582,11 @@ $('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text(
   if(ex){skip++;if(o.gong&&o.gong!=='1'&&!ex.gong){const{id:k,...v}=ex;await store.put(k,{...v,gong:o.gong})}continue}
   await store.put(id,o);added++}
  say(`${added}건 불러왔습니다${skip?`, 이미 있는 날짜 ${skip}건은 그대로 뒀습니다`:''}`)}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
+['biz','name','tel','fax'].forEach(k=>{const i=$('m'+k);i.value=ME[k];i.oninput=()=>{ME[k]=i.value.trim();BIZ=ME.biz;TEL=ME.tel;try{localStorage.setItem('me',JSON.stringify(ME))}catch(e){}link()}});
 ['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+if(!BIZ&&!location.hash){tab(3);say('내 상호와 전화번호를 먼저 넣어 주세요')}
 </script>
 </body>
 </html>
