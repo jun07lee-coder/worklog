@@ -207,11 +207,11 @@ function newKeep(date){const o=read();const next=date||(editId&&o.date?addDay(o.
 IDS.forEach(k=>$(k).addEventListener('focus',()=>{if(carried.has(k)){carried.delete(k);try{$(k).select()}catch(e){}}}));
 $('new').onclick=()=>newKeep();
 
-let saving=false;
-$('f').onsubmit=async e=>{e.preventDefault();if(!store||saving)return;if(!$('f').reportValidity())return;saving=true;
+let saving=false,noArch=false;
+$('f').onsubmit=async e=>{e.preventDefault();const skipArch=noArch;noArch=false;if(!store||saving)return;if(!$('f').reportValidity())return;saving=true;
  const id=curId(), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
- try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{})});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;pendingId='';$('save').textContent='수정 저장';say('저장했습니다');archive(id,o)}
+ try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{})});saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;pendingId='';$('save').textContent='수정 저장';say('저장했습니다');if(!skipArch)archive(id,o)}
  catch(err){say('저장 실패. 인터넷을 확인하고 다시 눌러 주세요')}
  $('save').disabled=false;saving=false};
 $('save').addEventListener('pointerdown',e=>{e.preventDefault();$('f').requestSubmit()});
@@ -455,7 +455,7 @@ async function archive(id,o){
  const out=[];let c;try{c=await makeImage(o)}catch(e){$('archmsg').textContent='그림을 만들지 못했습니다';return}
  const safe=(o.company||'회사').replace(/[\\/:*?"<>|#%]/g,'').trim()||'회사';
  const name=`${o.date}_${safe}_${id}.png`;
- if(dl){try{saveFile(await blobOf(c),`작업확인서_${o.date}_${safe}.png`);out.push('휴대폰 저장')}catch(e){out.push('휴대폰 저장 실패')}}
+ if(dl){try{saveFile(await blobOf(c),`작업확인서_${o.date}_${safe}${o.sign?'_서명':''}.png`);out.push('휴대폰 저장')}catch(e){out.push('휴대폰 저장 실패')}}
  if(gh){try{const b64=c.toDataURL('image/png').split(',')[1];await ghPut(`확인서/${o.date.slice(0,7)}/${name}`,b64,`작업확인서 ${o.date} ${safe}`);out.push('깃허브 올림')}catch(e){out.push('깃허브 실패: '+(e.message||'네트워크 확인'))}}
  const m=out.join(' · ');$('archmsg').textContent=`최근 보관: ${m}`;say('저장했습니다 · '+m)}
 $('ghtest').onclick=async()=>{$('archmsg').textContent='연결 확인 중...';
@@ -482,7 +482,7 @@ $('reqsms').addEventListener('click',e=>{const o=read(),n=o.phone.replace(/[^\d+
  const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL});
  const body=`[작업확인서 서명 요청] ${o.date} ${o.company}\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${baseUrl()}#r=${r}\n${BIZ} ${TEL}`;
  $('reqsms').href=`sms:${n}?&body=${encodeURIComponent(body)}`;
- if(!editId)$('f').requestSubmit()});
+ if(!editId){noArch=true;$('f').requestSubmit();noArch=false}});
 
 function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
  const biz=p.z??OLD_ME.biz,tel=p.y||OLD_ME.tel;
