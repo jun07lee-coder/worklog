@@ -116,8 +116,6 @@ nav button{padding-left:4px;padding-right:4px}
 </div>
 <h2>거래명세표</h2>
 <div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
-<label for="sno">등록번호</label><input id="sno">
-<label for="saddr">주소</label><input id="saddr">
 <label><input type="checkbox" id="vat" style="width:auto" checked> 세액 10% 계산해서 넣기</label>
 <div id="spick"></div>
 <label for="sitem">명세표 품목 칸에 쓸 내용</label>
@@ -140,6 +138,8 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="mname">성명</label><input id="mname">
 <label for="mtel">전화번호</label><input id="mtel" type="tel">
 <label for="mfax">팩스 (없으면 비움)</label><input id="mfax" type="tel">
+<label for="sno">사업자 등록번호 (거래명세표용, 없으면 비움)</label><input id="sno">
+<label for="saddr">사업장 주소 (거래명세표용, 없으면 비움)</label><input id="saddr">
 <h2>내 장비</h2>
 <div class="row"><input id="etype" placeholder="차종" aria-label="장비 차종"><input id="enum" placeholder="차량번호" aria-label="장비 차량번호"></div>
 <button type="button" id="eadd" class="p" style="margin-top:8px">장비 등록</button><div id="elist" style="margin-top:8px"></div>
@@ -649,14 +649,23 @@ $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확�
 }
  catch(e){box.textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
-$('bout').onclick=()=>saveFile(new Blob([localStorage.getItem('worklogs')||'{}'],{type:'application/json'}),`작업기록백업_${today()}.json`);
-$('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());
+/* 백업에 내 정보도 함께 (깃허브 토큰은 넣지 않는다) */
+const getLs=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:getLs('cocolor')}});
+function restoreInfo(i){let n=0;if((ME.biz||ME.tel)&&ME.biz!==i.me?.biz)return 0;['biz','name','tel','fax'].forEach(k=>{const v=i.me?.[k];if(!ME[k]&&typeof v==='string'&&v){ME[k]=v;$('m'+k).value=v;n++}});
+ if(n){BIZ=ME.biz;TEL=ME.tel;localStorage.setItem('me',JSON.stringify(ME));link()}
+ ['sno','saddr'].forEach(k=>{if(!$(k).value&&typeof i[k]==='string'&&i[k]){$(k).value=i[k];localStorage.setItem(k,i[k]);n++}});
+ if(i.cocolor&&(!getLs('cocolor')||!logs.length))try{JSON.parse(i.cocolor);localStorage.setItem('cocolor',i.cocolor)}catch(e){}
+ return n}
+$('bout').onclick=()=>saveFile(new Blob([backup()],{type:'application/json'}),`작업기록백업_${today()}.json`);
+$('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text()),info=n._info;delete n._info;
  if(!Object.values(n).every(o=>o&&(o.kind||typeof o.date==='string'&&typeof o.company==='string')))throw 0;
+ const got=info?restoreInfo(info):0;
  const mine=new Map(logs.filter(l=>!l.old).map(l=>[l.date,l]));let added=0,skip=0;
  for(const[id,o]of Object.entries(n)){const ex=o.old&&mine.get(o.date);
   if(ex){skip++;if(o.gong&&o.gong!=='1'&&!ex.gong){const{id:k,...v}=ex;await store.put(k,{...v,gong:o.gong})}continue}
   await store.put(id,o);added++}
- say(`${added}건 불러왔습니다${skip?`, 이미 있는 날짜 ${skip}건은 그대로 뒀습니다`:''}`)}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
+ say(`${added}건 불러왔습니다${skip?`, 이미 있는 날짜 ${skip}건은 그대로 뒀습니다`:''}${got?' · 내 정보도 채웠습니다':''}`)}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
 ['biz','name','tel','fax'].forEach(k=>{const i=$('m'+k);i.value=ME[k];i.oninput=()=>{ME[k]=i.value.trim();BIZ=ME.biz;TEL=ME.tel;try{localStorage.setItem('me',JSON.stringify(ME))}catch(e){}link()}});
 ['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
