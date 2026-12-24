@@ -123,6 +123,8 @@ nav button{padding-left:4px;padding-right:4px}
 <label>추가 비용 (운반비·연장수당 등)</label>
 <div class="row"><input id="xname" placeholder="항목 이름" aria-label="추가 항목 이름"><input id="xamt" inputmode="numeric" placeholder="금액" aria-label="추가 항목 금액"></div>
 <button type="button" id="xadd" style="margin-top:6px">추가 비용 넣기</button><div id="xlist"></div>
+<label id="stuse"><input type="checkbox" id="ston" style="width:auto" checked> 도장 찍기</label><button type="button" id="stgo" hidden>도장 등록하기</button>
+<div id="sdbox" hidden><label for="sdate">명세표 거래일자 (고칠 수 있음)</label><input type="date" id="sdate"></div>
 <button id="mk" class="p" style="margin-top:8px">선택한 회사 거래명세표 만들기</button>
 <div id="stmt"></div>
 <h2>이 달 합계</h2>
@@ -140,6 +142,8 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="mfax">팩스 (없으면 비움)</label><input id="mfax" type="tel">
 <label for="sno">사업자 등록번호 (거래명세표용, 없으면 비움)</label><input id="sno">
 <label for="saddr">사업장 주소 (거래명세표용, 없으면 비움)</label><input id="saddr">
+<label>도장 (거래명세표 성명 옆에 찍힙니다)</label><div id="stbox" class="item" hidden style="text-align:center"><img id="stimg" alt="도장" style="width:110px;height:110px;object-fit:contain;background:#fff;border-radius:8px"></div>
+<label class="btn" id="stlab" style="background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:0">도장 사진 고르기<input type="file" id="stin" accept="image/*" hidden></label><button type="button" id="stdel" style="margin-top:8px" hidden>도장 지우기</button>
 <h2>내 장비</h2>
 <div class="row"><input id="etype" placeholder="차종" aria-label="장비 차종"><input id="enum" placeholder="차량번호" aria-label="장비 차량번호"></div>
 <button type="button" id="eadd" class="p" style="margin-top:8px">장비 등록</button><div id="elist" style="margin-top:8px"></div>
@@ -185,6 +189,7 @@ let ME={biz:'',name:'',tel:'',fax:''};
 try{const saved=localStorage.getItem('me');if(saved)ME={...ME,...JSON.parse(saved)};else{if(Object.keys(JSON.parse(localStorage.getItem('worklogs')||'{}')).length)ME={...OLD_ME};localStorage.setItem('me',JSON.stringify(ME))}}catch(e){}
 let BIZ=ME.biz, TEL=ME.tel;
 let pendingId='', pendingSig=null;
+const getLs=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 let logs=[], editId=null, signature='', store=null, downloads=null, timer;
 const num=v=>Number(String(v||'').replace(/[^\d.]/g,''))||0;
 const won=n=>n.toLocaleString('ko-KR')+'원';
@@ -303,15 +308,40 @@ function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)re
  $('cal').replaceChildren(...cells)}
 $('fc').onchange=()=>{skipped.clear();extras=[];$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
 
-const skipped=new Set();let extras=[];
-function pickList(){const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
+const skipped=new Set();let extras=[],sdKey='',sdMine=false;
+/* 거래일자: 처음엔 마지막 작업일, 직접 고치면 회사·현장·월을 바꿀 때까지 유지 */
+function autoDate(){const k=[$('month').value,$('fc').value,$('fp').value].join('|');if(k!==sdKey){sdKey=k;sdMine=false}
+ $('sdbox').hidden=!$('fc').value;if(!sdMine)$('sdate').value=picked().filter(l=>!skipped.has(l.id)).map(l=>l.date).sort().pop()||''}
+$('sdate').onchange=()=>{sdMine=!!$('sdate').value;autoDate();redo()};
+function redo(){const b=$('stmt');if(b.querySelector('img')){const y=scrollY;b.style.minHeight=b.offsetHeight+'px';$('mk').onclick();scrollTo(0,y);setTimeout(()=>b.style.minHeight='',500)}}
+function pickList(){autoDate();const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
  $('spick').replaceChildren(...(list.length?list.map(l=>{const lab=el('label',''),c=el('input','');c.type='checkbox';c.checked=!skipped.has(l.id);
-  c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent=''};
+  c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent='';autoDate()};
   lab.append(c,el('span',[l.date.slice(5),l.type,l.place,won(num(l.amount)),invOf(l)?'이미 청구됨':''].filter(Boolean).join(' · ')));return lab}):[]));
  $('xlist').replaceChildren(...extras.map((x,i)=>{const b=el('button',`${x.name} ${won(x.amount)} — 빼기`);b.type='button';b.style.marginTop='6px';b.onclick=()=>{extras.splice(i,1);$('stmt').textContent='';pickList()};return b}))}
 $('xadd').onclick=()=>{const name=$('xname').value.trim(),amount=num($('xamt').value);if(!name||!amount){say('항목 이름과 금액을 넣어 주세요');return}
  extras.push({name,amount});$('xname').value=$('xamt').value='';$('stmt').textContent='';pickList()};
 
+/* 도장: 흰 종이 배경을 지우고 도장만 잘라 이 휴대폰에 저장 */
+let stampImg=null;
+function stampUI(){const v=getLs('stamp');$('stbox').hidden=$('stdel').hidden=$('stuse').hidden=!v;$('stgo').hidden=!!v;$('stlab').firstChild.nodeValue=v?'도장 바꾸기':'도장 사진 고르기';
+ stampImg=null;if(v){$('stimg').src=v;const i=new Image();i.onload=()=>{stampImg=i};i.src=v}}
+function cutStamp(img){const k=Math.min(1,900/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*k)),H=Math.max(1,Math.round(img.height*k)),c=document.createElement('canvas');c.width=W;c.height=H;
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,W,H);const D=g.getImageData(0,0,W,H),d=D.data,N=W*H;let clear=0,red=0;
+ for(let i=0;i<N*4;i+=4)if(d[i+3]<20)clear++;
+ if(clear<N*0.05){const B=[[],[],[]];for(let x=0;x<W;x+=3)for(const y of[1,H-2]){const o=(y*W+x)*4;for(let j=0;j<3;j++)B[j].push(d[o+j])}for(let y=0;y<H;y+=3)for(const x of[1,W-2]){const o=(y*W+x)*4;for(let j=0;j<3;j++)B[j].push(d[o+j])}
+  const bg=B.map(a=>Math.max(60,a.sort((x,y)=>x-y)[a.length>>1]));
+  const ink=o=>{const r=d[o]/bg[0],gr=d[o+1]/bg[1],b=d[o+2]/bg[2];return[r-Math.max(gr,b),1-Math.min(r,gr,b)]};
+  for(let o=0;o<N*4;o+=4)if(ink(o)[0]>.22)red++;const isRed=red>N*0.004;
+  for(let o=0;o<N*4;o+=4){const[a,b]=ink(o),v=isRed?(a-.1)/.2:(b-.28)/.25;d[o+3]=255*Math.max(0,Math.min(1,v))}}
+ const rows=new Uint32Array(H),cols=new Uint32Array(W);let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>110){rows[y]++;cols[x]++;n++}
+ if(n<40)return null;const lim=a=>{const t=Math.max(2,a.length*0.006);let i=0,j=a.length-1;while(i<j&&a[i]<t)i++;while(j>i&&a[j]<t)j--;return[i,j]},[y0,y1]=lim(rows),[x0,x1]=lim(cols);
+ g.putImageData(D,0,0);const w=x1-x0+1,h=y1-y0+1,q=Math.min(1,260/Math.max(w,h)),o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*q));o.height=Math.max(1,Math.round(h*q));const og=o.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(c,x0,y0,w,h,0,0,o.width,o.height);return o.toDataURL('image/png')}
+$('stin').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>say('이 사진은 열 수 없습니다. 다른 사진을 골라 주세요');
+ i.onload=()=>{URL.revokeObjectURL(u);const v=cutStamp(i);if(!v){say('도장을 찾지 못했습니다. 흰 종이에 찍어 가까이서 찍어 주세요');return}
+  try{localStorage.setItem('stamp',v)}catch(x){say('저장하지 못했습니다');return}$('stmt').textContent='';stampUI();say('도장을 등록했습니다')};i.src=u};
+$('stdel').onclick=()=>{if($('stdel').textContent==='도장 지우기'){$('stdel').textContent='정말 지우기';return}$('stdel').textContent='도장 지우기';localStorage.removeItem('stamp');$('stmt').textContent='';stampUI()};
+$('ston').onchange=()=>redo();$('stgo').onclick=()=>{tab(3);$('stlab').scrollIntoView({block:'center'})};
 const itemText=l=>$('sitem').value==='rent'?'장비대':$('sitem').value==='work'?(l.work||''):(l.place||l.work||'');
 function statement(list,company){
  const rows=Math.max(15,list.length+extras.length),Y0=360,RH=44,H=Y0+RH*(rows+3)+60,c=document.createElement('canvas');c.width=1000;c.height=H;
@@ -319,7 +349,7 @@ function statement(list,company){
  const box=(x,y,w,h)=>g.strokeRect(x,y,w,h);
  const T=(t,x,y,w,a='center',f='24px sans-serif')=>{g.font=f;g.textAlign=a;g.fillText(String(t??''),a==='center'?x+w/2:a==='right'?x+w-8:x+8,y,w-12)};
  const cell=(t,x,y,w,h,a='center',f)=>{box(x,y,w,h);T(t,x,y+h/2,w,a,f)};
- const last=list.length?list[list.length-1].date:today(),d=last.split('-');
+ const last=$('sdate').value||(list.length?list[list.length-1].date:today()),d=last.split('-');
  box(40,40,220,100);T('거 래 일 자',40,70,220);T(`${d[0]}년${d[1]}월${d[2]}일`,40,108,220,'center','22px sans-serif');
  cell('거 래 명 세 표',260,40,700,100,'center','bold 48px sans-serif');
  const phone='';
@@ -328,9 +358,10 @@ function statement(list,company){
  cell('공급받는자',40,140,440,36,'center','bold 22px sans-serif');cell('공급자',480,140,480,36,'center','bold 22px sans-serif');
  [['상호',company],['사업장주소',''],['전화번호',phone],['합계금액',won(supply+vat)]].forEach(([k,v],i)=>{const y=176+i*46;cell(k,40,y,110,46);cell(v,150,y,330,46,'center',k==='합계금액'?'bold 26px sans-serif':undefined)});
  cell('등록번호',480,176,110,46);cell($('sno').value,590,176,370,46);
- cell('상호',480,222,110,46);cell(BIZ.replace('(대동중기)',''),590,222,200,46,'center','22px sans-serif');cell('성명',790,222,70,46);cell(ME.name,860,222,100,46);
+ cell('상호',480,222,110,46);cell(BIZ.replace('(대동중기)',''),590,222,170,46,'center','22px sans-serif');cell('성명',760,222,60,46);const st=stampImg&&$('ston').checked;cell(st?'':ME.name,820,222,140,46);if(st)T(ME.name,818,245,84);
  cell('사업장주소',480,268,110,46,'center','20px sans-serif');cell($('saddr').value,590,268,370,46,'left','20px sans-serif');
- cell('전화',480,314,110,46);cell(TEL,590,314,200,46,'center','22px sans-serif');cell('팩스',790,314,70,46);cell(ME.fax,860,314,100,46,'center','16px sans-serif');
+ cell('전화',480,314,110,46);cell(TEL,590,314,170,46,'center','22px sans-serif');cell('팩스',760,314,60,46);cell(ME.fax,820,314,140,46,'center','18px sans-serif');
+ if(st){const S=60,k=S/Math.max(stampImg.width,stampImg.height),w=stampImg.width*k,h=stampImg.height*k;g.save();g.globalCompositeOperation='multiply';g.drawImage(stampImg,928-w/2,245-h/2,w,h);g.restore()}
  const X=[40,90,140,330,440,520,630,760,870,960],names=['월','일','품 목','규 격','수량','단 가','공급가액','세 액','비고'];
  names.forEach((n,i)=>cell(n,X[i],Y0,X[i+1]-X[i],RH));
  const line=(i,v)=>{const y=Y0+RH*(i+1);v.forEach((t,k)=>cell(t,X[k],y,X[k+1]-X[k],RH,k===6||k===7?'right':'center',k===2?'22px sans-serif':undefined))};
@@ -356,7 +387,7 @@ $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='
    pay.textContent='청구 확정했습니다';pay.disabled=true}catch(e){pay.textContent=pay.dataset.t;say('처리하지 못했습니다. 다시 눌러 주세요')}};
  box.append(pay);
  const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
- if(downloads){const b=el('button','거래명세표 그림 저장','p');b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`거래명세표_${$('month').value}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
+ if(downloads){const b=el('button','거래명세표 그림 저장','p');b.style.marginTop='8px';b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`거래명세표_${$('month').value}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
  else box.append(el('p','화면을 캡처해 주세요.','mut'))};
 const invs=()=>items.filter(i=>i.kind==='inv');
 const invOf=l=>l.inv&&invs().find(i=>i.id===l.inv);
@@ -650,11 +681,11 @@ $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확�
  catch(e){box.textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 /* 백업에 내 정보도 함께 (깃허브 토큰은 넣지 않는다) */
-const getLs=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
-const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:getLs('cocolor')}});
+const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:getLs('cocolor'),stamp:getLs('stamp')}});
 function restoreInfo(i){let n=0;if((ME.biz||ME.tel)&&ME.biz!==i.me?.biz)return 0;['biz','name','tel','fax'].forEach(k=>{const v=i.me?.[k];if(!ME[k]&&typeof v==='string'&&v){ME[k]=v;$('m'+k).value=v;n++}});
  if(n){BIZ=ME.biz;TEL=ME.tel;localStorage.setItem('me',JSON.stringify(ME));link()}
  ['sno','saddr'].forEach(k=>{if(!$(k).value&&typeof i[k]==='string'&&i[k]){$(k).value=i[k];localStorage.setItem(k,i[k]);n++}});
+ if(!getLs('stamp')&&/^data:image\/png;base64,/.test(i.stamp||'')){localStorage.setItem('stamp',i.stamp);stampUI();n++}
  if(i.cocolor&&(!getLs('cocolor')||!logs.length))try{JSON.parse(i.cocolor);localStorage.setItem('cocolor',i.cocolor)}catch(e){}
  return n}
 $('bout').onclick=()=>saveFile(new Blob([backup()],{type:'application/json'}),`작업기록백업_${today()}.json`);
@@ -667,6 +698,7 @@ $('bin').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text(
   await store.put(id,o);added++}
  say(`${added}건 불러왔습니다${skip?`, 이미 있는 날짜 ${skip}건은 그대로 뒀습니다`:''}${got?' · 내 정보도 채웠습니다':''}`)}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
 ['biz','name','tel','fax'].forEach(k=>{const i=$('m'+k);i.value=ME[k];i.oninput=()=>{ME[k]=i.value.trim();BIZ=ME.biz;TEL=ME.tel;try{localStorage.setItem('me',JSON.stringify(ME))}catch(e){}link()}});
+stampUI();
 ['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
