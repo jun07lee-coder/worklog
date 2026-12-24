@@ -37,6 +37,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
 .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
 .reg .regname{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;padding:4px 0;font-size:17px;font-weight:500;min-height:40px;align-items:center}.reg{padding:8px 12px}.reg label input{font-size:17px;color:var(--ink)}
+#sigdone{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#sigdone[hidden]{display:none}#sigdone .item{width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:18px;margin:0}#sigdone b{font-size:20px;line-height:1.4}#sigdone p{font-size:17px;line-height:1.5;margin:10px 0 14px}#sigdone img{display:block;width:100%;border:1px solid var(--line);margin-bottom:12px;-webkit-touch-callout:default}#sigdone img[hidden]{display:none}#sigdone .item button{padding:12px;font-size:16px}
 .item.sel{border:3px solid var(--ink,#111)}.item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
 .mut{color:var(--mut);font-size:14px}.due{color:var(--bad);font-weight:700}
 #msg{position:sticky;bottom:72px;z-index:6;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;text-align:center}
@@ -618,14 +619,25 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  const keep=mk('button','확인서 다시 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname)};
  const prep=async()=>{const n=++ver;mine=null;want=false;keep.hidden=true;if(!st.length)return;
   const cv=await makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:strokesToPng(bytes())});
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(want){want=false;saveFile(mine,fname);keep.hidden=false}}};
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(!box.hidden&&ios){pic.src=URL.createObjectURL(blob);pic.hidden=false}if(want){want=false;saveFile(mine,fname);keep.hidden=false}}};
  const upd=()=>{prep().catch(()=>{});send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
   const body=`[서명 완료] ${p.d} ${p.c}\n이 링크를 누르면 서명이 확인서에 들어갑니다.\n${baseUrl()}#s=${b64e(bytes())}.${r}`;
   send.href=`sms:${tel.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
  c.onpointerup=c.onpointercancel=()=>{if(d){d=false;upd()}};
  const clr=mk('button','서명 지우기');clr.type='button';clr.style.marginTop='6px';clr.onclick=()=>{g.clearRect(0,0,600,220);st=[];upd()};
- send.addEventListener('click',e=>{if(!st.length){e.preventDefault();say('먼저 서명해 주세요');return}if(mine){saveFile(mine,fname);keep.hidden=false}else want=true});
- v.append(c,clr,send,keep,mk('p','문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
+ /* 누르면 저장 안내를 약 3초 보여 준 뒤 문자 앱을 연다. 아이폰은 자동 저장이 안 되므로 그림을 길게 눌러 저장하게 한다 */
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const box=mk('div'),card=mk('div',null,'item'),ttl=mk('b'),txt=mk('p'),pic=mk('img'),go=mk('a','문자 보내기','btn p'),shut=mk('button','닫기');box.id='sigdone';box.hidden=true;box.setAttribute('role','dialog');go.id='siggo';shut.type='button';shut.style.marginTop='8px';pic.alt='서명한 확인서';pic.hidden=true;
+ card.append(ttl,txt,pic,go,keep,shut);box.append(card);let tm=0;
+ const stop=()=>{clearTimeout(tm);tm=0},after=()=>{stop();ttl.textContent='문자를 보내셨나요?';txt.textContent=ios?'아직이면 [문자 보내기]를 눌러 주세요. 확인서는 아래 그림을 길게 누르면 저장할 수 있습니다.':'아직이면 [문자 보내기]를 눌러 주세요. 보내셨으면 이 화면을 닫으셔도 됩니다.'};
+ go.addEventListener('click',()=>setTimeout(after,1500));shut.onclick=()=>{stop();box.hidden=true};
+ document.addEventListener('visibilitychange',()=>{if(!box.hidden&&document.hidden)after()});
+ const show=()=>{stop();go.href=send.href;box.hidden=false;
+  if(ios){ttl.textContent='확인서를 사진에 저장하세요';txt.textContent='아래 그림을 길게 누르면 사진에 저장할 수 있습니다. 그다음 [문자 보내기]를 눌러 주세요.';keep.hidden=true;if(mine){pic.src=URL.createObjectURL(mine);pic.hidden=false}return}
+  ttl.textContent='서명한 확인서가 이 휴대폰에 자동 저장됩니다';txt.textContent='갤러리나 내 파일의 다운로드에서 볼 수 있습니다. 잠시 뒤 문자 앱이 열리면 [보내기]를 눌러 주세요.';
+  tm=setTimeout(()=>{tm=0;if(!box.hidden&&!document.hidden)go.click()},3000)};
+ send.addEventListener('click',e=>{e.preventDefault();if(!st.length){say('먼저 서명해 주세요');return}if(!ios){if(mine){saveFile(mine,fname);keep.hidden=false}else want=true}show()});
+ v.append(c,clr,send,box,mk('p',ios?'문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.':'서명한 확인서는 이 휴대폰에도 자동 저장됩니다. 문자 앱이 열리면 [보내기]만 누르세요.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
 
 function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
  let pts=[];const flush=()=>{if(pts.length){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
