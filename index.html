@@ -76,7 +76,7 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric">
 <label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
 <button type="button" id="clear" style="margin-top:6px">서명 지우기</button>
-<label class="chk"><input type="checkbox" id="autoall2"> 저장할 때 그림 자동 보관</label>
+<label class="chk"><input type="checkbox" id="autoall2"> 저장할 때 휴대폰에 그림 자동 저장</label>
 <div class="row bar"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
 <button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
 <div id="preview"></div>
@@ -131,10 +131,7 @@ nav button{padding-left:4px;padding-right:4px}
 <div class="row"><input id="cname" placeholder="회사명" aria-label="거래처 회사명"><input id="cphone" type="tel" placeholder="담당자 휴대폰" aria-label="거래처 담당자 휴대폰"></div>
 <button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
 <h2>확인서 자동 저장</h2>
-<label class="chk"><input type="checkbox" id="autoall"> <b>자동 보관 사용</b> (휴대폰·깃허브 한꺼번에 켜고 끄기)</label>
-<div id="autoopts">
 <label class="chk"><input type="checkbox" id="autodl"> 휴대폰에 그림 자동 저장 (다운로드 폴더)</label>
-</div>
 <details style="margin-top:16px"><summary style="font-size:19px;font-weight:700;padding:8px 0">고급 설정 (깃허브 보관)</summary>
 <label class="chk"><input type="checkbox" id="autogh"> 깃허브 비공개 저장소에 자동 올리기</label>
 <div id="ghbox">
@@ -453,7 +450,6 @@ async function ghPut(path,b64,msg){
 }
 let lastArch={id:'',t:0};
 async function archive(id,o){
- if(ls('autoall')==='0')return;
  if(lastArch.id===id&&Date.now()-lastArch.t<4000)return;lastArch={id,t:Date.now()};
  const dl=$('autodl').checked,gh=$('autogh').checked;if(!dl&&!gh)return;
  const out=[];let c;try{c=await makeImage(o)}catch(e){$('archmsg').textContent='그림을 만들지 못했습니다';return}
@@ -467,9 +463,10 @@ $('ghtest').onclick=async()=>{$('archmsg').textContent='연결 확인 중...';
   await ghPut('연결시험.png',b64,'연결 시험');$('archmsg').textContent='연결 성공! 저장소에 연결시험.png가 올라갔습니다.'}
  catch(e){$('archmsg').textContent='연결 실패: '+(e.message||'네트워크를 확인해 주세요')}};
 
-/* 자동 보관 전체 스위치 */
-const syncAuto=()=>{const on=ls('autoall')!=='0';$('autoall').checked=$('autoall2').checked=on;$('autoopts').classList.toggle('dis',!on)};
-['autoall','autoall2'].forEach(k=>$(k).onchange=()=>{ls('autoall',$(k).checked?'1':'0');syncAuto()});syncAuto();
+/* 작성 화면 체크칸 = 휴대폰 자동 저장 */
+if(ls('autoall')==='0'){ls('autodl','0');ls('autogh','0');$('autodl').checked=$('autogh').checked=false;ls('autoall','')}
+$('autoall2').checked=$('autodl').checked;
+['autodl','autoall2'].forEach(k=>$(k).onchange=()=>{const on=$(k).checked;$('autodl').checked=$('autoall2').checked=on;ls('autodl',on?'1':'0')});
 
 /* 원격 서명 */
 const curId=()=>editId||pendingId||(pendingId=newId('w'));
