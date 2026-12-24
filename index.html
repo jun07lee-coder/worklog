@@ -20,7 +20,7 @@ input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);bo
 button{cursor:pointer;font-weight:600}
 .btn{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:8px;padding:12px;margin-top:8px}
 select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%;min-width:0}
-#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0;text-align:center}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0;text-align:center}
 #cal button{padding:6px 0;font-size:15px;min-height:48px;line-height:1.2}#cal button.has{background:var(--acc);color:#17181a}
 #cal button[aria-pressed=true]{outline:3px solid var(--ink)}#cal small{display:block;font-size:11px}
 #stmt img{width:100%;border:1px solid var(--line);margin-top:8px}
@@ -30,7 +30,7 @@ select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 #spick label{display:flex;gap:10px;align-items:center;color:inherit;font-size:16px}#spick input{width:26px;height:26px;flex:none}
 .bar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:10px 0;margin-top:14px}
 .p{background:var(--acc);color:#17181a;border-color:var(--acc)}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 nav{display:flex;gap:8px;margin-bottom:12px}
 nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
@@ -46,6 +46,10 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 #dtab{width:100%;border-collapse:collapse;margin-top:12px;font-size:18px}#dtab th,#dtab td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:right}#dtab th:first-child,#dtab td:first-child{text-align:left}#dtab th{font-size:14px;color:var(--mut);font-weight:400}#dtab tr.tot td{font-weight:700;border-top:2px solid var(--ink)}#dtab td.z{color:var(--mut)}
 nav button{padding-left:4px;padding-right:4px}
 #preview button{display:block;width:100%;margin-top:14px!important}#preview .mut{margin-bottom:4px}
+#cal button{min-width:0;overflow:hidden}#cal button.has{color:#111}
+#cal .co,#cal .pl{display:block;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;border-radius:3px;margin-top:1px}
+#cal .pl{background:#111;color:#fff}
+#soon a.btn,#pday a.btn{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:8px;text-align:center;padding:8px;font-size:15px}
 </style>
 </head>
 <body>
@@ -55,6 +59,7 @@ nav button{padding-left:4px;padding-right:4px}
 <p class="mut" id="state">저장소 연결 중…</p>
 
 <form id="f">
+<div id="soon"></div>
 <label for="date">날짜</label><input type="date" id="date" required>
 <label>내 장비 (누르면 자동 입력)</label><div id="eqchips" class="chips"></div>
 <label for="type">차종</label><input id="type">
@@ -90,7 +95,14 @@ nav button{padding-left:4px;padding-right:4px}
 <label for="month">월</label><div style="display:flex;gap:8px"><button type="button" id="mprev" aria-label="이전 달" style="width:56px;flex:none">◀</button><input type="month" id="month" style="flex:1;min-width:0;text-align:center"><button type="button" id="mnext" aria-label="다음 달" style="width:56px;flex:none">▶</button></div>
 <div id="cal"></div>
 <div id="daylist" style="margin-top:8px"></div>
+<div id="planbox" class="item" hidden><b id="ptitle"></b><div id="pday"></div>
+<label for="ptime">시간 (없으면 비움)</label><input type="time" id="ptime">
+<label for="ptext">약속 내용</label><input id="ptext" placeholder="예: 김소장 점심">
+<button type="button" id="padd" class="p" style="display:block;width:100%;margin-top:8px">약속 저장</button></div>
 <button type="button" id="addday" class="p" hidden></button>
+<h2>미수금 목록</h2>
+<label for="dep">입금액 넣고 맞는 청구서 찾기</label><input id="dep" inputmode="numeric" placeholder="예: 7150000">
+<div id="unpaid" style="margin-top:8px"></div>
 <h2>확인서 모아서 보내기</h2>
 <label for="bco">회사</label><select id="bco"></select>
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
@@ -253,13 +265,34 @@ let day='';
 const picked=()=>ofMonth().filter(l=>(!$('fc').value||l.company===$('fc').value)&&(!$('fp').value||(l.place||'')===$('fp').value));
 const shown=()=>picked();
 function options(sel,all,values){const cur=sel.value;sel.replaceChildren(new Option(all,''),...[...new Set(values.filter(Boolean))].sort().map(v=>new Option(v,v)));sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
+const COLORS=['#f6c945','#9fd3ff','#b9e88f','#ffb3b3','#d7b8ff','#ffc48a','#8fe3d6','#f5b0df','#d9d27a','#c3ccd9'];
+const shortName=c=>c.replace(/\(주\)|㈜|주식회사|\s/g,'').slice(0,4)||c.slice(0,4);
+/* 먼저 거래한 회사부터 색을 정해 두어, 새 회사가 생겨도 기존 색이 안 바뀐다 */
+const coColor=c=>{if(!c)return '#e4e2da';const names=[...new Set([...logs].reverse().map(l=>l.company).filter(Boolean))];return COLORS[Math.max(0,names.indexOf(c))%COLORS.length]};
+const plans=()=>items.filter(i=>i.kind==='plan').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+/* 휴대폰(구글) 달력에 옮겨 넣는 주소. 알림은 달력이 울린다 */
+function gcal(x){const d=x.date.replace(/-/g,''),p=n=>String(n).padStart(2,'0');let dates;
+ if(x.time){const[h,m]=x.time.split(':').map(Number),end=h<23?`${d}T${p(h+1)}${p(m)}00`:`${d}T235900`;dates=`${d}T${p(h)}${p(m)}00/${end}`}
+ else dates=`${d}/${addDay(x.date).replace(/-/g,'')}`;
+ return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(x.text)}&dates=${dates}&ctz=Asia/Seoul`}
+function planCard(x){const d=el('div','','item');d.append(el('b',`${Number(x.date.slice(5,7))}월 ${Number(x.date.slice(8))}일 ${x.time}`),el('div',x.text));
+ const r=el('div','','row'),a=el('a','달력에 알림 넣기','btn'),del=el('button','삭제');a.href=gcal(x);a.target='_blank';a.rel='noopener';del.type='button';
+ del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(a,del);d.append(r);return d}
+function planUI(){$('planbox').hidden=!day;
+ if(day){$('ptitle').textContent=`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 약속`;$('pday').replaceChildren(...plans().filter(x=>x.date===day).map(planCard))}
+ const t=today(),near=plans().filter(x=>x.date===t||x.date===addDay(t));
+ $('soon').replaceChildren(...(near.length?[el('h2','오늘·내일 약속'),...near.map(planCard)]:[]))}
+$('padd').onclick=async()=>{const text=$('ptext').value.trim();if(!day)return;if(!text){say('약속 내용을 넣어 주세요');return}
+ try{await store.put(newId('p'),{kind:'plan',date:day,time:$('ptime').value,text});$('ptext').value='';$('ptime').value='';say('약속을 저장했습니다. 알림은 [달력에 알림 넣기]를 누르세요')}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};
 function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
  options($('fc'),'모든 회사',ofMonth().map(l=>l.company));
  options($('fp'),'모든 현장',ofMonth().filter(l=>!$('fc').value||l.company===$('fc').value).map(l=>l.place));
  const cells=[...'일월화수목금토'].map(d=>el('div',d,'mut'));
  for(let i=new Date(y,m-1,1).getDay();i>0;i--)cells.push(el('div',''));
  for(let d=1;d<=new Date(y,m,0).getDate();d++){const date=$('month').value+'-'+String(d).padStart(2,'0'),n=picked().filter(l=>l.date===date),b=el('button',d,n.length?'has':'');
-  b.type='button';b.setAttribute('aria-pressed',day===date);if(n.length)b.append(el('small',n.length+'건'));
+  b.type='button';b.setAttribute('aria-pressed',day===date);[...new Set(n.map(l=>l.company||''))].forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});
+  if(n.length)b.style.background=coColor(n[0].company||'');
+  const pl=plans().filter(x=>x.date===date);if(pl.length)b.append(el('span',pl.length>1?`약속 ${pl.length}`:pl[0].text.slice(0,4),'pl'));
   b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
  $('cal').replaceChildren(...cells)}
 $('fc').onchange=()=>{skipped.clear();extras=[];$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
@@ -322,7 +355,20 @@ $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='
 const invs=()=>items.filter(i=>i.kind==='inv');
 const invOf=l=>l.inv&&invs().find(i=>i.id===l.inv);
 const status=l=>{const i=invOf(l);return i?(i.paid?'paid':'billed'):(l.paid?'paid':'open')};
-function render(){const y=scrollY;draw_();scrollTo(0,y)}
+/* 모든 달의 입금 안 된 청구서. 입금액과 같은 것을 위로 올려 표시한다 */
+function unpaidList(){const amt=num($('dep').value),list=invs().filter(i=>!i.paid).sort((a,b)=>a.month.localeCompare(b.month)||a.company.localeCompare(b.company)||a.created.localeCompare(b.created));
+ const hit=amt?list.filter(i=>i.total===amt):[];
+ const cards=[...hit,...list.filter(i=>!hit.includes(i))].map(i=>{const d=el('div','',hit.includes(i)?'item sel':'item');
+  d.append(el('b',i.company),el('div',`${i.month.slice(0,4)}년 ${Number(i.month.slice(5))}월분 · ${i.logIds.length}건`),el('div',won(i.total)+(i.tax?' (부가세 포함)':''),'due'));
+  if(amt&&!hit.includes(i))d.append(el('div',`입금액과 차이 ${won(Math.abs(i.total-amt))}`,'mut'));
+  const b=el('button','입금 확인',hit.includes(i)?'p':'');b.type='button';b.style.cssText='display:block;width:100%;margin-top:8px';
+  b.onclick=()=>{if(b.textContent==='입금 확인'){b.textContent=`${Number(i.month.slice(5))}월분 입금 맞으면 한 번 더`;return}
+   const{id,...o}=i;store.put(id,{...o,paid:true,paidAt:today()}).then(()=>{$('dep').value='';unpaidList();say('입금 처리했습니다')}).catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'))};
+  d.append(b);return d});
+ const head=!list.length?'받을 청구서가 없습니다. 거래명세표에서 청구 확정을 누르면 여기에 올라옵니다.':!amt?`합계 ${won(list.reduce((t,i)=>t+i.total,0))} (${list.length}건)`:!hit.length?'금액이 똑같은 청구서가 없습니다.':hit.length>1?`같은 금액이 ${hit.length}건입니다. 월을 확인하고 고르세요.`:'금액이 같은 청구서를 찾았습니다.';
+ $('unpaid').replaceChildren(el('p',head,amt&&hit.length!==1?'due':'mut'),...cards)}
+$('dep').oninput=()=>unpaidList();
+function render(){const y=scrollY;draw_();unpaidList();planUI();scrollTo(0,y)}
 function draw_(){
  $('companies').replaceChildren(...[...new Set(logs.map(l=>l.company))].map(c=>new Option(c,c)));
  const m=ofMonth(), open=m.filter(l=>status(l)==='open'),mon=$('month').value;
