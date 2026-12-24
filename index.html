@@ -268,7 +268,9 @@ function options(sel,all,values){const cur=sel.value;sel.replaceChildren(new Opt
 const COLORS=['#f6c945','#9fd3ff','#b9e88f','#ffb3b3','#d7b8ff','#ffc48a','#8fe3d6','#f5b0df','#d9d27a','#c3ccd9'];
 const shortName=c=>c.replace(/\(주\)|㈜|주식회사|\s/g,'').slice(0,4)||c.slice(0,4);
 /* 먼저 거래한 회사부터 색을 정해 두어, 새 회사가 생겨도 기존 색이 안 바뀐다 */
-const coColor=c=>{if(!c)return '#e4e2da';const names=[...new Set([...logs].reverse().map(l=>l.company).filter(Boolean))];return COLORS[Math.max(0,names.indexOf(c))%COLORS.length]};
+const coColor=c=>{if(!c)return '#e4e2da';let map={};try{map=JSON.parse(localStorage.getItem('cocolor'))||{}}catch(e){}
+ if(!(c in map)){[...logs].reverse().map(l=>l.company).filter(Boolean).concat(c).forEach(n=>{if(!(n in map))map[n]=Object.keys(map).length});try{localStorage.setItem('cocolor',JSON.stringify(map))}catch(e){}}
+ return COLORS[map[c]%COLORS.length]};
 const plans=()=>items.filter(i=>i.kind==='plan').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 /* 휴대폰(구글) 달력에 옮겨 넣는 주소. 알림은 달력이 울린다 */
 function gcal(x){const d=x.date.replace(/-/g,''),p=n=>String(n).padStart(2,'0');let dates;
@@ -544,13 +546,19 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  c.onpointermove=e=>{if(!d)return;const a=pt(e),l=cur[cur.length-1];if(Math.hypot(a[0]-l[0],a[1]-l[1])<5)return;cur.push(a);g.lineTo(...a);g.stroke()};
  const send=mk('a','서명 완료 · 문자로 보내기','btn p dis');send.id='sigsend';
  const bytes=()=>{const o=[];st.forEach((s,i)=>{if(i)o.push(255);(s.length<2?[s[0],s[0]]:s).forEach(([x,y])=>o.push(Math.min(200,Math.round(x/3)),Math.min(73,Math.round(y/3))))});return new Uint8Array(o)};
- const upd=()=>{send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
+ BIZ=biz;TEL=tel;
+ let mine=null,ver=0;const fname=`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명.png`;
+ const keep=mk('button','내 휴대폰에 확인서 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname)};
+ const prep=async()=>{const n=++ver;mine=null;keep.hidden=true;if(!st.length)return;
+  const cv=await makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:strokesToPng(bytes())});
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;keep.hidden=false}};
+ const upd=()=>{prep().catch(()=>{});send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
   const body=`[서명 완료] ${p.d} ${p.c}\n이 링크를 누르면 서명이 확인서에 들어갑니다.\n${baseUrl()}#s=${b64e(bytes())}.${r}`;
   send.href=`sms:${tel.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
  c.onpointerup=c.onpointercancel=()=>{if(d){d=false;upd()}};
  const clr=mk('button','서명 지우기');clr.type='button';clr.style.marginTop='6px';clr.onclick=()=>{g.clearRect(0,0,600,220);st=[];upd()};
- send.addEventListener('click',e=>{if(!st.length){e.preventDefault();say('먼저 서명해 주세요')}});
- v.append(c,clr,send,mk('p','문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
+ send.addEventListener('click',e=>{if(!st.length){e.preventDefault();say('먼저 서명해 주세요');return}if(mine)saveFile(mine,fname)});
+ v.append(c,clr,send,keep,mk('p','문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
 
 function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
  let pts=[];const flush=()=>{if(pts.length){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
