@@ -36,6 +36,7 @@ nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none}
 .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.reg .regname{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;padding:4px 0;font-size:17px;font-weight:500;min-height:40px;align-items:center}.reg{padding:8px 12px}.reg label input{font-size:17px;color:var(--ink)}
 .item.sel{border:3px solid var(--ink,#111)}.item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
 .mut{color:var(--mut);font-size:14px}.due{color:var(--bad);font-weight:700}
 #msg{position:sticky;bottom:72px;z-index:6;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;text-align:center}
@@ -424,9 +425,9 @@ function draw_(){
  calendar();pickList();$('addday').hidden=!day;$('addday').textContent=day?`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 작업 새로 쓰기`:'';const v=shown();
  const card=l=>{const d=el('div','',l.date===day?'item sel':'item'),r=el('div','','row');
   const st=status(l);d.append(el('b',`${l.date.slice(5)} ${l.company||(l.old?'지난 기록':'')}`),el('div',[l.place,l.work].filter(Boolean).join(' · ')),el('div',`${won(num(l.amount))} · ${l.old&&st==='paid'?'지난 기록':st==='paid'?'입금 완료':st==='billed'?'청구됨(입금 대기)':'미청구'}${l.sign?' · 서명 있음':''}`,st==='paid'?'mut':'due'));
-  const edit=el('button','열기'),del=el('button','삭제');
+  const edit=el('button','수정'),del=el('button','삭제');
   const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
-  edit.onclick=()=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(true);keep()};
+  edit.onclick=()=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(true);keep();scrollTo(0,0);say(`${l.date.slice(5)} ${l.company||''} 작업입니다. 고친 뒤 [수정 저장]을 누르세요`)};
   del.onclick=()=>{if(l.inv&&invOf(l)){say('청구된 기록입니다. 위에서 청구를 취소한 뒤 삭제하세요');return}if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
   r.append(edit,del);d.append(r);return d};
  $('daylist').replaceChildren(...v.filter(l=>l.date===day).map(card));
@@ -460,6 +461,27 @@ const equips=()=>items.filter(i=>i.kind==='eq'), clients=()=>items.filter(i=>i.k
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 async function saveEquip(type,n){if(!type&&!n)return;if(equips().some(e=>e.type===type&&e.num===n))return;await store.put(newId('e'),{kind:'eq',type,num:n})}
 async function saveClient(name,phone){if(!name)return;const old=clients().find(c=>c.name===name);if(old&&(!phone||old.phone===phone))return;await store.put(old?old.id:newId('c'),{kind:'co',name,phone:phone||''})}
+/* 등록 목록: 이름을 누르면 수정·삭제가 나온다 */
+let regOpen='',regEdit=false;
+function regLine(x,label){const d=el('div','','item reg'),on=regOpen===x.id,h=el('button','','regname');h.type='button';h.setAttribute('aria-expanded',on);h.append(el('span',label.trim()),el('span',on?'▴':'▾'));d.append(h);
+ h.onclick=()=>{regOpen=on?'':x.id;regEdit=false;registry()};if(!on)return d;
+ if(!regEdit){const r=el('div','','row'),ed=el('button','수정'),del=el('button','삭제');ed.type=del.type='button';ed.onclick=()=>{regEdit=true;registry()};
+  del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}regOpen='';store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(ed,del);d.append(r);return d}
+ const co=x.kind==='co',[ka,kb]=co?['name','phone']:['type','num'],[la,lb]=co?['회사명','담당자 휴대폰']:['차종','차량번호'],a=el('input',''),b=el('input','');a.value=x[ka]||'';b.value=x[kb]||'';if(co)b.type='tel';
+ const lab=(t,i)=>{const l=el('label',t);l.append(i);return l},mine=logs.filter(l=>co?l.company===x.name:l.type===x.type&&l.num===x.num),sg=mine.filter(l=>l.sign).length;
+ d.append(lab(la,a),lab(lb,b));const c=el('input','');c.type='checkbox';c.checked=true;c.style.width='auto';
+ if(mine.length){const l=el('label','');l.append(c,` 지난 기록 ${mine.length}건도 함께 바꾸기${sg?` (서명받은 ${sg}건 포함)`:''}`);d.append(l)}
+ const r=el('div','','row'),no=el('button','취소'),ok=el('button','수정 저장','p');no.type=ok.type='button';no.onclick=()=>{regEdit=false;registry()};
+ ok.onclick=async()=>{const na=a.value.trim(),nb=b.value.trim();if(co?!na:!na&&!nb){say(la+'을 넣어 주세요');return}
+  const dup=(co?clients().find(y=>y.id!==x.id&&y.name===na):equips().find(y=>y.id!==x.id&&y.type===na&&y.num===nb));
+  if(dup&&ok.textContent==='수정 저장'){ok.textContent='이미 있습니다. 하나로 합치려면 한 번 더';return}
+  const put={},del=[];if(dup){del.push(x.id);if(co)put[dup.id]={kind:'co',name:na,phone:nb||dup.phone||''}}else put[x.id]={kind:x.kind,[ka]:na,[kb]:nb};
+  if(c.checked){mine.forEach(l=>{const{id,...o}=l;put[id]=co?{...o,company:na,phone:nb&&o.phone===x.phone?nb:o.phone}:{...o,type:na,num:nb}});
+   if(co&&na!==x.name)invs().filter(i=>i.company===x.name).forEach(i=>{const{id,...o}=i;put[id]={...o,company:na}})}
+  if(co&&na!==x.name)try{const m=JSON.parse(getLs('cocolor')||'{}');if(x.name in m&&!(na in m)){m[na]=m[x.name];localStorage.setItem('cocolor',JSON.stringify(m))}}catch(e){}
+  if(co){if($('company').value===x.name){$('company').value=na;if(nb)$('phone').value=nb}}else if($('type').value===x.type&&$('num').value===x.num){$('type').value=na;$('num').value=nb}
+  link();keep();regOpen='';regEdit=false;try{if(store.many)await store.many(put,del);else{for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)}say('수정했습니다')}catch(e){say('수정하지 못했습니다. 다시 해 주세요')}};
+ r.append(no,ok);d.append(r);return d}
 function registry(){
  const chip=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=()=>{fn();link();keep()};return b};
  const none=()=>el('span','아직 없습니다. 등록 탭에서 넣어 주세요.','mut');
@@ -467,8 +489,7 @@ function registry(){
  $('eqchips').replaceChildren(...(e.length?e.map(x=>chip(`${x.type} ${x.num}`,()=>{$('type').value=x.type;$('num').value=x.num})):[none()]));
  $('cochips').replaceChildren(...(c.length?c.map(x=>chip(x.name,()=>{$('company').value=x.name;$('phone').value=x.phone||''})):[none()]));
  $('dchips').replaceChildren(...c.map(x=>chip(x.name,()=>{$('dtel').value=x.phone||'';say(x.name+' 선택')})));
- const line=(x,label)=>{const d=el('div','','item'),del=el('button','삭제');d.append(el('div',label),del);del.type='button';
-  del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};return d};
+ const line=regLine;
  $('elist').replaceChildren(...e.map(x=>line(x,`${x.type} ${x.num}`)));
  $('clist').replaceChildren(...c.map(x=>line(x,`${x.name} ${x.phone||''}`)))}
 const tryAdd=async(fn,ids)=>{if(!store)return;try{await fn();ids.forEach(i=>$(i).value='');say('저장했습니다')}catch(e){say('저장 실패. 다시 눌러 주세요')}};
@@ -481,7 +502,7 @@ function ready(note){$('state').textContent=note;$('state').hidden=!note;$('save
 function local(){let data={};try{data=JSON.parse(localStorage.getItem('worklogs'))||{}}catch(e){}
  const flush=()=>update(Object.entries(data).map(([id,o])=>({...o,id})));
  const write=async next=>{localStorage.setItem('worklogs',JSON.stringify(next));data=next;flush()};
- store={put:(id,o)=>write({...data,[id]:o}),del:id=>{const n={...data};delete n[id];return write(n)}};
+ store={put:(id,o)=>write({...data,[id]:o}),del:id=>{const n={...data};delete n[id];return write(n)},many:(put,del)=>{const n={...data,...put};del.forEach(i=>delete n[i]);return write(n)}};
  ready('이 휴대폰 안에만 저장됩니다.');flush()}
 async function connect(){
  if(!window.claude){downloads={save:async({filename,data})=>saveFile(data,filename)}}
