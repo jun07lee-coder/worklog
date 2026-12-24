@@ -2,7 +2,7 @@
  "name": "작업일보",
  "short_name": "작업일보",
  "start_url": "./",
- "display": "browser",
+ "display": "standalone",
  "icons": [
   {
    "src": "icon-192.png",
@@ -14,5 +14,8 @@
    "sizes": "512x512",
    "type": "image/png"
   }
- ]
+ ],
+ "scope": "./",
+ "background_color": "#f4f3ee",
+ "theme_color": "#f4f3ee"
 }
