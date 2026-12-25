@@ -590,7 +590,7 @@ const reqGo=e=>{if(Date.now()-reqAt<2000){e.preventDefault();return}const o=read
  if(!o.company){e.preventDefault();say('회사명을 넣어 주세요');return}
  if(!n){e.preventDefault();say('담당자 휴대폰을 넣어 주세요');return}
  if(!TEL){e.preventDefault();say('등록 탭의 내 정보에 전화번호를 먼저 넣어 주세요');return}
- const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL});
+ const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL,q:Date.now().toString(36)});
  const body=`[작업확인서 서명 요청] ${o.date} ${o.company}\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${baseUrl()}#r=${r}\n${BIZ} ${TEL}`;
  const q=$('reqsms'),top=q.getBoundingClientRect().top;let moved=false;addEventListener('touchstart',()=>{moved=true},{once:true,passive:true});
  const hold=()=>{if(moved)return;const d=q.getBoundingClientRect().top-top;if(Math.abs(d)>2)scrollBy(0,d)};
@@ -635,11 +635,13 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  /* 누르면 저장 안내를 약 3초 보여 준 뒤 문자 앱을 연다. 아이폰은 자동 저장이 안 되므로 그림을 길게 눌러 저장하게 한다 */
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const box=mk('div'),card=mk('div',null,'item'),ttl=mk('b'),txt=mk('p'),pic=mk('img'),go=mk('a','문자 보내기','btn p'),shut=mk('button','닫기');box.id='sigdone';box.hidden=true;box.setAttribute('role','dialog');go.id='siggo';shut.type='button';shut.style.marginTop='8px';pic.alt='서명한 확인서';pic.hidden=true;
- card.append(ttl,txt,pic,go,keep,shut);box.append(card);let tm=0;
- const stop=()=>{clearTimeout(tm);tm=0},after=()=>{stop();ttl.textContent='문자를 보내셨나요?';txt.textContent=ios?'아직이면 [문자 보내기]를 눌러 주세요. 확인서는 아래 그림을 길게 누르면 저장할 수 있습니다.':'아직이면 [문자 보내기]를 눌러 주세요. 보내셨으면 이 화면을 닫으셔도 됩니다.'};
+ card.append(ttl,txt,pic,go,keep,shut);box.append(card);let tm=0,left=false;
+ const stop=()=>{clearTimeout(tm);tm=0},after=()=>{stop();if(!left){ttl.textContent='문자 앱이 안 열렸나요?';txt.textContent='[문자 보내기]를 눌러 주세요.';return}
+  ttl.textContent='서명이 끝났습니다';txt.textContent='문자를 보내셨으면 [닫기]를 누르세요. 더 하실 일은 없습니다.'+(ios?' 확인서는 아래 그림을 길게 누르면 저장할 수 있습니다.':'');
+  go.textContent='문자를 못 보냈으면 다시 열기';go.className='btn';go.style.cssText='background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:8px';shut.className='p';shut.style.marginTop='0';card.insertBefore(shut,go)};
  let opened=0;go.addEventListener('click',e=>{stop();if(Date.now()-opened<2500){e.preventDefault();return}opened=Date.now();setTimeout(after,1500)});shut.onclick=()=>{stop();box.hidden=true};
- document.addEventListener('visibilitychange',()=>{if(!box.hidden&&document.hidden)after()});
- const show=()=>{stop();go.href=send.href;box.hidden=false;
+ document.addEventListener('visibilitychange',()=>{if(!box.hidden&&document.hidden){left=true;after()}});
+ const show=()=>{stop();left=false;go.textContent='문자 보내기';go.className='btn p';go.style.cssText='';shut.className='';shut.style.marginTop='8px';card.append(shut);go.href=send.href;box.hidden=false;
   if(ios){ttl.textContent='확인서를 사진에 저장하세요';txt.textContent='아래 그림을 길게 누르면 사진에 저장할 수 있습니다. 그다음 [문자 보내기]를 눌러 주세요.';keep.hidden=true;if(mine){pic.src=URL.createObjectURL(mine);pic.hidden=false}return}
   ttl.textContent='서명한 확인서가 이 휴대폰에 자동 저장됩니다';txt.textContent='갤러리나 내 파일의 다운로드에서 볼 수 있습니다. 잠시 뒤 문자 앱이 열리면 [보내기]를 눌러 주세요.';
   tm=setTimeout(()=>{tm=0;if(!box.hidden&&!document.hidden)go.click()},3000)};
