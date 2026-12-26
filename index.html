@@ -171,7 +171,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <button type="button" id="cadd" class="p" style="margin-top:8px">거래처 저장</button><div id="clist" style="margin-top:8px"></div>
 <h2 data-f="auto" data-i="📥" class="k5">그림 자동 저장</h2>
 <label class="chk"><input type="checkbox" id="autodl"> 작업확인서를 저장할 때 그림도 자동 저장</label>
-<div id="dirbox" class="item" style="margin-top:10px"><b>저장되는 곳</b><p id="dirmsg" style="margin:4px 0 0"></p><button type="button" id="dirpick" class="p" style="margin-top:8px"></button><button type="button" id="dirdel" style="margin-top:8px" hidden>폴더 지정 풀기 (다운로드 폴더로)</button></div>
+<div id="dirbox" style="margin-top:10px"></div>
 <details style="margin-top:16px"><summary style="font-size:19px;font-weight:700;padding:8px 0">고급 설정 (깃허브 보관)</summary>
 <label class="chk"><input type="checkbox" id="autogh"> 깃허브 비공개 저장소에 자동 올리기</label>
 <div id="ghbox">
@@ -464,7 +464,7 @@ $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='
   const f=()=>{if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',f);go()}};document.addEventListener('visibilitychange',f)}};
 /* 만들던 명세표와 고른 회사를 비운다 */
 function stmtReset(){skipped.clear();extras=[];$('fc').value='';$('fp').value='';$('stmt').textContent=''}
-$('mk').addEventListener('click',()=>{navY=scrollY;navSync();dirOk(true)});['fc','fp','month'].forEach(k=>$(k).addEventListener('change',()=>navSync()));
+$('mk').addEventListener('click',()=>{navY=scrollY;navSync();dirOk(saveDirs.bill,true)});['fc','fp','month'].forEach(k=>$(k).addEventListener('change',()=>navSync()));
 const invs=()=>items.filter(i=>i.kind==='inv');
 const invOf=l=>l.inv&&invs().find(i=>i.id===l.inv);
 const status=l=>{const i=invOf(l);return i?(i.paid?'paid':'billed'):(l.paid?'paid':'open')};
@@ -1007,20 +1007,21 @@ $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확�
   for(let k=0;k<n;k++){const part=files.slice(k*MMS_N,(k+1)*MMS_N),b=el('button',`문자로 보내기 ${k+1}/${n}  (${k*MMS_N+1}~${k*MMS_N+part.length}장)`,k?'':'p');b.type='button';b.style.marginTop='8px';b.onclick=()=>share(part,telOf($('bco').value),`작업확인서 보내드립니다 - ${BIZ}`);box.append(b)}
 }
  catch(e){box.textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
-/* 저장할 폴더: 한 번 고르면 그 안에 작업확인서·거래명세표 폴더를 만들어 나눠 넣는다. 안 되면 다운로드 폴더에 저장해 잃어버리지 않게 한다 */
-const DIRS={log:'작업확인서',bill:'거래명세표'};let saveDir=null;
+/* 저장할 폴더: 작업확인서와 거래명세표를 따로 고른다. 안 되면 다운로드 폴더에 저장해 잃어버리지 않게 한다 */
+const DIRS={log:'작업확인서',bill:'거래명세표'},saveDirs={},dirBad={};
 const dirDb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('worklog-dir',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>{q.result.close();ok(r.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
-async function dirOk(ask){if(!saveDir)return false;const m={mode:'readwrite'};try{let p=await saveDir.queryPermission(m);if(p!=='granted'&&ask)p=await saveDir.requestPermission(m);return p==='granted'}catch(e){return false}}
-async function dirWrite(blob,name,kind){const d=await saveDir.getDirectoryHandle(DIRS[kind],{create:true}),f=await d.getFileHandle(name.replace(/[\\/:*?"<>|]/g,'_'),{create:true}),w=await f.createWritable();await w.write(blob);await w.close()}
+async function dirOk(d,ask){if(!d)return false;const m={mode:'readwrite'};try{let p=await d.queryPermission(m);if(p!=='granted'&&ask)p=await d.requestPermission(m);return p==='granted'}catch(e){return false}}
 /* 돌려주는 값: 저장된 폴더 이름 */
-async function keepFile(blob,name,kind){if(saveDir){if(await dirOk(true))try{await dirWrite(blob,name,kind);dirUI();return DIRS[kind]+' 폴더'}catch(e){}
-  dirUI('지정한 폴더에 넣지 못해 다운로드 폴더에 저장했습니다. [폴더 바꾸기]를 눌러 다시 정해 주세요')}saveFile(blob,name);return '다운로드 폴더'}
-function dirUI(bad){const can=!!window.showDirectoryPicker;$('dirpick').hidden=!can;$('dirpick').textContent=saveDir?'폴더 바꾸기':'저장할 폴더 정하기';$('dirpick').className=saveDir&&!bad?'':'p';$('dirdel').hidden=!saveDir;$('dirmsg').className=bad?'due':'';
- $('dirmsg').textContent=bad||(saveDir?`${saveDir.name} 폴더 안의 작업확인서 · 거래명세표`:can?'다운로드 폴더':'다운로드 폴더 (폴더를 나누려면 삼성 인터넷을 새 버전으로 업데이트해 주세요)')}
-$('dirpick').onclick=async()=>{let d;try{d=await showDirectoryPicker({id:'worklog',mode:'readwrite',startIn:'downloads'})}catch(e){if(e.name!=='AbortError')say('이 폴더는 쓸 수 없습니다. 새 폴더를 만들어 골라 주세요');return}
- const old=saveDir;saveDir=d;try{if(!await dirOk(true))throw 0;for(const k in DIRS)await d.getDirectoryHandle(DIRS[k],{create:true});await dirDb('readwrite',o=>o.put(d,'dir'));dirUI();say(`${d.name} 폴더 안에 작업확인서·거래명세표 폴더를 만들었습니다`)}catch(e){saveDir=old;dirUI();say('폴더를 정하지 못했습니다. 다른 폴더로 다시 해 주세요')}};
-$('dirdel').onclick=async()=>{try{await dirDb('readwrite',o=>o.delete('dir'));saveDir=null;dirUI();say('이제 다운로드 폴더에 저장합니다')}catch(e){say('다시 눌러 주세요')}};
-dirUI();dirDb('readonly',o=>o.get('dir')).then(d=>{if(d){saveDir=d;dirUI()}}).catch(()=>{});
+async function keepFile(blob,name,kind){const d=saveDirs[kind];if(d){if(await dirOk(d,true))try{const f=await d.getFileHandle(name.replace(/[\\/:*?"<>|]/g,'_'),{create:true}),w=await f.createWritable();await w.write(blob);await w.close();if(dirBad[kind]){dirBad[kind]=0;dirUI()}return d.name+' 폴더'}catch(e){}
+  dirBad[kind]=1;dirUI()}saveFile(blob,name);return '다운로드 폴더'}
+function dirUI(){const can=!!window.showDirectoryPicker;$('dirbox').replaceChildren(...Object.keys(DIRS).map(k=>{const d=saveDirs[k],bad=dirBad[k],c=el('div','','item'),b=el('button',d?'폴더 바꾸기':'폴더 정하기',d&&!bad?'':'p'),x=el('button','풀기'),r=el('div','','row');b.type=x.type='button';b.onclick=()=>dirPick(k);x.onclick=()=>dirSet(k,null).then(()=>say(`${DIRS[k]}는 이제 다운로드 폴더에 저장합니다`)).catch(()=>say('다시 눌러 주세요'));
+  c.append(el('b',DIRS[k]),el('div',d?`📁 ${d.name} 폴더`:'📁 다운로드 폴더'));if(bad)c.append(el('div','폴더에 넣지 못해 다운로드 폴더에 저장했습니다. 폴더를 다시 정해 주세요','due'));if(can){r.append(b);if(d)r.append(x);c.append(r)}return c}),...(can?[]:[el('p','폴더를 나누려면 삼성 인터넷을 새 버전으로 업데이트해 주세요','mut')]))}
+async function dirSet(k,d){await dirDb('readwrite',o=>d?o.put(d,k):o.delete(k));if(d)saveDirs[k]=d;else delete saveDirs[k];dirBad[k]=0;dirUI()}
+async function dirPick(k){let d;try{d=await showDirectoryPicker({id:'worklog-'+k,mode:'readwrite',startIn:'downloads'})}catch(e){if(e.name!=='AbortError')say('이 폴더는 쓸 수 없습니다. 새 폴더를 만들어 골라 주세요');return}
+ try{if(!await dirOk(d,true))throw 0;await dirSet(k,d);let on='';if(k==='log'&&!$('autodl').checked){$('autodl').checked=true;$('autodl').onchange();on=' 자동 저장도 켰습니다'}say(`${DIRS[k]}는 ${d.name} 폴더에 저장합니다.${on}`)}catch(e){say('폴더를 정하지 못했습니다. 다른 폴더로 다시 해 주세요')}}
+dirUI();(async()=>{for(const k in DIRS){const d=await dirDb('readonly',o=>o.get(k));if(d)saveDirs[k]=d}
+ /* 먼저 버전에서 하나만 고른 폴더는 작업확인서 폴더로 이어 쓴다 */
+ const old=await dirDb('readonly',o=>o.get('dir'));if(old){if(!saveDirs.log)await dirSet('log',old);await dirDb('readwrite',o=>o.delete('dir'))}dirUI()})().catch(()=>{});
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 /* 백업에 내 정보도 함께 (깃허브 토큰은 넣지 않는다) */
 const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:JSON.stringify(coMap()),cv:2,stamp:getLs('stamp')}});
