@@ -44,6 +44,8 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 h2.fd{margin:10px 0 0}.fh{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0}.fd .fh{min-height:58px;padding:6px 14px;font-size:18px;font-weight:700;background:var(--c);color:#17181a;border:0;border-radius:10px}.fd .fh[aria-expanded=true]{border-radius:10px 10px 0 0}.fh i{font-style:normal;font-size:22px;flex:none}.fh b{flex:1;min-width:0}.fd .fh span{font-size:15px;font-weight:600;text-align:right;white-space:pre-line;line-height:1.35}
 .fd+.fb{padding:10px 10px 14px;border:2px solid var(--c);border-top:0;border-radius:0 0 10px 10px;background:var(--card);background:color-mix(in srgb,var(--c) 20%,var(--card))}.fd+.fb>.btn:not(.p){border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #planbox .fh{border:0;padding:0;min-height:44px;font-size:17px;background:none}#planbox .fb{padding:0}
+#cal button{position:relative;overflow:hidden}.mn,.mb{width:0;height:0;border-top:15px solid}.mn{border-top-color:#d3221b;border-right:15px solid transparent}.mb{border-top-color:#1b4fd6;border-left:15px solid transparent}#cal .mn,#cal .mb{position:absolute;top:0}#cal .mn{left:0}#cal .mb{right:0}
+#caltop button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:#fdeceb;color:#17181a;border:2px solid #f09a93;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;margin-top:8px}#caltop span{white-space:nowrap}#calkey{display:flex;gap:18px;font-size:15px;font-weight:600;margin:2px 0 10px}#calkey span{display:flex;align-items:center;gap:6px}
 h2.gb{margin:14px 0 8px;padding:12px 14px;border-radius:10px;background:var(--c);color:#17181a}
 .item.sel{border:3px solid var(--ink,#111)}.item .row{margin-top:8px}.item button{padding:8px;font-size:15px}
 .mut{color:var(--mut);font-size:14px}.due{color:var(--bad);font-weight:700}
@@ -106,7 +108,9 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 
 <section id="book" hidden>
 <label for="month">월</label><div style="display:flex;gap:8px"><button type="button" id="mprev" aria-label="이전 달" style="width:56px;flex:none">◀</button><input type="month" id="month" style="flex:1;min-width:0;text-align:center"><button type="button" id="mnext" aria-label="다음 달" style="width:56px;flex:none">▶</button></div>
+<div id="caltop"></div>
 <div id="cal"></div>
+<div id="calkey" hidden><span><i class="mn"></i>미청구</span><span><i class="mb"></i>미입금</span></div>
 <div id="daylist" style="margin-top:8px"></div>
 <div id="planbox" class="item" hidden><b id="ptitle"></b><div id="pday"></div>
 <button type="button" id="popen" class="fh"></button><div id="pform" class="fb" hidden><label for="ptime">시간 (없으면 비움)</label><input type="time" id="ptime">
@@ -344,7 +348,12 @@ function planUI(){$('planbox').hidden=!day;foldNotes();
  $('soon').replaceChildren(...dueSoon(),...(near.length?[el('h2','오늘·내일 약속'),...near.map(planCard)]:[]))}
 $('padd').onclick=async()=>{const text=$('ptext').value.trim();if(!day)return;if(!text){say('약속 내용을 넣어 주세요');return}
  try{await store.put(newId('p'),{kind:'plan',date:day,time:$('ptime').value,text});$('ptext').value='';$('ptime').value='';planOpen(!FOLD);say('약속을 저장했습니다. 알림은 [캘린더에 넣기]를 누르세요')}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};
-function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
+/* 지난 달 가운데 청구나 입금이 안 끝난 달. 이번 달 일은 아직 청구 전이 당연하므로 넣지 않는다 */
+function lateMonths(){const now=today().slice(0,7),g=new Map();logs.forEach(l=>{const m=l.date.slice(0,7);if(m>=now)return;const st=status(l);if(st==='paid')return;const x=g.get(m)||{m,open:0,billed:0};x[st]++;g.set(m,x)});return[...g.values()].sort((a,b)=>b.m.localeCompare(a.m))}
+function calTop(){const now=today().slice(0,7),here=$('month').value;
+ $('caltop').replaceChildren(...(here===now?lateMonths():[]).map(x=>{const b=el('button','');b.type='button';b.append(el('b',`${x.m.slice(0,4)===now.slice(0,4)?'':x.m.slice(0,4)+'년 '}${+x.m.slice(5)}월 · ${[x.open?`미청구 ${x.open}건`:'',x.billed?`미입금 ${x.billed}건`:''].filter(Boolean).join(', ')}`),el('span','보기 ▶'));b.onclick=()=>goMonth(x.m);return b}));
+ $('calkey').hidden=!(here<now&&ofMonth().some(l=>status(l)!=='paid'))}
+function calendar(){calTop();const late=$('month').value<today().slice(0,7);const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
  options($('fc'),'모든 회사',ofMonth().map(l=>l.company));
  options($('fp'),'모든 현장',ofMonth().filter(l=>!$('fc').value||l.company===$('fc').value).map(l=>l.place));
  const cells=[...'일월화수목금토'].map(d=>el('div',d,'mut'));
@@ -352,6 +361,7 @@ function calendar(){const [y,m]=$('month').value.split('-').map(Number);if(!y)re
  for(let d=1;d<=new Date(y,m,0).getDate();d++){const date=$('month').value+'-'+String(d).padStart(2,'0'),n=ofMonth().filter(l=>l.date===date),b=el('button',d,n.length?'has':'');
   b.type='button';b.setAttribute('aria-pressed',day===date);[...new Set(n.map(l=>l.company||''))].forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});
   if(n.length)b.style.background=coColor(n[0].company||'');
+  if(late){if(n.some(l=>status(l)==='open'))b.append(el('i','','mn'));if(n.some(l=>status(l)==='billed'))b.append(el('i','','mb'))}
   const pl=plans().filter(x=>x.date===date);if(pl.length)b.append(el('span',pl.length>1?`약속 ${pl.length}`:pl[0].text.slice(0,4),'pl'));
   b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
  $('cal').replaceChildren(...cells)}
