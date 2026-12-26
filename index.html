@@ -468,14 +468,14 @@ const openLog=l=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(
 /* 날짜·월 고르기: 누르면 바로 정해지고 닫힌다 (휴대폰 기본 창은 [설정]을 한 번 더 눌러야 해서 쓰지 않는다) */
 function pickDate(inp){document.getElementById('dpick')?.remove();const book=inp.id==='date',mon=inp.type==='month',now=today(),cur=inp.value;let[y,m]=(cur||now).split('-').map(Number);
  const box=el('div',''),card=el('div','','item card'),lab=el('b',''),g=el('div','','dg'+(mon?' mo':'')),btn=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b},p2=n=>String(n).padStart(2,'0');
- const close=()=>{box.remove();inp.readOnly=false},set=v=>{close();if(v!==inp.value){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}};
+ const shut=()=>{box.remove();inp.readOnly=false},close=()=>{if(!box.isConnected)return;shut();navBack()},set=v=>{close();if(v!==inp.value){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}};
  const cell=(t,v)=>{const b=btn(t,()=>set(v),[v===cur?'sel':'',v===now.slice(0,v.length)?'now':''].join(' ').trim());if(v===cur)b.setAttribute('aria-pressed','true');if(book&&v.length===10){const w=logs.filter(l=>l.date===v);if(w.length){const cs=[...new Set(w.map(l=>l.company||''))];b.classList.add('wk');b.style.background=coColor(cs[0]);cs.forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});b.onclick=()=>dayWork(v,w)}}return b};
  /* 일한 날을 누르면 그날 간 회사가 나오고, 회사를 누르면 바로 고치는 화면으로 간다 */
  const dayWork=(v,w)=>{h.hidden=true;g.className='';g.replaceChildren(el('h2',`${+v.slice(5,7)}월 ${+v.slice(8)}일`),...w.map(l=>{const c=btn('',()=>{if(unsaved()&&editId!==l.id&&!c.dataset.ok){c.dataset.ok='1';c.append(el('div','저장 안 한 내용이 있습니다. 한 번 더 누르면 넘어갑니다','low due'));return}close();if(editId!==l.id)openLog(l)},'dw');c.style.borderLeftColor=coColor(l.company||'');c.append(el('b',l.company||'회사 없음'),el('div',[l.place,l.work].filter(Boolean).join(' · '),'mut'));return c}),btn('+ 이 날 다른 작업 추가',()=>{if(editId){close();newKeep(v)}else set(v)}));r.replaceChildren(btn('달력으로',()=>{h.hidden=false;g.className='dg';r.replaceChildren(...foot);draw()}))};
  const draw=()=>{lab.textContent=mon?`${y}년`:`${y}년 ${m}월`;if(mon){g.replaceChildren(...Array.from({length:12},(_,i)=>cell(`${i+1}월`,`${y}-${p2(i+1)}`)));return}
   g.replaceChildren(...'일월화수목금토'.split('').map(t=>el('span',t)),...Array.from({length:new Date(y,m-1,1).getDay()},()=>el('i','')),...Array.from({length:new Date(y,m,0).getDate()},(_,i)=>cell(String(i+1),`${y}-${p2(m)}-${p2(i+1)}`)))};
  const mv=n=>{if(mon)y+=n;else{const d=new Date(y,m-1+n,1);y=d.getFullYear();m=d.getMonth()+1}draw()},pv=btn('◀',()=>mv(-1)),nx=btn('▶',()=>mv(1)),h=el('div','','dh'),r=el('div','','row');pv.setAttribute('aria-label','이전');nx.setAttribute('aria-label','다음');
- h.append(pv,lab,nx);const foot=[btn(mon?'이번 달':'오늘',()=>set(mon?now.slice(0,7):now)),...(inp.dataset.clear&&cur?[btn('지우기',()=>set(''))]:[]),btn('닫기',close)];r.append(...foot);card.append(h,g,r);box.append(card);box.id='dpick';box.setAttribute('role','dialog');box.onclick=e=>{if(e.target===box)close()};draw();document.body.append(box)}
+ h.append(pv,lab,nx);const foot=[btn(mon?'이번 달':'오늘',()=>set(mon?now.slice(0,7):now)),...(inp.dataset.clear&&cur?[btn('지우기',()=>set(''))]:[]),btn('닫기',close)];r.append(...foot);card.append(h,g,r);box.append(card);box.id='dpick';box.setAttribute('role','dialog');box.onclick=e=>{if(e.target===box)close()};draw();document.body.append(box);box.shut=shut;navPop()}
 document.addEventListener('click',e=>{const i=e.target;if(i instanceof HTMLInputElement&&(i.type==='date'||i.type==='month')&&!i.disabled){e.preventDefault();i.readOnly=true;i.blur();pickDate(i)}},true);
 
 /* 장비 관리: cost 쓴 돈, swap 교환 기록, part 부속 재고. 모두 장부와 한곳에 저장되어 백업에 함께 들어간다 */
@@ -502,7 +502,8 @@ async function mgSave(put,del,msg){try{if(store.many)await store.many(put,del);e
 function mgStock(put,back,take){const d={};for(const k in back||{})d[k]=(d[k]||0)+back[k];for(const k in take||{})d[k]=(d[k]||0)-take[k];for(const k in d){const p=items.find(i=>i.id===k);if(p&&d[k])put[k]={...mgBody(p),q:Math.max(0,Math.round((num(p.q)+d[k])*100)/100)}}}
 function mgDel(x){const put={};if(x.kind==='swap')mgStock(put,x.used,null);mgSave(put,[x.id],x.kind==='swap'&&Object.keys(put).length?'지우고 재고를 되돌렸습니다':'지웠습니다')}
 
-function mgUI(){const box=$('mg'),y=scrollY;if(mgEq&&!equips().some(e=>mgKey(e)===mgEq))mgEq='';if(mgForm){box.replaceChildren(...mgForm());return}
+function mgUI(){if(!navIn)navY=scrollY;mgUI_();if(navTab===6)navSync()}
+function mgUI_(){const box=$('mg'),y=scrollY;if(mgEq&&!equips().some(e=>mgKey(e)===mgEq))mgEq='';if(mgForm){box.replaceChildren(...mgForm());return}
  const out=[mgSeg('k',['쓴 돈','교환 기록','부속 재고'].map(t=>[t,t]),mgTab,v=>{mgTab=v;mgItem='';mgUI()})];
  if(mgTab!=='부속 재고'&&equips().length)out.push(mgSeg('e',[['','전체'],...equips().map(e=>[mgKey(e),mgShort(mgKey(e))])],mgEq,v=>{mgEq=v;mgItem='';mgUI()}));
  out.push(...(mgTab==='쓴 돈'?mgCost():mgTab==='교환 기록'?mgSwap():mgPart()));box.replaceChildren(...out);scrollTo(0,y)}
@@ -568,7 +569,20 @@ function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.ma
  let acc=0,sum=0;const rows=[el('tr','')];rows[0].replaceChildren(el('th','월'),el('th','공수 · 금액'),el('th','누적'));
  days.forEach((map,i)=>{const g=[...map.values()].reduce((t,v)=>t+(v||1),0);acc+=g;sum+=money[i];const tr=el('tr','');tr.append(el('td',(i+1)+'월'),cell(g,money[i]),cell(acc,sum));rows.push(tr)});
  const t=el('tr','','tot');t.append(el('td',dyear+'년 합계'),cell(acc,sum),el('td',''));rows.push(t);$('dtab').replaceChildren(...rows)}
-function tab(n){n=n===true?1:n;['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
+/* 휴대폰의 되돌리기 버튼: 앱을 나가지 않고 바로 앞에 보던 화면으로 간다.
+   화면(v=[탭, 장비 안의 탭, 입력칸 열림])이 바뀔 때마다 기록을 하나 쌓고, 날짜 달력도 하나로 친다 */
+let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
+const navOk=()=>!location.hash.startsWith('#r='),navView=()=>[navTab,navTab===6?mgTab:'',navTab===6&&mgForm?1:0];
+function navBack(){if(!navOk()||!history.state?.nav)return;navSkip=true;history.back()}
+function navSync(){if(navLock||navSkip||!navOk())return;const v=navView(),h=history.state;if(!h?.nav){history.replaceState({nav:1,i:0,v,y:0},'');return}
+ if(h.ov||String(v)===String(h.v))return;if(h.v[2]&&!v[2]&&h.i>0&&v[0]===h.v[0]&&v[1]===h.v[1]){navBack();return}
+ history.replaceState({...h,y:navY},'');history.pushState({nav:1,i:h.i+1,v,y:0},'')}
+function navPop(){if(!navOk())return;navSync();const h=history.state;history.pushState({...h,i:h.i+1,ov:1},'')}
+addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(navSkip){navSkip=false;navSync();return}
+ const d=$('dpick');if(d){d.shut();return}if(h.ov){history.back();return}
+ navLock=true;try{const[n,t,f]=h.v;if(n===6){mgTab=t||mgTab;mgItem='';if(!f)mgForm=null}tab(n);scrollTo(0,h.y||0)}finally{navLock=false}});
+function tab(n){n=n===true?1:n;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
+function tab_(n){['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
 $('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>{$('bco').value='';bpicked.clear();bRange();bCount();tab(2)};$('t3').onclick=()=>tab(3);$('t4').onclick=()=>tab(4);
 const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
@@ -940,6 +954,7 @@ stampUI();
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if(!BIZ&&!location.hash){tab(3);say('내 상호와 전화번호를 먼저 넣어 주세요')}
+if(navOk()){try{history.scrollRestoration='manual'}catch(e){}history.replaceState({nav:1,i:history.state?.i||0,v:navView(),y:0},'')}
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
