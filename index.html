@@ -192,7 +192,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 </section>
 <section id="days" hidden>
 <div class="row"><button type="button" id="yprev" aria-label="전년">◀</button><b id="ylab" style="flex:2;text-align:center;font-size:20px;align-self:center"></b><button type="button" id="ynext" aria-label="다음해">▶</button></div>
-<div id="dseg" style="margin-top:10px"></div>
+<div id="dmode" style="margin-top:10px"></div>
 <div id="dmon"><label for="dco">회사</label><select id="dco"></select>
 <table id="dtab"></table></div>
 <div id="dcos" hidden></div>
@@ -339,7 +339,7 @@ function dueSoon(){const a=dueList().filter(x=>dueLeft(x)<=DUEN);return a.length
 /* 장부의 아래 항목들: 제목을 누르면 펴지고 다시 누르면 접힌다. 처음에는 모두 접혀 있다 */
 const FOLD=true,folds={};
 document.querySelectorAll('h2[data-f]').forEach(h=>{const b=el('button','','fh'),box=el('div','','fb'),t=el('b',h.textContent),n=el('span',''),ar=el('span',''),k=h.className;b.type='button';let x=h.nextSibling;while(x&&!(x.nodeName==='H2')){const y=x.nextSibling;box.append(x);x=y}
- h.className='fd '+k;box.className='fb '+k;h.replaceChildren(b);h.after(box);n.hidden=true;b.append(el('i',h.dataset.i),t,n,ar);const f=folds[h.dataset.f]={sec:h.parentNode.id,open(v){box.hidden=!v;b.setAttribute('aria-expanded',v);f.draw()},note(v){n.textContent=v;n.hidden=!v},draw(){ar.textContent=box.hidden?'▼':'▲'}};b.onclick=()=>f.open(box.hidden);f.open(!FOLD||!!h.dataset.open)});
+ h.className='fd '+k;box.className='fb '+k;h.replaceChildren(b);h.after(box);n.hidden=true;b.append(el('i',h.dataset.i),t,n,ar);const f=folds[h.dataset.f]={sec:h.parentNode.id,get on(){return !box.hidden},open(v){box.hidden=!v;b.setAttribute('aria-expanded',v);f.draw()},note(v){n.textContent=v;n.hidden=!v},draw(){ar.textContent=box.hidden?'▼':'▲'}};b.onclick=()=>f.open(box.hidden);f.open(!FOLD||!!h.dataset.open)});
 const foldAll=s=>{if(FOLD)Object.values(folds).forEach(f=>{if(f.sec===s)f.open(f===folds.me&&!BIZ)})};
 let planDay='';const planOpen=v=>{$('pform').hidden=!v;$('popen').setAttribute('aria-expanded',v);$('popen').replaceChildren(el('b',`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 약속 넣기`),el('span',v?'▲':'▼','mut'))};
 $('popen').onclick=()=>planOpen($('pform').hidden);
@@ -643,7 +643,7 @@ function dayRows(){const by=new Map();logs.forEach(l=>{if(+l.date.slice(0,4)===d
  return[...by.values()].flatMap(a=>{const t=a.reduce((n,l)=>n+num(l.gong),0);return a.map(l=>({co:l.company||'',m:+l.date.slice(5,7)-1,g:t?num(l.gong):1/a.length,a:num(l.amount)}))})}
 function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.map(l=>l.company).filter(Boolean))].sort();
  sel.replaceChildren(new Option('전체',''),...cos.map(c=>new Option(c,c)));sel.value=cos.includes(cur)?cur:'';
- $('ylab').textContent=dyear+'년';$('dseg').replaceChildren(mgSeg('k',[['월별','월별'],['회사별','회사별']],dTab,v=>{dTab=v;daysUI()}));
+ $('ylab').textContent=dyear+'년';$('dmode').replaceChildren(mgSeg('k',[['월별','월별'],['회사별','회사별']],dTab,v=>{dTab=v;daysUI()}));
  $('dmon').hidden=dTab!=='월별';$('dcos').hidden=dTab!=='회사별';const all=dayRows();if(dTab==='월별')dayMonths(all,sel.value);else dayCos(all)}
 const dSum=a=>a.reduce((t,x)=>[t[0]+x.g,t[1]+x.a],[0,0]),dTot=()=>dyear===+today().slice(0,4)?`${+today().slice(5,7)}월 ${+today().slice(8)}일까지`:'1년 합계',dName=c=>c||'회사 없음';
 /* 회사별로 묶기: 금액이 많은 곳부터 */
@@ -667,19 +667,45 @@ function dayCos(all){const g=dGroup(all),s=dSum(all),mx=Math.max(1,...g.map(x=>x
 /* 휴대폰의 되돌리기 버튼: 앱을 나가지 않고 바로 앞에 보던 화면으로 간다.
    화면(v=[탭, 장비 안의 탭, 입력칸 열림])이 바뀔 때마다 기록을 하나 쌓고, 날짜 달력도 하나로 친다 */
 let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
-const navOk=()=>!location.hash.startsWith('#r='),navView=()=>[navTab,navTab===6?mgTab:'',navTab===6&&mgForm||navTab===2&&$('stmt').querySelector('img')?1:0];
+const navOk=()=>!location.hash.startsWith('#r=');
+/* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
+function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
+ if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt')}
+ if(navTab===3){sec('reg');add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add($('reg').querySelector('details[open]'),'adv')}
+ if(navTab===4){add(docOpen,'d');add(docOpen&&docEdit,'de')}
+ if(navTab===5){add(dTab==='회사별','co');dOpenM.forEach(i=>add(1,'m:'+i));dOpenC.forEach(c=>add(1,'c:'+c));add(dMore,'more')}
+ if(navTab===6){mgOpen.forEach(o=>add(1,'o:'+o));add(mgItem,'i');add(mgForm,'form')}
+ return k.sort()}
+/* 이름표대로 맞춘다. exact가 아니면 닫기만 한다 */
+function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ)){const h=has('f:'+f);if(folds[f].on&&!h)folds[f].open(false);else if(exact&&h)folds[f].open(true)}},
+  set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
+ if(navTab===2){if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';render()}
+ if(navTab===3){fold('reg');if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
+ if(navTab===4){if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb)draw()}
+ if(navTab===5){if(!has('co'))dTab='월별';else if(exact)dTab='회사별';set(dOpenM,'m:');set(dOpenC,'c:');if(!has('more'))dMore=false;else if(exact)dMore=true;daysUI()}
+ if(navTab===6){set(mgOpen,'o:');if(!has('i'))mgItem='';if(!has('form'))mgForm=null;mgUI_()}}
+const navView=()=>({t:navTab,g:navTab===6?mgTab:'',k:navKeys()}),navPage=(a,b)=>!!a&&!!b&&a.t===b.t&&a.g===b.g,navSame=(a,b)=>navPage(a,b)&&String(a.k)===String(b.k);
 function navBack(){if(!navOk()||!history.state?.nav)return;navSkip=true;history.back()}
 /* 첫 화면 밑에 '문턱' 기록을 하나 깔아, 되돌리기를 한 번 누르면 알리고 두 번 누르면 나가게 한다 (브라우저 규칙 때문에 화면을 한 번이라도 누른 뒤에 깐다) */
 let navExit=0;
-function navGuard(){const h=history.state;if(!navOk()||!h?.nav||navSkip)return;clearTimeout(navExit);if(h.guard)history.pushState({nav:1,i:0,g:1,v:navView(),y:scrollY},'');else if(h.i===0&&!h.g&&!h.ov){history.replaceState({...h,guard:1},'');history.pushState({...h,g:1},'')}}
+function navGuard(){const h=history.state;if(!navOk()||!h?.nav||navSkip)return;clearTimeout(navExit);if(h.guard)history.pushState({nav:2,i:0,g:1,v:navView(),y:scrollY},'');else if(h.i===0&&!h.g&&!h.ov){history.replaceState({...h,guard:1},'');history.pushState({...h,g:1},'')}}
 window.addEventListener('click',navGuard,true);
-function navSync(){if(navLock||navSkip||!navOk())return;if(history.state?.guard)navGuard();const v=navView(),h=history.state;if(!h?.nav){history.replaceState({nav:1,i:0,v,y:0},'');return}
- if(h.ov||String(v)===String(h.v))return;if(h.v[2]&&!v[2]&&h.i>0&&v[0]===h.v[0]&&v[1]===h.v[1]){navBack();return}
- history.replaceState({...h,y:navY},'');history.pushState({nav:1,i:h.i+1,g:h.g,v,y:0},'')}
+function navSync(){if(navLock||navSkip||!navOk())return;if(history.state?.guard)navGuard();const v=navView(),h=history.state;if(h?.nav!==2){history.replaceState({nav:2,i:0,v,y:0},'');return}
+ if(h.ov||navSame(v,h.v))return;
+ if(navPage(v,h.v)){const more=v.k.some(k=>!h.v.k.includes(k)),less=h.v.k.some(k=>!v.k.includes(k));
+  /* 방금 편 것을 손으로 도로 닫으면 쌓아 둔 기록도 하나 치운다 */
+  if(less&&h.i>0&&navSame(v,h.p)){navBack();return}
+  if(less||!more){history.replaceState({...h,v},'');return}}
+ history.replaceState({...h,y:navY},'');history.pushState({nav:2,i:h.i+1,g:h.g,v,p:h.v,y:0},'')}
 function navPop(){if(!navOk())return;navSync();const h=history.state;history.pushState({...h,i:h.i+1,ov:1},'')}
 addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(navSkip){navSkip=false;navSync();return}
- const d=$('dpick');if(d){d.shut();return}if(h.guard){say('한 번 더 누르면 종료됩니다');clearTimeout(navExit);navExit=setTimeout(()=>{if(history.state?.guard)navGuard()},3000);return}if(h.ov){history.back();return}
- navLock=true;try{const[n,t,f]=h.v;if(n===6){mgTab=t||mgTab;mgItem='';if(!f)mgForm=null}if(n===2&&!f&&$('stmt').querySelector('img'))stmtReset();tab(n);scrollTo(0,h.y||0)}finally{navLock=false}});
+ const d=$('dpick');if(d){d.shut();return}if(h.guard){say('한 번 더 누르면 종료됩니다');clearTimeout(navExit);navExit=setTimeout(()=>{if(history.state?.guard)navGuard()},3000);return}if(h.ov||h.nav!==2){history.back();return}
+ /* 같은 화면이면 펴 놓은 것만 닫고, 다른 화면이면 그 화면을 보던 대로 되살린다. 닫을 것이 없으면 한 번 더 뒤로 간다 */
+ const was=navView();navLock=true;try{if(navPage(was,h.v))navSet(h.v.k,false);else{if(h.v.t===6)mgTab=h.v.g||mgTab;tab(h.v.t);navSet(h.v.k,true)}
+  const now=navView();if(navSame(was,now)&&(h.i>0||h.g)){history.back();return}
+  history.replaceState({...h,v:now},'');scrollTo(0,h.y||0)}finally{navLock=false}});
+/* 무엇을 눌러 펴거나 접었든 여기서 한꺼번에 기록한다 */
+window.addEventListener('click',()=>{navY=scrollY},true);window.addEventListener('click',()=>navSync());window.addEventListener('toggle',()=>navSync(),true);
 function tab(n){n=n===true?1:n;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
 function tab_(n){['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
 $('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
@@ -1085,7 +1111,7 @@ stampUI();
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if(!BIZ&&!location.hash){folds.me.open(true);tab(3);say('내 상호와 전화번호를 먼저 넣어 주세요')}
-if(navOk()){try{history.scrollRestoration='manual'}catch(e){}{const h=history.state;history.replaceState({nav:1,i:h?.guard?0:h?.i||0,g:h?.guard?0:h?.g,v:navView(),y:0},'')}}
+if(navOk()){try{history.scrollRestoration='manual'}catch(e){}{const h=history.state;history.replaceState({nav:2,i:h?.guard||h?.nav!==2?0:h.i||0,g:h?.guard?0:h?.g,v:navView(),y:0},'')}}
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
