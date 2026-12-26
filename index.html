@@ -453,6 +453,11 @@ function payRow(l){const i=invOf(l),st=status(l),body=x=>{const{id,...o}=x;retur
  if(st==='open'){if(!num(l.amount))return null;r.append(b('돈 받았음',()=>run(store.put(l.id,{...body(l),paid:true,cash:true,paidAt:today()}),'받은 것으로 표시했습니다')),b('나중에 받음',()=>{const iid=newId('i'),a=num(l.amount);run(many({[iid]:{kind:'inv',direct:true,company:l.company||'',month:l.date.slice(0,7),logIds:[l.id],extra:false,supply:a,tax:0,total:a,paid:false,created:today()+'T'+Date.now()},[l.id]:{...body(l),inv:iid}},[]),'미수금 목록에 올렸습니다')}))}
  else if(l.cash&&!i)r.append(b('받음 취소',()=>{const{cash,paidAt,...o}=body(l);run(store.put(l.id,{...o,paid:false}),'미청구로 되돌렸습니다')}));
  else if(i?.direct){const undo=b(i.paid?'받음 취소':'되돌리기',()=>{if(i.paid){run(store.put(i.id,{...body(i),paid:false}),'미수금으로 되돌렸습니다');return}const{inv,...o}=body(l);run(many({[l.id]:o},[i.id]),'미청구로 되돌렸습니다')});r.append(...(i.paid?[]:[b('돈 받았음',()=>run(store.put(i.id,{...body(i),paid:true,paidAt:today()}),'받은 것으로 표시했습니다'),'p')]),undo)}
+ else if(i){/* 거래명세표로 청구한 것: 입금 취소 → 청구 취소 차례로 되돌린다 */
+  const k=i.logIds.length,ask=(t,fn)=>{const x=b(t,()=>{if(!x.dataset.ok){x.dataset.ok='1';x.textContent=k>1?`같이 청구한 ${k}건 모두 취소됩니다. 한 번 더 누르세요`:'정말 취소하려면 한 번 더 누르세요';return}fn()});return x},{paidAt,...o}=body(i);
+  if(i.paid)r.append(ask('입금 취소',()=>run(store.put(i.id,{...o,paid:false}),'입금 안 된 것으로 되돌렸습니다')));
+  else r.append(ask('청구 취소',()=>{const put={};logs.filter(x=>x.inv===i.id).forEach(x=>{const{inv,...v}=body(x);put[x.id]=v});run(many(put,[i.id]),'청구를 취소했습니다. 미청구로 돌아갔습니다')}))}
+ else if(l.paid&&!l.old){const x=b('입금 취소',()=>{if(!x.dataset.ok){x.dataset.ok='1';x.textContent='정말 취소하려면 한 번 더 누르세요';return}run(store.put(l.id,{...body(l),paid:false}),'미청구로 되돌렸습니다')});r.append(x)}
  else return null;return r}
 /* 이번 달 이전에 일하고 아직 청구하지 않은 것: 회사·달별로 묶는다 */
 function unbilled(){const now=today().slice(0,7),g=new Map();logs.filter(l=>l.date.slice(0,7)<now&&status(l)==='open').sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{const m=l.date.slice(0,7),k=m+'|'+(l.company||'');if(!g.has(k))g.set(k,{month:m,company:l.company||'',logs:[]});g.get(k).logs.push(l)});return[...g.values()]}
@@ -496,7 +501,7 @@ function draw_(){
   const edit=el('button','수정'),del=el('button','삭제');
   const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
   edit.onclick=()=>openLog(l);
-  del.onclick=()=>{if(l.inv&&invOf(l)){say(invOf(l).direct?'먼저 [되돌리기]를 누른 뒤 삭제하세요':'청구된 기록입니다. 이 달 합계에서 청구를 취소한 뒤 삭제하세요');return}if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
+  del.onclick=()=>{if(l.inv&&invOf(l)){say(invOf(l).direct?'먼저 [되돌리기]를 누른 뒤 삭제하세요':'청구된 기록입니다. 달력에서 이 날짜를 누르고 [청구 취소]를 한 뒤 삭제하세요');return}if(del.textContent==='삭제'){del.textContent='정말 삭제';return}run(store.del(l.id).then(()=>{if(editId===l.id){editId=null;$('save').textContent='저장'}}))};
   r.append(edit,del);d.append(r);if(top){const p=payRow(l);if(p)d.append(p)}return d};
  $('daylist').replaceChildren(...ofMonth().filter(l=>l.date===day).map(l=>card(l,0,0,true)));
  $('list').replaceChildren(...(v.length?v.map(card):[el('p','해당하는 기록이 없습니다.','mut')]))}
