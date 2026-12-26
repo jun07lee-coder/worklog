@@ -574,12 +574,16 @@ function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.ma
 let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
 const navOk=()=>!location.hash.startsWith('#r='),navView=()=>[navTab,navTab===6?mgTab:'',navTab===6&&mgForm?1:0];
 function navBack(){if(!navOk()||!history.state?.nav)return;navSkip=true;history.back()}
-function navSync(){if(navLock||navSkip||!navOk())return;const v=navView(),h=history.state;if(!h?.nav){history.replaceState({nav:1,i:0,v,y:0},'');return}
+/* 첫 화면 밑에 '문턱' 기록을 하나 깔아, 되돌리기를 한 번 누르면 알리고 두 번 누르면 나가게 한다 (브라우저 규칙 때문에 화면을 한 번이라도 누른 뒤에 깐다) */
+let navExit=0;
+function navGuard(){const h=history.state;if(!navOk()||!h?.nav||navSkip)return;clearTimeout(navExit);if(h.guard)history.pushState({nav:1,i:0,g:1,v:navView(),y:scrollY},'');else if(h.i===0&&!h.g&&!h.ov){history.replaceState({...h,guard:1},'');history.pushState({...h,g:1},'')}}
+window.addEventListener('click',navGuard,true);
+function navSync(){if(navLock||navSkip||!navOk())return;if(history.state?.guard)navGuard();const v=navView(),h=history.state;if(!h?.nav){history.replaceState({nav:1,i:0,v,y:0},'');return}
  if(h.ov||String(v)===String(h.v))return;if(h.v[2]&&!v[2]&&h.i>0&&v[0]===h.v[0]&&v[1]===h.v[1]){navBack();return}
- history.replaceState({...h,y:navY},'');history.pushState({nav:1,i:h.i+1,v,y:0},'')}
+ history.replaceState({...h,y:navY},'');history.pushState({nav:1,i:h.i+1,g:h.g,v,y:0},'')}
 function navPop(){if(!navOk())return;navSync();const h=history.state;history.pushState({...h,i:h.i+1,ov:1},'')}
 addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(navSkip){navSkip=false;navSync();return}
- const d=$('dpick');if(d){d.shut();return}if(h.ov){history.back();return}
+ const d=$('dpick');if(d){d.shut();return}if(h.guard){say('한 번 더 누르면 종료됩니다');clearTimeout(navExit);navExit=setTimeout(()=>{if(history.state?.guard)navGuard()},3000);return}if(h.ov){history.back();return}
  navLock=true;try{const[n,t,f]=h.v;if(n===6){mgTab=t||mgTab;mgItem='';if(!f)mgForm=null}tab(n);scrollTo(0,h.y||0)}finally{navLock=false}});
 function tab(n){n=n===true?1:n;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
 function tab_(n){['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
@@ -954,7 +958,7 @@ stampUI();
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if(!BIZ&&!location.hash){tab(3);say('내 상호와 전화번호를 먼저 넣어 주세요')}
-if(navOk()){try{history.scrollRestoration='manual'}catch(e){}history.replaceState({nav:1,i:history.state?.i||0,v:navView(),y:0},'')}
+if(navOk()){try{history.scrollRestoration='manual'}catch(e){}{const h=history.state;history.replaceState({nav:1,i:h?.guard?0:h?.i||0,g:h?.guard?0:h?.g,v:navView(),y:0},'')}}
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
