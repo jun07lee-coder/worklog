@@ -196,7 +196,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <button type="button" id="dall" style="margin-top:8px"></button>
 <div id="dlist" style="margin-top:10px"></div>
 <h2 data-f="to" data-i="📤" data-open="1" class="k2">받는 거래처</h2><div id="dchips" class="chips"></div>
-<label for="dtel">담당자 휴대폰 (새 거래처는 직접 입력)</label><input id="dtel" type="tel">
+<label for="dtel">담당자 휴대폰 (보내기를 누르면 저절로 복사됩니다)</label><input id="dtel" type="tel">
 <button type="button" id="dsend" class="p" style="margin-top:12px">선택한 서류 보내기</button>
 </section>
 <div id="signview" hidden></div>
@@ -275,16 +275,24 @@ function makeImage(o){return new Promise(done=>{const draw=img=>{const c=sheet({
 $('make').onclick=async()=>{const o=read();if(!o.date){say('날짜를 넣어 주세요');return}
  const c=await makeImage(o), box=$('preview');box.textContent='';
  const img=new Image();img.src=c.toDataURL('image/png');img.alt='작업확인서';box.append(img);
- shareButton(box,c,`작업확인서_${o.date}.png`);
+ shareButton(box,c,`작업확인서_${o.date}.png`,o.phone||telOf(o.company),`작업확인서 ${+o.date.slice(5,7)}월 ${+o.date.slice(8)}일 - ${BIZ}`);
  if(downloads){const b=document.createElement('button');b.type='button';b.className='p';b.textContent='휴대폰에 그림 저장';
   b.onclick=()=>c.toBlob(async blob=>{try{await downloads.save({filename:`작업확인서_${o.date}.png`,data:blob})}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
  img.scrollIntoView({behavior:'smooth'})};
 
-async function share(files){if(!navigator.canShare?.({files})){say('보내기가 안 됩니다. 삼성 인터넷이나 크롬에서 열어 주세요');return}
- try{await navigator.share({files,title:files[0].name})}catch(e){if(e.name==='AbortError')return;
+/* 거래처에 저장된 담당자 번호 */
+const telOf=c=>(clients().find(x=>x.name===c)?.phone||'').trim();
+/* 휴대폰은 사진과 받는 번호를 함께 넘기지 못하게 막아 두었다. 번호는 복사해 두고, title은 문자 내용 칸에 들어간다 */
+async function share(files,tel,title){if(!navigator.canShare?.({files})){say('보내기가 안 됩니다. 삼성 인터넷이나 크롬에서 열어 주세요');return}
+ if(tel)navigator.clipboard?.writeText(tel).then(()=>say('번호를 복사했습니다. 받는 사람 칸에 붙여넣으세요')).catch(()=>{});
+ try{await navigator.share({files,title:title||files[0].name})}catch(e){if(e.name==='AbortError')return;
   say(files.some(f=>f.type==='application/pdf')?`공유가 안 됩니다 (${e.name}). '휴대폰에 저장' 후 내 파일에서 PDF를 눌러 카톡으로 보내세요`:`보내지 못했습니다 (${e.name}). 장수를 줄여 보내 보세요`)}}
-function shareButton(box,c,name){const b=el('button','문자·카톡으로 그림 보내기','p');b.type='button';b.style.marginTop='8px';
- b.onclick=()=>c.toBlob(blob=>share([new File([blob],name,{type:'image/png'})]));box.append(b)}
+/* 그림 한 장은 복사해 두고 그 번호의 문자창을 바로 연다. 문자창에서 붙여넣기만 하면 된다 */
+function smsPaste(c,tel,title){const n=tel.replace(/[^\d+]/g,''),go=()=>{const a=el('a','');a.href=`sms:${n}?&body=${encodeURIComponent(title)}`;a.hidden=true;document.body.append(a);a.click();a.remove()};
+ try{navigator.clipboard.write([new ClipboardItem({'image/png':new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/png'))})]).then(go).catch(()=>say('그림 복사가 안 됩니다. 아래 [문자·카톡으로 그림 보내기]를 눌러 주세요'))}catch(e){say('그림 복사가 안 됩니다. 아래 [문자·카톡으로 그림 보내기]를 눌러 주세요')}}
+function shareButton(box,c,name,tel,title){if(tel){const q=el('button','담당자 문자창 열기 (그림은 붙여넣기)','p');q.type='button';q.style.marginTop='8px';q.onclick=()=>smsPaste(c,tel,title);box.append(q)}
+ const b=el('button','문자·카톡으로 그림 보내기',tel?'':'p');b.type='button';b.style.marginTop='8px';
+ b.onclick=()=>c.toBlob(blob=>share([new File([blob],name,{type:'image/png'})],tel,title));box.append(b)}
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 const ofMonth=()=>logs.filter(l=>l.date.startsWith($('month').value));
 let day='';
@@ -420,7 +428,7 @@ $('mk').onclick=()=>{const company=$('fc').value,box=$('stmt');box.textContent='
  if(!company){say('거래명세표 아래 회사 칸에서 회사를 골라 주세요');return}
  const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
- shareButton(box,c,`거래명세표_${$('month').value}.png`);
+ shareButton(box,c,`거래명세표_${$('month').value}.png`,telOf(company),`거래명세표 ${+$('month').value.slice(5)}월분 - ${BIZ}`);
  const fresh=list.filter(l=>status(l)==='open'),done=list.length-fresh.length;
  const pay=el('button',`이 명세표 청구 확정 (${fresh.length}건${done?`, 이미 청구·입금된 ${done}건 제외`:''})`);pay.type='button';pay.className='p';pay.style.marginTop='8px';pay.disabled=!fresh.length;
  pay.onclick=async()=>{if(!pay.textContent.startsWith('정말')){pay.dataset.t=pay.textContent;pay.textContent='정말 청구 확정하시겠어요? 한 번 더 누르세요';return}
@@ -736,7 +744,7 @@ function docMove(was,now){if(!ddb)return;const s=st('readwrite');docs.forEach(d=
 $('dadd').onchange=e=>{if(!ddb)return;const s=st('readwrite');[...e.target.files].forEach((f,i)=>s.put({id:Date.now()+'-'+i,file:f,...(docEq==='*'?{}:{eq:docEq})}));
  s.transaction.oncomplete=()=>{e.target.value='';navigator.storage?.persist?.();say('저장했습니다');load()};s.transaction.onabort=()=>say('저장 공간이 부족해 저장하지 못했습니다')};
 $('dsend').onclick=()=>{const files=docs.filter(x=>chosen.has(x.id)).map(x=>x.file);if(!files.length){say('보낼 서류를 체크해 주세요');return}
- const t=$('dtel').value.trim();if(t)navigator.clipboard?.writeText(t).then(()=>say('번호를 복사했습니다. 받는 사람 칸에 붙여넣으세요')).catch(()=>{});share(files)};
+ share(files,$('dtel').value.trim(),`서류 보내드립니다 - ${BIZ}`)};
 
 /* 확인서 자동 보관 */
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
@@ -817,6 +825,13 @@ $('ghtest').onclick=async()=>{$('archmsg').textContent='연결 확인 중...';
 if(ls('autoall')==='0'){ls('autodl','0');ls('autogh','0');$('autodl').checked=$('autogh').checked=false;ls('autoall','')}
 $('autoall2').checked=$('autodl').checked;
 ['autodl','autoall2'].forEach(k=>$(k).onchange=()=>{const on=$(k).checked;$('autodl').checked=$('autoall2').checked=on;ls('autodl',on?'1':'0')});
+
+/* 글자가 든 칸을 꾹 눌러 복사할 때는 글자판을 열지 않는다. 톡 누르면 평소처럼 열린다 */
+{let hold=null,at=0;const isBox=t=>t instanceof HTMLTextAreaElement||t instanceof HTMLInputElement&&['text','tel','password'].includes(t.type),free=()=>{if(hold){hold.inputMode=hold.dataset.im||'';hold=null}};
+ document.addEventListener('pointerdown',e=>{const t=e.target;if(hold&&hold!==t)free();if(e.pointerType==='mouse'||!isBox(t)||t.readOnly||hold===t){at=Date.now();return}if(!t.value||document.activeElement===t)return;t.dataset.im=t.getAttribute('inputmode')||'';hold=t;at=Date.now();t.inputMode='none'},true);
+ document.addEventListener('pointerup',()=>{if(Date.now()-at<350)free()},true);
+ document.addEventListener('pointercancel',()=>{if(Date.now()-at<350)free()},true);
+ document.addEventListener('focusout',e=>{if(e.target===hold)free()},true)}
 
 /* 원격 서명 */
 const curId=()=>editId||pendingId||(pendingId=newId('w'));
@@ -962,7 +977,7 @@ $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확�
    files.push(new File([blob],`작업확인서_${l.date}${seen[l.date]>1?'_'+seen[l.date]:''}_${fsafe(l.company)}.jpg`,{type:'image/jpeg'}))}
   box.textContent='';const kb=Math.round(files.reduce((t,f)=>t+f.size,0)/1024),n=Math.ceil(files.length/MMS_N);
 
-  for(let k=0;k<n;k++){const part=files.slice(k*MMS_N,(k+1)*MMS_N),b=el('button',`문자로 보내기 ${k+1}/${n}  (${k*MMS_N+1}~${k*MMS_N+part.length}장)`,k?'':'p');b.type='button';b.style.marginTop='8px';b.onclick=()=>share(part);box.append(b)}
+  for(let k=0;k<n;k++){const part=files.slice(k*MMS_N,(k+1)*MMS_N),b=el('button',`문자로 보내기 ${k+1}/${n}  (${k*MMS_N+1}~${k*MMS_N+part.length}장)`,k?'':'p');b.type='button';b.style.marginTop='8px';b.onclick=()=>share(part,telOf($('bco').value),`작업확인서 보내드립니다 - ${BIZ}`);box.append(b)}
 }
  catch(e){box.textContent='';say('그림을 만들지 못했습니다. 기간을 줄여 보세요')}};
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
