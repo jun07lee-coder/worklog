@@ -712,7 +712,7 @@ function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(c
   set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
  if(navTab===2){if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';render()}
  if(navTab===3){fold('reg');if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
- if(navTab===4){if(!has('v'))docShut();if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb)draw()}
+ if(navTab===4){if(!has('v'))docShut();const o=docOpen,ed=docEdit;if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb&&(o!==docOpen||ed!==docEdit))docFix(o)}
  if(navTab===5){if(!has('co'))dTab='월별';else if(exact)dTab='회사별';set(dOpenM,'m:');set(dOpenC,'c:');if(!has('more'))dMore=false;else if(exact)dMore=true;daysUI()}
  if(navTab===6){set(mgOpen,'o:');if(!has('i'))mgItem='';if(!has('form'))mgForm=null;mgUI_()}}
 const navView=()=>({t:navTab,g:navTab===6?mgTab:'',k:navKeys()}),navPage=(a,b)=>!!a&&!!b&&a.t===b.t&&a.g===b.g,navSame=(a,b)=>navPage(a,b)&&String(a.k)===String(b.k);
@@ -844,20 +844,20 @@ function docCount(){const see=docSee(),n=docs.filter(d=>chosen.has(d.id)).length
 function draw(){const ks=equips().map(mgKey);if(docEq!=='*'&&docEq!==''&&!ks.includes(docEq))docEq='*';
  $('dseg').replaceChildren(...(ks.length?[mgSeg('k',[['*','전체'],...ks.map(k=>[k,mgShort(k)]),['','공통']],docEq,v=>{if(v===docEq)return;docEq=v;docOpen='';docEdit=false;chosen.clear();draw()})]:[]));
  $('daddt').textContent=docEq==='*'?'+ 서류 넣기 (사진·PDF)':`+ ${docEq?mgShort(docEq):'공통'} 서류 넣기 (사진·PDF)`;
- docUrls.forEach(u=>URL.revokeObjectURL(u));docUrls=[];const out=[];
+ const out=[];
  [...ks,''].forEach(k=>{const a=docSee().filter(d=>docOf(d)===k);if(!a.length)return;if(ks.length){const h=el('h2',k?`🚜 ${mgShort(k)} 서류`:'📁 공통 서류','gb '+(k?['k3','k4','k6','k7'][ks.indexOf(k)%4]:'k5'));out.push(h)}out.push(...a.map(docCard))});
  $('dlist').replaceChildren(...(out.length?out:[el('p','아직 넣은 서류가 없습니다.','mut')]));docCount()}
 function docCard(d){const box=el('div','','item'),r=el('div','','dr'),l=el('label',''),c=el('input',''),on=docOpen===d.id,nm=docName(d.file.name)||'이름 없음',b=(t,fn,k)=>{const x=el('button',t,k);x.type='button';x.onclick=fn;return x};
  c.type='checkbox';c.checked=chosen.has(d.id);c.setAttribute('aria-label',nm+' 고르기');c.onchange=()=>{c.checked?chosen.add(d.id):chosen.delete(d.id);docCount()};l.append(c);let pic=null;
- if(d.file.type.startsWith('image/')){const i=el('img','');i.src=URL.createObjectURL(d.file);docUrls.push(i.src);i.alt='';pic=b('',()=>docShow(d),'dp');pic.setAttribute('aria-label',nm+' 크게 보기');pic.append(i)}
- const h=b('',()=>{docOpen=on?'':d.id;docEdit=false;draw()},'dn');h.setAttribute('aria-expanded',on);h.append(el('span',nm+(d.file.type==='application/pdf'?' (PDF)':'')),el('i',on?'▴':'▾'));r.append(l,...(pic?[pic]:[]),h);box.append(r);if(!on)return box;
+ box.dataset.id=d.id;if(d.file.type.startsWith('image/')){pic=docPic(d);pic.onclick=()=>docShow(d);pic.setAttribute('aria-label',nm+' 크게 보기')}
+ const h=b('',()=>{const was=docOpen;docOpen=on?'':d.id;docEdit=false;docFix(was,d.id)},'dn');h.setAttribute('aria-expanded',on);h.append(el('span',nm+(d.file.type==='application/pdf'?' (PDF)':'')),el('i',on?'▴':'▾'));r.append(l,...(pic?[pic]:[]),h);box.append(r);if(!on)return box;
  const w=el('div','','row');
  if(docEdit){const i=el('input','');let eq=docOf(d);i.type='text';i.value=docName(d.file.name);i.setAttribute('aria-label','서류 이름');i.style.marginTop='8px';
-  const save=()=>{const v=i.value.trim().replace(/[\\/:*?"<>|]/g,'');if(!v){say('이름을 넣어 주세요');return}const f=new File([d.file],v+docExt(d.file.name),{type:d.file.type}),q=st('readwrite').put({...d,file:f,eq});q.onsuccess=()=>{d.file=f;d.eq=eq;docOpen='';docEdit=false;if(!docSee().includes(d))chosen.delete(d.id);draw();say('고쳤습니다')};q.onerror=()=>say('고치지 못했습니다. 다시 해 주세요')};
+  const save=()=>{const v=i.value.trim().replace(/[\\/:*?"<>|]/g,'');if(!v){say('이름을 넣어 주세요');return}const f=new File([d.file],v+docExt(d.file.name),{type:d.file.type}),q=st('readwrite').put({...d,file:f,eq});q.onsuccess=()=>{const was=docOf(d);d.file=f;d.eq=eq;docOpen='';docEdit=false;if(!docSee().includes(d))chosen.delete(d.id);if(docOf(d)===was)docFix(d.id);else draw();say('고쳤습니다')};q.onerror=()=>say('고치지 못했습니다. 다시 해 주세요')};
   i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};box.append(i);
   const ks=equips().map(mgKey);if(ks.length)box.append(el('label','어느 장비 서류'),mgSeg('e',[...ks.map(k=>[k,mgShort(k)]),['','공통']],eq,v=>{eq=v;[...box.querySelectorAll('.seg.e button')].forEach((x,n)=>x.setAttribute('aria-pressed',[...ks,''][n]===eq))}));
-  w.append(b('취소',()=>{docEdit=false;draw()}),b('저장',save,'p'));box.append(w)}
- else{const x=b('삭제',()=>{if(x.textContent==='삭제'){x.textContent='정말 삭제';return}docOpen='';chosen.delete(d.id);st('readwrite').delete(d.id).onsuccess=load});w.append(b('이름·장비 고치기',()=>{docEdit=true;draw()}),x);box.append(w)}
+  w.append(b('취소',()=>{docEdit=false;docFix(d.id)}),b('저장',save,'p'));box.append(w)}
+ else{const x=b('삭제',()=>{if(x.textContent==='삭제'){x.textContent='정말 삭제';return}docOpen='';chosen.delete(d.id);docPics.delete(d.id);st('readwrite').delete(d.id).onsuccess=load});w.append(b('이름·장비 고치기',()=>{docEdit=true;docFix(d.id)}),x);box.append(w)}
  return box}
 /* 서류 크게 보기: 처음엔 전체가 보이고, 사진을 누르거나 두 손가락으로 벌리면 커진다 */
 let docView='';
@@ -872,7 +872,12 @@ function docShow(d){docShut();docView=d.id;const v=el('div',''),t=el('div','','v
  box.addEventListener('touchmove',e=>{if(e.touches.length!==2||!p0)return;e.preventDefault();zoom(z0*gap(e)/p0,(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2)},{passive:false});
  box.addEventListener('touchend',e=>{if(e.touches.length<2)p0=0});
  v.url=i.src=URL.createObjectURL(d.file);box.append(i);v.append(t,box,el('p','사진을 누르면 커지고, 다시 누르면 작아집니다'));document.body.style.overflow='hidden';document.body.append(v);addEventListener('resize',v.fit);x.focus({preventScroll:true})}
-let docUrls=[];
+/* 작은 사진은 서류마다 한 번만 만들어 계속 쓴다. 목록을 다시 그려도 깜빡이지 않는다 */
+const docPics=new Map();
+function docPic(d){let p=docPics.get(d.id);if(p)return p;const i=el('img',''),src=new Image(),u=URL.createObjectURL(d.file);p=el('button','','dp');p.type='button';i.alt='';p.append(i);docPics.set(d.id,p);
+ src.onload=()=>{try{const n=168,c=document.createElement('canvas'),w=src.naturalWidth,h=src.naturalHeight,k=n/Math.min(w,h);c.width=c.height=n;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(src,(n-w*k)/2,(n-h*k)/2,w*k,h*k);i.src=c.toDataURL('image/jpeg',.85);URL.revokeObjectURL(u)}catch(e){i.src=u}};src.onerror=()=>{i.src=u};src.src=u;return p}
+/* 바뀐 서류 칸만 새로 그린다 */
+function docFix(...ids){for(const id of new Set(ids)){if(!id)continue;const o=[...$('dlist').children].find(x=>x.dataset.id===String(id)),d=docs.find(x=>x.id===id);if(o&&d)o.replaceWith(docCard(d))}}
 /* 등록 탭에서 장비 이름을 고치면 서류도 따라간다 */
 function docMove(was,now){if(!ddb)return;const s=st('readwrite');docs.forEach(d=>{if(docOf(d)===was){d.eq=now;s.put(d)}})}
 $('dadd').onchange=e=>{if(!ddb)return;const s=st('readwrite');[...e.target.files].forEach((f,i)=>s.put({id:Date.now()+'-'+i,file:f,...(docEq==='*'?{}:{eq:docEq})}));
