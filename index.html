@@ -808,10 +808,13 @@ $('addday').onclick=()=>{newKeep(day);tab(1);scrollTo(0,0)};
 function update(all){items=all.filter(x=>x.kind);registry();const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));render();bundleUI();if(!$('days').hidden)daysUI();if(!$('mg').hidden&&!mgForm)mgUI();
  if(pendingSig&&store){const h=pendingSig;pendingSig=null;applySig(h)}}
 function ready(note){$('state').textContent=note;$('state').hidden=!note;$('save').disabled=false}
-function local(){let data={};try{data=JSON.parse(localStorage.getItem('worklogs'))||{}}catch(e){}
+function local(){let data={},raw=null;
+ /* 앱이 두 창(설치한 앱과 인터넷 창)에 열려 있어도 한쪽이 다른 쪽 기록을 덮어쓰지 않게, 쓰기 전과 다시 볼 때 저장된 것을 새로 읽는다 */
+ const fresh=()=>{try{const s=localStorage.getItem('worklogs');if(s!==null&&s!==raw){data=JSON.parse(s)||{};raw=s;return true}}catch(e){}return false};fresh();
  const flush=()=>update(Object.entries(data).map(([id,o])=>({...o,id})));
- const write=async next=>{localStorage.setItem('worklogs',JSON.stringify(next));data=next;flush();bkSoon()};
- store={put:(id,o)=>write({...data,[id]:o}),del:id=>{const n={...data};delete n[id];return write(n)},many:(put,del)=>{const n={...data,...put};del.forEach(i=>delete n[i]);return write(n)}};
+ const write=async next=>{const s=JSON.stringify(next);localStorage.setItem('worklogs',s);raw=s;data=next;flush();bkSoon()};
+ const again=()=>{if(document.visibilityState==='visible'&&fresh())flush()};addEventListener('storage',e=>{if(e.key==='worklogs'&&fresh())flush()});document.addEventListener('visibilitychange',again);addEventListener('pageshow',again);
+ store={put:(id,o)=>{fresh();return write({...data,[id]:o})},del:id=>{fresh();const n={...data};delete n[id];return write(n)},many:(put,del)=>{fresh();const n={...data,...put};del.forEach(i=>delete n[i]);return write(n)}};
  ready('이 휴대폰 안에만 저장됩니다.');flush();bkUI();bkSoon(1500)}
 async function connect(){
  if(!window.claude){downloads={save:async({filename,data})=>saveFile(data,filename)}}
