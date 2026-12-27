@@ -91,7 +91,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <label for="work">작업내용</label><textarea id="work" rows="3" placeholder="키보드의 마이크를 눌러 말해도 됩니다"></textarea>
 <label for="time1">작업시간</label><input id="time1" placeholder="예: 08:00 ~ 12:00">
 <input id="time2" aria-label="작업시간 둘째 줄" placeholder="예: 13:00 ~ 17:00" style="margin-top:6px">
-<label for="gong">공수 (비워 두면 1, 반나절은 0.5)</label><input id="gong" inputmode="decimal">
+<label for="gong">공수 (비워 두면 1, 작업시간이 4시간이면 0.5)</label><input id="gong" inputmode="decimal">
 <label for="hours">총 작업시간 (비워 두면 위 시간으로 자동 계산)</label><input id="hours" inputmode="decimal" placeholder="예: 8">
 <div class="row">
 <div><label for="price">단가(원)</label><input id="price" inputmode="numeric"></div>
@@ -240,6 +240,8 @@ function blank(){editId=null;pendingId='';const last=logs[0]||{};fill({date:toda
 function keep(){window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
 $('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
 function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,o.time2])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10||num(o.qty)}
+/* 공수: 적은 것이 먼저. 비웠으면 작업시간이 2~5시간(4시간 안팎)일 때 0.5로 보고, 그 밖은 0(그날 남은 몫)으로 둔다 */
+const gOf=l=>{const g=num(l.gong);if(g)return g;const h=num(total({...l,qty:''}));return h>=2&&h<=5?0.5:0};
 const hoursText=o=>total(o)?`${total(o)}시간`:'';
 const ranges=o=>[o.time1,o.time2].filter(Boolean).join(', ');
 function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,hoursText(o)||ranges(o)?`시간: ${[hoursText(o),ranges(o)&&`(${ranges(o)})`].filter(Boolean).join(' ')}`:'',`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
@@ -319,7 +321,7 @@ const coColor=c=>{if(!c)return '#e4e2da';const map=coMap();if(map[c]===-1)return
  if(!(c in map)){[...logs].reverse().map(l=>l.company).filter(Boolean).concat(c).forEach(n=>{if(!(n in map))map[n]=coFree(map)});coSave(map)}
  return COLORS[map[c]%COLORS.length]};
 /* 달력 칸 색: 회사마다 공수만큼 칠한다. 반나절(0.5)이면 아래 절반만, 두 곳에 갔으면 위아래로 나눈다. 비워 둔 공수는 그날 남은 몫으로 본다 */
-function dayBg(w){const t=w.reduce((n,l)=>n+num(l.gong),0),e=w.filter(l=>!num(l.gong)).length,by=new Map();w.forEach(l=>{const c=l.company||'';by.set(c,(by.get(c)||0)+(num(l.gong)||Math.max(0,1-t)/e))});
+function dayBg(w){const t=w.reduce((n,l)=>n+gOf(l),0),e=w.filter(l=>!gOf(l)).length,by=new Map();w.forEach(l=>{const c=l.company||'';by.set(c,(by.get(c)||0)+(gOf(l)||Math.max(0,1-t)/e))});
  const sum=[...by.values()].reduce((a,b)=>a+b,0),all=Math.max(1,sum);let y=(1-sum/all)*100;const p=y>.5?[`#fff 0 ${y}%`]:(y=0,[]);by.forEach((g,c)=>{if(g<=0)return;const z=y+g/all*100;p.push(`${coColor(c)} ${y}% ${z}%`);y=z});
  return p.length===1?coColor([...by].find(x=>x[1]>0)[0]):`linear-gradient(to bottom,${p.join(',')})`}
 const plans=()=>items.filter(i=>i.kind==='plan').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
@@ -669,7 +671,7 @@ function mgPartForm(x){let g=x?.group||PG[0],u=x?.unit||'개';const name=mgInput
 let dTab='월별',dMore=false;const dOpenM=new Set(),dOpenC=new Set();
 const dFix=v=>Math.round(v*100)/100,dG=g=>dFix(g)+'공수';
 function dayRows(){const by=new Map();logs.forEach(l=>{if(+l.date.slice(0,4)===dyear)by.set(l.date,[...(by.get(l.date)||[]),l])});
- return[...by.values()].flatMap(a=>{const t=a.reduce((n,l)=>n+num(l.gong),0);return a.map(l=>({co:l.company||'',m:+l.date.slice(5,7)-1,g:t?num(l.gong):1/a.length,a:num(l.amount)}))})}
+ return[...by.values()].flatMap(a=>{const t=a.reduce((n,l)=>n+gOf(l),0),own=a.some(l=>num(l.gong)),e=a.filter(l=>!gOf(l)).length;return a.map(l=>({co:l.company||'',m:+l.date.slice(5,7)-1,g:gOf(l)||(own?0:Math.max(0,1-t)/e),a:num(l.amount)}))})}
 function daysUI(){const sel=$('dco'),cur=sel.value;const cos=[...new Set(logs.map(l=>l.company).filter(Boolean))].sort();
  sel.replaceChildren(new Option('전체',''),...cos.map(c=>new Option(c,c)));sel.value=cos.includes(cur)?cur:'';
  $('ylab').textContent=dyear+'년';$('dmode').replaceChildren(mgSeg('k',[['월별','월별'],['회사별','회사별']],dTab,v=>{dTab=v;daysUI()}));
