@@ -318,6 +318,10 @@ function coPick(cur,self,onpick){const w=el('div','','swat'),m=coMap(),live=new 
 const coColor=c=>{if(!c)return '#e4e2da';const map=coMap();if(map[c]===-1)return '#e4e2da';
  if(!(c in map)){[...logs].reverse().map(l=>l.company).filter(Boolean).concat(c).forEach(n=>{if(!(n in map))map[n]=coFree(map)});coSave(map)}
  return COLORS[map[c]%COLORS.length]};
+/* 달력 칸 색: 회사마다 공수만큼 칠한다. 반나절(0.5)이면 아래 절반만, 두 곳에 갔으면 위아래로 나눈다. 비워 둔 공수는 그날 남은 몫으로 본다 */
+function dayBg(w){const t=w.reduce((n,l)=>n+num(l.gong),0),e=w.filter(l=>!num(l.gong)).length,by=new Map();w.forEach(l=>{const c=l.company||'';by.set(c,(by.get(c)||0)+(num(l.gong)||Math.max(0,1-t)/e))});
+ const sum=[...by.values()].reduce((a,b)=>a+b,0),all=Math.max(1,sum);let y=(1-sum/all)*100;const p=y>.5?[`#fff 0 ${y}%`]:(y=0,[]);by.forEach((g,c)=>{if(g<=0)return;const z=y+g/all*100;p.push(`${coColor(c)} ${y}% ${z}%`);y=z});
+ return p.length===1?coColor([...by].find(x=>x[1]>0)[0]):`linear-gradient(to bottom,${p.join(',')})`}
 const plans=()=>items.filter(i=>i.kind==='plan').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 /* 휴대폰 캘린더(삼성 캘린더 등)로 여는 일정 파일. d 날짜, t 시각(없으면 종일), alarms: 몇 분 전에 울릴지 */
 function icsFile(text,d,t,alarms){const z=v=>v.toISOString().replace(/[-:]|\.\d+/g,''),day=d.replace(/-/g,''),esc=v=>String(v).replace(/[\\;,]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n'),st=new Date(`${d}T${t||'00:00'}:00+09:00`);
@@ -365,7 +369,7 @@ function calendar(){calTop();const late=$('month').value<today().slice(0,7);cons
  for(let i=new Date(y,m-1,1).getDay();i>0;i--)cells.push(el('div',''));
  for(let d=1;d<=new Date(y,m,0).getDate();d++){const date=$('month').value+'-'+String(d).padStart(2,'0'),n=ofMonth().filter(l=>l.date===date),b=el('button',d,n.length?'has':'');
   b.type='button';b.setAttribute('aria-pressed',day===date);[...new Set(n.map(l=>l.company||''))].forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});
-  if(n.length)b.style.background=coColor(n[0].company||'');
+  if(n.length)b.style.background=dayBg(n);
   if(late){if(n.some(l=>status(l)==='open'))b.append(el('i','','mn'));if(n.some(l=>status(l)==='billed'))b.append(el('i','','mb'))}
   const pl=plans().filter(x=>x.date===date);if(pl.length)b.append(el('span',pl.length>1?`약속 ${pl.length}`:pl[0].text.slice(0,4),'pl'));
   b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
@@ -548,7 +552,7 @@ const openLog=l=>{editId=l.id;fill(l);$('save').textContent='수정 저장';tab(
 function pickDate(inp){document.getElementById('dpick')?.remove();const book=inp.id==='date',mon=inp.type==='month',now=today(),cur=inp.value;let[y,m]=(cur||now).split('-').map(Number);
  const box=el('div',''),card=el('div','','item card'),lab=el('b',''),g=el('div','','dg'+(mon?' mo':'')),btn=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b},p2=n=>String(n).padStart(2,'0');
  const shut=()=>{box.remove();inp.readOnly=false},close=()=>{if(!box.isConnected)return;shut();navBack()},set=v=>{close();if(v!==inp.value){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}};
- const cell=(t,v)=>{const b=btn(t,()=>set(v),[v===cur?'sel':'',v===now.slice(0,v.length)?'now':''].join(' ').trim());if(v===cur)b.setAttribute('aria-pressed','true');if(book&&v.length===10){const w=logs.filter(l=>l.date===v);if(w.length){const cs=[...new Set(w.map(l=>l.company||''))];b.classList.add('wk');b.style.background=coColor(cs[0]);cs.forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});b.onclick=()=>dayWork(v,w)}}return b};
+ const cell=(t,v)=>{const b=btn(t,()=>set(v),[v===cur?'sel':'',v===now.slice(0,v.length)?'now':''].join(' ').trim());if(v===cur)b.setAttribute('aria-pressed','true');if(book&&v.length===10){const w=logs.filter(l=>l.date===v);if(w.length){const cs=[...new Set(w.map(l=>l.company||''))];b.classList.add('wk');b.style.background=dayBg(w);cs.forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});b.onclick=()=>dayWork(v,w)}}return b};
  /* 일한 날을 누르면 그날 간 회사가 나오고, 회사를 누르면 바로 고치는 화면으로 간다 */
  const dayWork=(v,w)=>{h.hidden=true;g.className='';g.replaceChildren(el('h2',`${+v.slice(5,7)}월 ${+v.slice(8)}일`),...w.map(l=>{const c=btn('',()=>{if(unsaved()&&editId!==l.id&&!c.dataset.ok){c.dataset.ok='1';c.append(el('div','저장 안 한 내용이 있습니다. 한 번 더 누르면 넘어갑니다','low due'));return}close();if(editId!==l.id)openLog(l)},'dw');c.style.borderLeftColor=coColor(l.company||'');c.append(el('b',l.company||'회사 없음'),el('div',[l.place,l.work].filter(Boolean).join(' · '),'mut'));return c}),btn('+ 이 날 다른 작업 추가',()=>{if(editId){close();newKeep(v)}else set(v)}));r.replaceChildren(btn('달력으로',()=>{h.hidden=false;g.className='dg';r.replaceChildren(...foot);draw()}))};
  const draw=()=>{lab.textContent=mon?`${y}년`:`${y}년 ${m}월`;if(mon){g.replaceChildren(...Array.from({length:12},(_,i)=>cell(`${i+1}월`,`${y}-${p2(i+1)}`)));return}
@@ -992,11 +996,11 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  const send=mk('a','서명 완료 · 문자로 보내기','btn p dis');send.id='sigsend';
  const bytes=()=>{const o=[];st.forEach((s,i)=>{if(i)o.push(255);(s.length<2?[s[0],s[0]]:s).forEach(([x,y])=>o.push(Math.min(200,Math.round(x/3)),Math.min(73,Math.round(y/3))))});return new Uint8Array(o)};
  BIZ=biz;TEL=tel;
- let mine=null,ver=0,want=false;const fname=()=>`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명_${hms()}.png`;
- const keep=mk('button','확인서 다시 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname())};
+ let mine=null,ver=0,want=false,kept=0;const keepOnce=()=>{if(kept!==ver){kept=ver;saveFile(mine,fname())}keep.hidden=false};const fname=()=>`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명_${hms()}.png`;
+ const keep=mk('button','저장이 안 됐을 때만 다시 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname())};
  const prep=async()=>{const n=++ver;mine=null;want=false;keep.hidden=true;if(!st.length)return;
   const cv=await makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:strokesToPng(bytes())});
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(!box.hidden&&ios){pic.src=URL.createObjectURL(blob);pic.hidden=false}if(want){want=false;saveFile(mine,fname());keep.hidden=false}}};
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(!box.hidden&&ios){pic.src=URL.createObjectURL(blob);pic.hidden=false}if(want){want=false;keepOnce()}}};
  const upd=()=>{prep().catch(()=>{});send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
   const body=`[서명 완료] ${p.d} ${p.c}\n이 링크를 누르면 서명이 확인서에 들어갑니다.\n${baseUrl()}#s=${b64e(bytes())}.${r}`;
   send.href=`sms:${tel.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
@@ -1015,7 +1019,7 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
   if(ios){ttl.textContent='확인서를 사진에 저장하세요';txt.textContent='아래 그림을 길게 누르면 사진에 저장할 수 있습니다. 그다음 [문자 보내기]를 눌러 주세요.';keep.hidden=true;if(mine){pic.src=URL.createObjectURL(mine);pic.hidden=false}return}
   ttl.textContent='서명한 확인서가 이 휴대폰에 자동 저장됩니다';txt.textContent='갤러리나 내 파일의 다운로드에서 볼 수 있습니다. 잠시 뒤 문자 앱이 열리면 [보내기]를 눌러 주세요.';
   tm=setTimeout(()=>{tm=0;if(!box.hidden&&!document.hidden)go.click()},3000)};
- send.addEventListener('click',e=>{e.preventDefault();if(!st.length){say('먼저 서명해 주세요');return}if(!ios){if(mine){saveFile(mine,fname());keep.hidden=false}else want=true}show()});
+ send.addEventListener('click',e=>{e.preventDefault();if(!st.length){say('먼저 서명해 주세요');return}if(!ios){if(mine)keepOnce();else want=true}show()});
  v.append(c,clr,send,box,mk('p',ios?'문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.':'서명한 확인서는 이 휴대폰에도 자동 저장됩니다. 문자 앱이 열리면 [보내기]만 누르세요.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
 
 function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
