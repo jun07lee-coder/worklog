@@ -324,17 +324,22 @@ function icsFile(text,d,t,alarms){const z=v=>v.toISOString().replace(/[-:]|\.\d+
  const when=t?[`DTSTART:${z(st)}`,`DTEND:${z(new Date(+st+36e5/2))}`]:[`DTSTART;VALUE=DATE:${day}`,`DTEND;VALUE=DATE:${addDay(d).replace(/-/g,'')}`];
  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//worklog//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',`UID:${Date.now()}-${day}@worklog`,`DTSTAMP:${z(new Date())}`,...when,'SUMMARY:'+esc(text),...alarms.flatMap(m=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(text),`TRIGGER:${m?'-':''}PT${m}M`,'END:VALARM']),'END:VEVENT','END:VCALENDAR',''];
  saveFile(new Blob([L.join('\r\n')],{type:'text/calendar'}),`일정_${text.replace(/[\\/:*?"<>|#%\s]/g,'').slice(0,20)}_${hms()}.ics`);say('일정 파일을 받았습니다. 그 파일을 열고 캘린더에서 [저장]을 눌러 주세요')}
+/* 구글 캘린더: 내용이 적힌 화면이 바로 열리고 [저장]만 누르면 된다 */
+function gCal(text,d,t){const z=v=>v.toISOString().replace(/[-:]|\.\d+/g,''),st=new Date(`${d}T${t||'00:00'}:00+09:00`),a=document.createElement('a');
+ a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+(t?`${z(st)}/${z(new Date(+st+36e5/2))}`:`${d.replace(/-/g,'')}/${addDay(d).replace(/-/g,'')}`)+'&ctz=Asia/Seoul';a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
+/* 캘린더 단추 두 개 */
+function calRow(text,d,t,alarms){const r=el('div','','row'),g=el('button','구글 캘린더에 넣기'),s=el('button','삼성 캘린더에 넣기');g.type=s.type='button';g.onclick=()=>gCal(text,d,t);s.onclick=()=>icsFile(text,d,t,alarms);r.append(g,s);return r}
 function planCard(x){const d=el('div','','item');d.append(el('b',`${Number(x.date.slice(5,7))}월 ${Number(x.date.slice(8))}일 ${x.time}`),el('div',x.text));
- const r=el('div','','row'),a=el('button','캘린더에 넣기'),del=el('button','삭제');a.type=del.type='button';a.onclick=()=>icsFile(x.text,x.date,x.time,x.time?[1440,60]:[900]);
- del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(a,del);d.append(r);return d}
+ const r=el('div','','row'),del=el('button','삭제');del.type='button';
+ del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(del);d.append(calRow(x.text,x.date,x.time,x.time?[1440,60]:[900]),r);r.style.marginTop='8px';return d}
 /* 보험·세금 만기: 7일 전부터 작성 화면 맨 위에 알린다. 같은 장비·같은 내용으로 더 늦은 만기를 넣으면 앞의 것은 끝난 것으로 본다 */
 const DUEN=7,dueLeft=x=>Math.round((Date.parse(x.due)-Date.parse(today()))/864e5);
 const dueList=()=>{const a=items.filter(i=>i.kind==='cost'&&i.due&&!i.dueOk);return a.filter(x=>!a.some(y=>y!==x&&y.eq===x.eq&&(y.memo||'')===(x.memo||'')&&(y.due>x.due||y.due===x.due&&y.id>x.id))).sort((p,q)=>p.due.localeCompare(q.due))};
 const dueSay=n=>n<0?`${-n}일 지났습니다`:n===0?'오늘까지입니다':`${n}일 남았습니다`;
 /* 캘린더 일정은 만기 7일 전 아침 9시에 넣는다 (이미 7일 안이면 만기일) */
-function dueCal(x){const d=new Date(x.due+'T00:00:00Z');if(dueLeft(x)>DUEN)d.setUTCDate(d.getUTCDate()-DUEN);icsFile(`${x.memo||'보험·세금'} 만기 ${+x.due.slice(5,7)}월 ${+x.due.slice(8)}일 (${mgShort(x.eq)})`,d.toISOString().slice(0,10),'09:00',[0])}
-function dueCard(x){const n=dueLeft(x),c=el('div','','item'),t=el('div',''),b=el('b',dueSay(n),n<=DUEN?'low due':''),r=el('div','','row'),a=el('button','캘린더에 넣기'),k=el('button','갱신했음');t.append(el('b',`${mgShort(x.eq)} ${x.memo||'보험·세금'}`),el('div',`만기 ${mgDate(x.due)}`,'mut'));a.type=k.type='button';a.onclick=()=>dueCal(x);
- k.onclick=async()=>{if(k.textContent==='갱신했음'){k.textContent='알림 끄기';return}try{await store.put(x.id,{...mgBody(x),dueOk:true});if(!$('mg').hidden)mgUI();say('알림을 껐습니다. 새 만기일은 쓴 돈 넣기에서 적어 주세요')}catch(e){say('저장하지 못했습니다')}};r.append(...(n>=0?[a]:[]),k);c.append(t,b,r);return c}
+function dueCal(x){const d=new Date(x.due+'T00:00:00Z');if(dueLeft(x)>DUEN)d.setUTCDate(d.getUTCDate()-DUEN);return calRow(`${x.memo||'보험·세금'} 만기 ${+x.due.slice(5,7)}월 ${+x.due.slice(8)}일 (${mgShort(x.eq)})`,d.toISOString().slice(0,10),'09:00',[0])}
+function dueCard(x){const n=dueLeft(x),c=el('div','','item'),t=el('div',''),b=el('b',dueSay(n),n<=DUEN?'low due':''),r=el('div','','row'),k=el('button','갱신했음');t.append(el('b',`${mgShort(x.eq)} ${x.memo||'보험·세금'}`),el('div',`만기 ${mgDate(x.due)}`,'mut'));k.type='button';
+ k.onclick=async()=>{if(k.textContent==='갱신했음'){k.textContent='알림 끄기';return}try{await store.put(x.id,{...mgBody(x),dueOk:true});if(!$('mg').hidden)mgUI();say('알림을 껐습니다. 새 만기일은 쓴 돈 넣기에서 적어 주세요')}catch(e){say('저장하지 못했습니다')}};r.append(k);r.style.marginTop='8px';c.append(t,b,...(n>=0?[dueCal(x)]:[]),r);return c}
 function dueSoon(){const a=dueList().filter(x=>dueLeft(x)<=DUEN);return a.length?[el('h2','보험·세금 만기 알림'),...a.map(dueCard)]:[]}
 /* 장부의 아래 항목들: 제목을 누르면 펴지고 다시 누르면 접힌다. 처음에는 모두 접혀 있다 */
 const FOLD=true,folds={};
@@ -350,7 +355,7 @@ function planUI(){$('planbox').hidden=!day;foldNotes();
  const t=today(),near=plans().filter(x=>x.date===t||x.date===addDay(t));
  $('soon').replaceChildren(...dueSoon(),...(near.length?[el('h2','오늘·내일 약속'),...near.map(planCard)]:[]))}
 $('padd').onclick=async()=>{const text=$('ptext').value.trim();if(!day)return;if(!text){say('약속 내용을 넣어 주세요');return}
- try{await store.put(newId('p'),{kind:'plan',date:day,time:$('ptime').value,text});$('ptext').value='';$('ptime').value='';planOpen(!FOLD);say('약속을 저장했습니다. 알림은 [캘린더에 넣기]를 누르세요')}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};
+ try{await store.put(newId('p'),{kind:'plan',date:day,time:$('ptime').value,text});$('ptext').value='';$('ptime').value='';planOpen(!FOLD);say('약속을 저장했습니다. 알림은 구글이나 삼성 [캘린더에 넣기]를 누르세요')}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};
 /* 색 뜻은 지난 달 달력에 표시가 있을 때만 보인다. 이번 달 일은 아직 청구 전이 당연하므로 표시하지 않는다 */
 function calTop(){$('calkey').hidden=!($('month').value<today().slice(0,7)&&ofMonth().some(l=>status(l)!=='paid'))}
 function calendar(){calTop();const late=$('month').value<today().slice(0,7);const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
@@ -557,7 +562,7 @@ const CATS=['유류대','부속','수리비','오일·필터','보험·세금','
 const SW1=['엔진오일','오일필터','에어클리너 외측','하부오일'],SW2=['에어클리너 내측','에어컨 필터','미션오일','작동유','경유 필터 1·2차','리턴 필터','파일럿 필터','작동유 탱크 캡필터'];
 /* 교환 품목 → 재고에서 뺄 것 */
 const SWP={'엔진오일':[['엔진오일',10]],'오일필터':[['오일필터',1]],'에어클리너 외측':[['에어클리너 외측',1]],'에어클리너 내측':[['에어클리너 내측',1]],'에어컨 필터':[['에어컨 필터',1]],'경유 필터 1·2차':[['경유 필터',1],['수분분리기 필터',1]],'리턴 필터':[['리턴 필터',1]],'파일럿 필터':[['파일럿 필터',1]],'작동유 탱크 캡필터':[['작동유 에어브리더 필터',1]]};
-const OILH=500,mgKey=e=>[e.type,e.num].filter(Boolean).join(' '),mgShort=k=>{const a=equips().filter(e=>mgKey(e)===k)[0];return a&&a.type&&equips().filter(e=>e.type===a.type).length===1?a.type:k};
+const mgKey=e=>[e.type,e.num].filter(Boolean).join(' '),mgShort=k=>{const a=equips().filter(e=>mgKey(e)===k)[0];return a&&a.type&&equips().filter(e=>e.type===a.type).length===1?a.type:k};
 let mgTab='쓴 돈',mgEq='',mgMon=today().slice(0,7),mgForm=null,mgItem='';const mgOpen=new Set();
 const mgOf=k=>items.filter(i=>i.kind===k&&(k==='part'||!mgEq||i.eq===mgEq)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id.localeCompare(a.id));
 const mgBtn=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b};
@@ -565,7 +570,7 @@ const mgDate=d=>`${d.slice(2,4)}년 ${+d.slice(5,7)}월 ${+d.slice(8)}일`,mgH=h
 const mgSum=(a,f=x=>x.amount)=>a.reduce((n,x)=>n+num(f(x)),0);
 function mgLine(a,b,c){const d=el('div','','mgl'+(c?' '+c:''));d.append(typeof a==='string'?el('span',a):a,typeof b==='string'?el('b',b):b);return d}
 const mgDot=(t,c)=>{const s=el('span',''),i=el('i','','dot');i.style.background=CATC[CATS.indexOf(c||t)]||CATC[5];s.append(i,t);return s};
-const MGK={due:[1,'🔔'],cat:[2,'🧮'],list:[3,'📒'],year:[4,'📊'],low:[1,'⚠️'],'g필터':[2,'🌀'],'g투스·귀삽':[3,'⛏️'],'g오일':[4,'🛢️'],'g그 밖에':[5,'🔩']};
+const MGK={per:[3,'⏱️'],due:[1,'🔔'],cat:[2,'🧮'],list:[3,'📒'],year:[4,'📊'],low:[1,'⚠️'],'g필터':[2,'🌀'],'g투스·귀삽':[3,'⛏️'],'g오일':[4,'🛢️'],'g그 밖에':[5,'🔩']};
 function mgFold(key,title,right,body,cls){const k=MGK[key]||(key.startsWith('last')?[2,'🕒']:null),d=el('div','','item fold'+(k?' c k'+k[0]:'')),on=mgOpen.has(key),h=mgBtn('',()=>{on?mgOpen.delete(key):mgOpen.add(key);mgItem='';mgUI()},'fh'),r=el('span','');h.setAttribute('aria-expanded',on);r.append(el('span',right||'','mut'),' ',on?'▲':'▼');h.append(...(k?[el('i',k[1])]:[]),el('b',title,cls||''),r);d.append(h);if(on){const b=el('div','','fb');b.append(...body());d.append(b)}return d}
 function mgSeg(cls,list,cur,fn){const d=el('div','','seg '+cls);list.forEach(([v,t])=>{const b=mgBtn(t,()=>fn(v));b.setAttribute('aria-pressed',v===cur);d.append(b)});return d}
 /* 누르면 수정·삭제가 나오는 줄 */
@@ -608,9 +613,18 @@ function mgCostForm(x){if(!x&&mgNoEq())return;let eq=x?.eq||mgEq||(equips().leng
  mgOpenForm([el('h2',x?'쓴 돈 고치기':'쓴 돈 넣기'),mgField('날짜',date),el('label','어느 장비'),mgPickEq(eq,v=>eq=v),el('label','무엇에'),w,mgField('금액(원)',amt),mw,dw,mgFoot(async()=>{if(!date.value||!eq||!num(amt.value)){say(!eq?'장비를 골라 주세요':!date.value?'날짜를 넣어 주세요':'금액을 넣어 주세요');return}
   const d=cat==='보험·세금'?due.value:'';if(d)mgOpen.add('due');mgMon=date.value.slice(0,7);await mgSave({[x?.id||newId('m')]:{kind:'cost',eq,date:date.value,cat,amount:String(num(amt.value)),memo:memo.value.trim(),...(d?{due:d,...(x?.due===d&&x.dueOk?{dueOk:true}:{})}:{})}},[],d?'저장했습니다. 만기 7일 전부터 앱에서 알려 드립니다':'저장했습니다')})])}
 
+/* 교환 주기(시간). 한 번 정하면 장비 모두에 쓰고, 장부와 함께 저장되어 백업에도 들어간다. 0은 주기 없음 */
+const mgPer=()=>({'엔진오일':500,'하부오일':1000,...(items.find(i=>i.kind==='per')?.h||{})});
+const mgPerItems=()=>[...new Set([...SW1,...SW2,...Object.keys(mgPer()),...items.filter(i=>i.kind==='swap').flatMap(i=>i.items)])];
+function mgPerBody(){const per=mgPer(),inp={},rows=mgPerItems().map(t=>{const i=mgInput(per[t]?String(per[t]):'','text','numeric'),r=el('label','','mgl'),w=el('span','');i.style.cssText='width:84px;display:inline-block;text-align:center;padding:8px 4px';i.placeholder='없음';i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,5)};inp[t]=i;w.style.whiteSpace='nowrap';w.append(i,' 시간');r.style.cssText='margin:0;align-items:center;color:inherit;font-size:17px';r.append(el('span',t),w);return r});
+ const b=mgBtn('주기 저장',()=>{const h={};for(const t in inp)h[t]=num(inp[t].value);mgSave({[items.find(i=>i.kind==='per')?.id||'mper']:{kind:'per',h}},[],'교환 주기를 저장했습니다')},'p');b.style.marginTop='10px';return[el('p','몇 시간마다 바꾸는지 적으세요. 비워 두면 안 나옵니다.','mut'),...rows,b]}
 function mgSwap(){const all=mgOf('swap'),out=[],ks=mgEq?[mgEq]:equips().map(mgKey);
- ks.forEach(k=>{const l=items.filter(i=>i.kind==='swap'&&i.eq===k&&i.items.includes('엔진오일')&&num(i.hour)).sort((a,b)=>num(b.hour)-num(a.hour))[0];if(!l)return;const c=el('div','','item');c.append(el('div',mgShort(k)+' 다음 엔진오일 교환','mut'),mgLine(mgH(num(l.hour)+OILH)+'시간','','big'),el('div',`마지막 교환 ${mgDate(l.date)} · ${mgH(l.hour)}시간`,'mut'));out.push(c)});
+ const per=mgPer(),pk=mgPerItems().filter(i=>per[i]>0);
+ if(pk.length)ks.forEach(k=>{const a=items.filter(i=>i.kind==='swap'&&i.eq===k&&num(i.hour));if(!a.length)return;const now=Math.max(...a.map(i=>num(i.hour))),c=el('div','','item');c.append(el('b',mgShort(k)+' 다음 교환'));
+  pk.forEach(t=>{const l=a.filter(i=>i.items.includes(t)).sort((x,y)=>num(y.hour)-num(x.hour))[0],n=l&&num(l.hour)+per[t],lab=el('span','');lab.append(el('b',t),el('div',l?`${mgH(per[t])}시간마다 · 마지막 ${mgH(l.hour)}시간 (${mgDate(l.date)})`:`${mgH(per[t])}시간마다`,'mut'));
+   const r=mgLine(lab,l?mgH(n)+'시간':'기록 없음');r.style.alignItems='center';r.lastChild.style.cssText='white-space:nowrap;'+(l?'font-size:20px':'');if(l&&n<=now){r.lastChild.className='low';lab.append(el('div','바꿀 때가 지났습니다','low'))}c.append(r)});out.push(c)});
  out.push(mgBtn('+ 교환한 것 적기',()=>mgSwapForm(),'p'),Object.assign(el('div',''),{style:'height:10px'}));
+ out.push(mgFold('per','교환 주기 정하기',pk.length+'가지',mgPerBody));
  if(!all.length)return[...out,el('p','아직 적은 교환 기록이 없습니다.','mut')];
  ks.forEach(k=>{const a=all.filter(x=>x.eq===k),seen=new Map();a.forEach(x=>x.items.forEach(i=>{if(!seen.has(i))seen.set(i,x)}));if(seen.size)out.push(mgFold('last'+k,(mgEq?'':mgShort(k)+' ')+'마지막으로 바꾼 때',seen.size+'가지',()=>[...SW1,...SW2,...seen.keys()].filter((i,n,z)=>z.indexOf(i)===n&&seen.has(i)).map(i=>{const x=seen.get(i),r=el('span','');r.append(el('span',x.date.slice(2).replace(/-0?/g,'/')+' ','mut'),el('b',x.hour?mgH(x.hour)+'시간':''));return mgLine(i,r)})))});
  all.forEach(x=>out.push(mgFold(x.id,mgDate(x.date),(mgEq?'':mgShort(x.eq)+' · ')+(x.hour?mgH(x.hour)+'시간':''),()=>{const t=el('div','','tags');t.append(...x.items.map(i=>el('span',i)));return[t,...(x.memo?[el('p',x.memo,'mut')]:[]),mgActs(x,()=>mgSwapForm(x))]})));return out}
