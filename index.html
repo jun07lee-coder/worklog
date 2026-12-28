@@ -41,6 +41,12 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 .swat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 8px}.swat button{height:44px;min-height:44px;padding:0;margin:0!important;color:#17181a;font-size:13px;font-weight:600;border:1px solid rgba(0,0,0,.25)}.swat button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px;font-size:20px}.dot{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:9px;vertical-align:-3px;border:1px solid rgba(0,0,0,.2)}
 #sigdone{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#sigdone[hidden]{display:none}#sigdone .item{width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:18px;margin:0}#sigdone b{font-size:20px;line-height:1.4}#sigdone p{font-size:17px;line-height:1.5;margin:10px 0 14px}#sigdone img{display:block;width:100%;border:1px solid var(--line);margin-bottom:12px;-webkit-touch-callout:default}#sigdone img[hidden]{display:none}#sigdone .item button{padding:12px;font-size:16px}
 #gauto{margin:6px 0 0;padding:9px 12px;border-radius:10px;background:#e3f3e6;color:#1b5e30;font-size:17px;font-weight:700}#gauto small{display:block;font-size:14px;font-weight:500}
+#cal .td,#dpick .dg .now{box-shadow:inset 0 0 0 3px #17181a}#cal .td>b{display:inline-block;background:#17181a;color:#fff;border-radius:6px;padding:0 6px;line-height:1.25}
+.mg0{width:0;height:0;border-bottom:9px solid #0b8a3c;border-left:9px solid transparent}#cal .mg0{position:absolute;right:0;bottom:0}#cal .td .mg0{right:3px;bottom:3px}
+#signgo{display:flex;justify-content:space-between;align-items:center;text-align:left;margin-top:14px;padding:13px 14px;font-size:17px}#signgo.on{border-color:#1b7a3d}#signgo b{color:#1b7a3d}#signbox{margin-top:8px}
+.sgw{position:relative}.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--card);border:2px solid var(--ink);border-radius:10px;max-height:290px;overflow-y:auto;box-shadow:0 8px 22px rgba(0,0,0,.28)}.sug button{display:block;width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:13px 14px;font-size:17px;font-weight:500;background:none}.sug button:last-child{border-bottom:0}
+#ratebox .chips{margin-bottom:10px}#ratebox .chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}#ratebox .rt{display:grid;grid-template-columns:76px minmax(0,1fr) 48px;gap:8px;align-items:center;margin-bottom:8px}#ratebox .rt button{padding:0;height:48px}#ratebox .rt input{text-align:right}#ratebox .rh{margin-bottom:2px;font-size:15px}
+#signview .fin{text-align:center;font-size:25px;font-weight:700;margin:18px 0 6px;color:#1b7a3d}#signview .fin+p{text-align:center;font-size:19px;margin:0 0 14px}#signview img{display:block;width:100%;border:1px solid var(--line)}#signview .btn,#signview button{margin-top:10px}
 .k1{--c:#f09a93}.k2{--c:#8fbcee}.k3{--c:#8fd0a6}.k4{--c:#c0a3ea}.k5{--c:#b7bec8}.k6{--c:#86d3cf}.k7{--c:#e8a9cf}
 h2.fd{margin:10px 0 0}.fh{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0}.fd .fh{min-height:58px;padding:6px 14px;font-size:18px;font-weight:700;background:var(--c);color:#17181a;border:0;border-radius:10px}.fd .fh[aria-expanded=true]{border-radius:10px 10px 0 0}.fh i{font-style:normal;font-size:22px;flex:none}.fh b{flex:1;min-width:0}.fd .fh span{font-size:15px;font-weight:600;text-align:right;white-space:pre-line;line-height:1.35}
 .fd+.fb{padding:10px 10px 14px;border:2px solid var(--c);border-top:0;border-radius:0 0 10px 10px;background:var(--card);background:color-mix(in srgb,var(--c) 20%,var(--card))}.fd+.fb>.btn:not(.p){border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -78,19 +84,19 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <nav><button id="t1" aria-selected="true">작성</button><button id="t2" aria-selected="false">장부</button><button id="t3" aria-selected="false">등록</button><button id="t4" aria-selected="false">서류</button><button id="t5" aria-selected="false">일수</button><button id="t6" aria-selected="false">장비</button></nav>
 <p class="mut" id="state">저장소 연결 중…</p>
 
-<form id="f">
 <div id="soon"></div>
+<form id="f">
 <label for="date">날짜</label><input type="date" id="date" required>
 <label>내 장비 (누르면 자동 입력)</label><div id="eqchips" class="chips"></div>
 <label for="type">차종</label><input id="type">
 <label for="num">차량번호</label><input id="num">
 <label for="driver">기사명</label><input id="driver">
 <label>저장한 거래처 (누르면 자동 입력)</label><div id="cochips" class="chips"></div>
-<label for="company">회사명 (거래처)</label><input id="company" list="companies" required><datalist id="companies"></datalist>
+<label for="company">회사명 (거래처)</label><div class="sgw"><input id="company" autocomplete="off" required></div>
 <label for="phone">담당자 휴대폰</label><input id="phone" type="tel" placeholder="한 번 저장하면 다음부터 자동">
-<label for="place">작업장소</label><input id="place">
+<label for="place">작업장소</label><div class="sgw"><input id="place" autocomplete="off"></div>
 <label for="work">작업내용</label><textarea id="work" rows="3" placeholder="키보드의 마이크를 눌러 말해도 됩니다"></textarea>
-<label for="time1">작업시간</label><input id="time1" placeholder="예: 08:00 ~ 12:00">
+<label for="time1">작업시간</label><div class="sgw"><input id="time1" autocomplete="off" placeholder="예: 일대, 반일대, 08:00 ~ 12:00"></div>
 <input id="time2" aria-label="작업시간 둘째 줄" placeholder="예: 13:00 ~ 17:00" style="margin-top:6px">
 <label for="gong">공수 (비워 두면 자동)</label><input id="gong" inputmode="decimal">
 <label for="hours">총 작업시간 (비워 두면 위 시간으로 자동 계산)</label><input id="hours" inputmode="decimal" placeholder="예: 8">
@@ -99,8 +105,9 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <div><label for="qty">수량 = 시간 (예: 8 → 명세표에 8H)</label><input id="qty" inputmode="decimal"></div>
 </div>
 <label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric"><p id="gauto" hidden></p>
-<label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
-<button type="button" id="clear" style="margin-top:6px">서명 지우기</button>
+<button type="button" id="signgo" aria-expanded="false"></button>
+<div id="signbox" hidden><canvas id="sign" width="600" height="220"></canvas>
+<button type="button" id="clear" style="margin-top:6px">서명 지우기</button></div>
 <label class="chk"><input type="checkbox" id="autoall2"> 저장할 때 휴대폰에 그림 자동 저장</label>
 <div class="row bar"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
 <button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
@@ -111,7 +118,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <section id="book" hidden>
 <label for="month">월</label><div style="display:flex;gap:8px"><button type="button" id="mprev" aria-label="이전 달" style="width:56px;flex:none">◀</button><input type="month" id="month" style="flex:1;min-width:0;text-align:center"><button type="button" id="mnext" aria-label="다음 달" style="width:56px;flex:none">▶</button></div>
 <div id="cal"></div>
-<div id="calkey" hidden><span><i class="mn"></i>미청구</span><span><i class="mb"></i>미입금</span></div>
+<div id="calkey" hidden><span><i class="mn"></i>미청구</span><span><i class="mb"></i>미입금</span><span><i class="mg0"></i>더 받은 날</span></div>
 <div id="daylist" style="margin-top:8px"></div>
 <div id="planbox" class="item" hidden><b id="ptitle"></b><div id="pday"></div>
 <button type="button" id="popen" class="fh"></button><div id="pform" class="fb" hidden><label for="ptime">시간 (없으면 비움)</label><input type="time" id="ptime">
@@ -163,6 +170,8 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <label for="saddr">사업장 주소 (거래명세표용, 없으면 비움)</label><input id="saddr">
 <label>도장 (거래명세표 성명 옆에 찍힙니다)</label><div id="stbox" class="item" hidden style="text-align:center"><img id="stimg" alt="도장" style="width:110px;height:110px;object-fit:contain;background:#fff;border-radius:8px"></div>
 <label class="btn" id="stlab" style="background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:0">도장 사진 고르기<input type="file" id="stin" accept="image/*" hidden></label><button type="button" id="stdel" style="margin-top:8px" hidden>도장 지우기</button>
+<h2 data-f="rate" data-i="💵" class="k1">일대 정하기</h2>
+<div id="ratebox"></div>
 <h2 data-f="equip" data-i="🚜" class="k3">내 장비</h2>
 <div class="row"><input id="etype" placeholder="차종" aria-label="장비 차종"><input id="enum" placeholder="차량번호" aria-label="장비 차량번호"></div>
 <button type="button" id="eadd" class="p" style="margin-top:8px">장비 등록</button><div id="elist" style="margin-top:8px"></div>
@@ -233,28 +242,48 @@ const pad=$('sign'), px=pad.getContext('2d');let down=false;
 const pos=e=>{const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*220/r.height]};
 pad.onpointerdown=e=>{down=true;pad.setPointerCapture(e.pointerId);px.lineWidth=4;px.lineCap='round';px.strokeStyle='#000';px.beginPath();px.moveTo(...pos(e))};
 pad.onpointermove=e=>{if(down){px.lineTo(...pos(e));px.stroke()}};
-pad.onpointerup=pad.onpointercancel=()=>{if(down){down=false;signature=pad.toDataURL('image/png');keep()}};
+pad.onpointerup=pad.onpointercancel=()=>{if(down){down=false;signature=pad.toDataURL('image/png');signFold(true);keep()}};
+/* 서명란은 접어 둔다. 화면을 밀다가 줄이 그어지지 않게 */
+let signOn=false;
+function signFold(v){signOn=v;$('signbox').hidden=!v;const b=$('signgo');b.setAttribute('aria-expanded',v);b.className=signature?'on':'';b.replaceChildren(el(signature?'b':'span',signature?'✍️ 서명 있음 ✓':'✍️ 확인 서명 받기'),el('span',v?'▲':'▼'))}
+$('signgo').onclick=()=>signFold(!signOn);
 function showSign(s){signature=s||'';px.clearRect(0,0,600,220);if(s){const i=new Image();i.onload=()=>px.drawImage(i,0,0);i.src=s}}
-$('clear').onclick=()=>{showSign('');keep()};
+$('clear').onclick=()=>{showSign('');signFold(true);keep()};
 
 const read=()=>{const o={sign:signature};IDS.forEach(k=>o[k]=$(k).value.trim());return o};
-function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');gAuto();showSign(o.sign);$('preview').textContent='';}
+function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');amtAuto='';gAuto();showSign(o.sign);signFold(!FOLD);$('preview').textContent='';}
 function blank(){editId=null;pendingId='';const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
 function keep(){gAuto();window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
-$('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
+$('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}if(e.target.id==='amount'){amtAuto='';amtBy=false}if(['time1','time2','hours','gong','type','qty'].includes(e.target.id))amtFill();keep()});
 function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,o.time2])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10||num(o.qty)}
-/* 공수 규정. 적은 것이 먼저, 비웠으면 '반일' 글자 → 금액 → 시간 차례로 본다. 하루치는 0(그날 남은 몫)으로 둔다.
-   금액은 운반비(5만~10만)+시간당 금액이라, 하루 장비대의 30%까지 0.1(1시간), 40%까지 0.2(2시간), 70%까지(5만원 단위로 맞춤) 0.5로 본다.
-   ag: 하루 장비대를 고칠 때 그 전 기록에 남겨 둔 공수. 장비대가 올라도 지난 기록은 바뀌지 않는다 */
-const dayDef=t=>/^0?6(?!\d)/.test(String(t||'').trim())?700000:650000;
-const dayPay=l=>{const e=equips(),m=e.find(x=>x.type===(l.type||'')&&x.num===(l.num||'')),n=e.find(x=>x.type===(l.type||'')&&num(x.day));return num(m?.day)||num(n?.day)||dayDef(l.type)};
-const halfTop=d=>Math.round(d*.7/50000)*50000;
-function autoG(l,day){if([l.time1,l.time2,l.hours,l.work].some(t=>/(^|[^일])반일|반나절/.test(t||'')))return[.5,'반일로 적음'];
- const a=num(l.amount);if(a>=10000){const d=day||dayPay(l);return[a<=d*.3?.1:a<=d*.4?.2:a<=halfTop(d)?.5:0,`금액 ${won(a)} · 하루 장비대 ${won(d)}`]}
- const h=num(total(num(l.price)?{...l,qty:''}:l));return h>0?[h<=1?.1:h<=2?.2:h<=5?.5:0,`작업시간 ${h}시간`]:[0,'']}
+/* 일대 정하기: 장비마다 공수별 금액을 적어 둔다. 저장한 것은 kind 'rate' 한 건의 t={장비:[[공수,금액],...]}.
+   공수는 적은 것이 먼저고, 비웠으면 '반일' 글자 → 받은 금액에 가장 가까운 줄 → 시간 차례로 본다. 1공수는 0(그날 남은 몫)으로 돌려준다.
+   ag·dr: 일대를 고칠 때 그 전 기록에 남겨 둔 공수와 일대. 금액이 올라도 지난 기록은 바뀌지 않는다 */
+const rows4=d=>[[.1,150000],[.2,250000],[.5,350000],[1,d]],RATE0={'03W':rows4(650000),'03LC':rows4(600000),'06W':rows4(700000),'06LC':rows4(800000),'10LC':[]};
+const rk=t=>String(t||'').toUpperCase().replace(/[\s()]/g,'').replace(/^(\d)(?!\d)/,'0$1');
+let rateMemo=null,rateFor=null;
+function rateAll(){if(rateFor===items)return rateMemo;const old={};equips().forEach(e=>{const d=num(e.day),k=rk(e.type);if(d&&k&&!old[k])old[k]=[[.1,Math.round(d*.23/1e4)*1e4],[.2,Math.round(d*.38/1e4)*1e4],[.5,Math.round(d*.54/1e4)*1e4],[1,d]]});rateFor=items;return rateMemo={...RATE0,...old,...(items.find(i=>i.kind==='rate')?.t||{})}}
+/* 장비 이름에 맞는 칸: 똑같은 것, 없으면 앞 숫자가 같은 것(03 → 03W) */
+function rateKey(type){const a=rateAll(),k=rk(type)||rk(equips()[0]?.type)||'03W';if(a[k])return k;const l=Object.keys(a).filter(x=>k.startsWith(x)).sort((x,y)=>y.length-x.length)[0];if(l)return l;const n=k.match(/^\d+/)?.[0];return n&&Object.keys(a).find(x=>x.match(/^\d+/)?.[0]===n&&a[x].length)||''}
+const rateOf=t=>rateAll()[rateKey(t)]||[],rateAt=(t,g)=>rateOf(t).find(r=>r[0]===g)?.[1]||0;
+const nearG=(rows,a)=>rows.length?rows.reduce((b,r)=>{const x=Math.abs(r[1]-a),y=Math.abs(b[1]-a);return x<y||x===y&&r[1]>b[1]?r:b}):null;
+/* 적은 시간에서 공수를 읽는다: 일대·8 → 1, 반일대·4 → 0.5 */
+function hrsOf(o){if([o.time1,o.time2,o.hours].some(t=>/(^|[^일])반일|반나절/.test(t||'')))return 4;if([o.time1,o.time2,o.hours].some(t=>/일대|1대|하루|종일/.test(t||'')))return 8;const m=!o.hours&&!/\d/.test(o.time2||'')&&/^\s*(\d{1,2}(?:\.\d)?)\s*(시간|h)?\s*$/i.exec(o.time1||'');return m?+m[1]:num(total(num(o.price)?{...o,qty:''}:o))}
+const hrsG=h=>h<=0||h>24?0:h<=1?.1:h<=2?.2:h<=5?.5:1;
+function autoG(l,rows){if([l.time1,l.time2,l.hours,l.work].some(t=>/(^|[^일])반일|반나절/.test(t||'')))return[.5,'반일로 적음'];
+ const a=num(l.amount);if(a>=10000){const r=nearG(rows||rateOf(l.type),a);if(r)return[r[0]===1?0:r[0],`${won(a)} → ${rows?'':rateKey(l.type)+' '}${r[0]}공수 ${won(r[1])}에 가장 가까움`]}
+ const h=hrsOf(l),g=hrsG(h);return g?[g===1?0:g,`작업시간 ${h}시간`]:[0,'']}
 const gOf=l=>num(l.gong)||(l.ag!==undefined?num(l.ag):autoG(l)[0]);
-/* 작성 화면: 공수를 비웠을 때 얼마로 치는지 바로 보여 준다 */
-function gAuto(){const o=read(),p=$('gauto'),[g,why]=autoG(o);p.hidden=!!num(o.gong)||!why;if(!p.hidden)p.replaceChildren(`자동: ${g||1}공수${g===.5?' (반일)':''}`,el('small',why))}
+/* 그날 장비마다 받은 돈을 합쳐 일대보다 많으면 더 받은 날. 장비를 안 적은 기록은 견줄 수 없어 뺀다 */
+function overDay(w){const g=new Map();w.forEach(l=>{if(!l.type||!num(l.amount))return;const k=rk(l.type),x=g.get(k)||{s:0,d:0};x.s+=num(l.amount);x.d=Math.max(x.d,num(l.dr)||rateAt(l.type,1));g.set(k,x)});return[...g.values()].some(x=>x.d&&x.s>x.d)}
+/* 작성 화면: 시간이나 공수를 적으면 금액을 넣는다. 직접 적은 금액은 건드리지 않는다 (amtAuto = 앱이 넣어 둔 금액) */
+let amtAuto='',amtBy=false;
+/* 장비를 안 골랐는데 여러 대면 어느 금액인지 모르므로 기다린다 */
+const amtWait=o=>!o.type&&new Set(equips().map(e=>rk(e.type))).size>1;
+function amtFill(){const a=$('amount'),o=read();if(num(o.price)||a.value&&a.value!==amtAuto)return;const g=num(o.gong)||hrsG(hrsOf(o)),v=g&&!amtWait(o)?rateAt(o.type,g):0;
+ if(v){a.value=amtAuto=String(v);amtBy=true}else if(amtBy&&a.value){a.value=amtAuto='';amtBy=false}}
+/* 공수를 비웠을 때 얼마로 치는지 바로 보여 준다 */
+function gAuto(){const o=read(),p=$('gauto'),[g,why]=autoG(o),put=amtBy&&amtAuto&&o.amount===amtAuto;if(!o.amount&&amtWait(o)&&(num(o.gong)||hrsG(hrsOf(o)))){p.hidden=false;p.replaceChildren('장비를 골라 주세요',el('small','위에서 장비를 누르면 일대 금액이 들어갑니다'));return}p.hidden=!put&&(!!num(o.gong)||!why);if(!p.hidden)p.replaceChildren(num(o.gong)?`${num(o.gong)}공수`:`자동: ${g||1}공수${g===.5?' (반일)':''}`,el('small',put?`${rateKey(o.type)} 일대표에서 ${won(num(amtAuto))}을 넣었습니다. 다르게 받았으면 고치세요`:why))}
 const hoursText=o=>total(o)?`${total(o)}시간`:'';
 const ranges=o=>[o.time1,o.time2].filter(Boolean).join(', ');
 function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,hoursText(o)||ranges(o)?`시간: ${[hoursText(o),ranges(o)&&`(${ranges(o)})`].filter(Boolean).join(' ')}`:'',`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
@@ -264,15 +293,23 @@ function addDay(s){const d=new Date(s+'T00:00:00'),p=n=>String(n).padStart(2,'0'
 function newKeep(date){const o=read();const next=date||(editId&&o.date?addDay(o.date):(o.date||today()));
  if(!o.company){const l=logs[0];if(l)IDS.forEach(k=>{if(k!=='date'&&!o[k])o[k]=l[k]||''})}
  fill({...o,date:next,sign:'',gong:''});editId=null;pendingId='';$('save').textContent='저장';
- carried.clear();IDS.forEach(k=>{if(k!=='date'&&$(k).value)carried.add(k)});keep()}
+ /* 앞 일보에서 따라온 금액은, 시간을 새로 적으면 바뀐다 */
+ amtAuto=$('amount').value;amtBy=false;carried.clear();IDS.forEach(k=>{if(k!=='date'&&$(k).value)carried.add(k)});keep()}
 IDS.forEach(k=>$(k).addEventListener('focus',()=>{if(carried.has(k)){carried.delete(k);try{$(k).select()}catch(e){}}}));
 $('new').onclick=()=>newKeep();
+
+/* 전에 적은 것 고르기: 칸을 누르면 무엇이 적혀 있든 최근 것부터 나오고, 글자를 치면 그 글자가 든 것만 남는다 */
+function sugOn(id,list){const i=$(id),box=el('div','','sug');box.hidden=true;i.after(box);let typed=false;
+ const draw=()=>{const v=i.value.trim(),a=[...new Set(list().map(x=>String(x||'').trim()).filter(Boolean))].filter(x=>x!==v&&(!typed||!v||x.includes(v))).slice(0,30);box.replaceChildren(...a.map(x=>{const b=el('button',x);b.type='button';b.tabIndex=-1;b.onclick=()=>{i.value=x;box.hidden=true;typed=false;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));box.hidden=true;i.blur()};return b}));box.scrollTop=0;box.hidden=!a.length};
+ box.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});box.addEventListener('mousedown',e=>e.preventDefault());
+ i.addEventListener('focus',()=>{typed=false;draw()});i.addEventListener('click',()=>{if(box.hidden&&document.activeElement===i){typed=false;draw()}});i.addEventListener('input',()=>{typed=true;if(document.activeElement===i)draw()});i.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==i)box.hidden=true},200));i.addEventListener('keydown',e=>{if(e.key==='Escape')box.hidden=true})}
+sugOn('place',()=>logs.map(l=>l.place));sugOn('company',()=>[...logs.map(l=>l.company),...clients().map(c=>c.name)]);sugOn('time1',()=>['일대','반일대',...logs.map(l=>l.time1)]);
 
 let saving=false,noArch=false;
 $('f').onsubmit=async e=>{e.preventDefault();const skipArch=noArch;noArch=false;if(!store||saving)return;if(!$('f').reportValidity())return;saving=true;
  const id=curId(), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
- try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.cash?{cash:true,paidAt:old.paidAt}:{}),...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{}),...(old&&old.ag!==undefined&&['amount','time1','time2','hours','qty','work'].every(k=>(old[k]||'')===(o[k]||''))?{ag:old.ag}:{})});{const i=old&&invOf(old);if(i?.direct&&(num(o.amount)!==i.supply||o.company!==i.company||o.date.slice(0,7)!==i.month)){const{id:iid,...v}=i;await store.put(iid,{...v,company:o.company,month:o.date.slice(0,7),supply:num(o.amount),tax:i.tax?Math.round(num(o.amount)*0.1):0,total:num(o.amount)+(i.tax?Math.round(num(o.amount)*0.1):0)})}}saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;pendingId='';$('save').textContent='수정 저장';say('저장했습니다');if(!skipArch)archive(id,o)}
+ try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.cash?{cash:true,paidAt:old.paidAt}:{}),...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{}),...(old&&old.ag!==undefined&&['amount','time1','time2','hours','qty','work'].every(k=>(old[k]||'')===(o[k]||''))?{ag:old.ag}:{}),...(old?.dr&&old.type===o.type?{dr:old.dr}:{})});{const i=old&&invOf(old);if(i?.direct&&(num(o.amount)!==i.supply||o.company!==i.company||o.date.slice(0,7)!==i.month)){const{id:iid,...v}=i;await store.put(iid,{...v,company:o.company,month:o.date.slice(0,7),supply:num(o.amount),tax:i.tax?Math.round(num(o.amount)*0.1):0,total:num(o.amount)+(i.tax?Math.round(num(o.amount)*0.1):0)})}}saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;pendingId='';$('save').textContent='수정 저장';signFold(!FOLD);say('저장했습니다');if(!skipArch)archive(id,o)}
  catch(err){say('저장 실패. 인터넷을 확인하고 다시 눌러 주세요')}
  $('save').disabled=false;saving=false};
 $('save').addEventListener('pointerdown',e=>{e.preventDefault();$('f').requestSubmit()});
@@ -376,15 +413,16 @@ function planUI(){$('planbox').hidden=!day;foldNotes();
 $('padd').onclick=async()=>{const text=$('ptext').value.trim();if(!day)return;if(!text){say('약속 내용을 넣어 주세요');return}
  try{await store.put(newId('p'),{kind:'plan',date:day,time:$('ptime').value,text});$('ptext').value='';$('ptime').value='';planOpen(!FOLD);say('약속을 저장했습니다. 알림은 구글이나 삼성 [캘린더에 넣기]를 누르세요')}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};
 /* 색 뜻은 지난 달 달력에 표시가 있을 때만 보인다. 이번 달 일은 아직 청구 전이 당연하므로 표시하지 않는다 */
-function calTop(){$('calkey').hidden=!($('month').value<today().slice(0,7)&&ofMonth().some(l=>status(l)!=='paid'))}
+function calTop(){const past=$('month').value<today().slice(0,7)&&ofMonth().some(l=>status(l)!=='paid'),by=new Map();ofMonth().forEach(l=>by.set(l.date,[...(by.get(l.date)||[]),l]));const over=[...by.values()].some(overDay),k=$('calkey').children;k[0].hidden=k[1].hidden=!past;k[2].hidden=!over;$('calkey').hidden=!past&&!over}
 function calendar(){calTop();const late=$('month').value<today().slice(0,7);const [y,m]=$('month').value.split('-').map(Number);if(!y)return;
  options($('fc'),'모든 회사',ofMonth().map(l=>l.company));
  options($('fp'),'모든 현장',ofMonth().filter(l=>!$('fc').value||l.company===$('fc').value).map(l=>l.place));
  const cells=[...'일월화수목금토'].map(d=>el('div',d,'mut'));
  for(let i=new Date(y,m-1,1).getDay();i>0;i--)cells.push(el('div',''));
- for(let d=1;d<=new Date(y,m,0).getDate();d++){const date=$('month').value+'-'+String(d).padStart(2,'0'),n=ofMonth().filter(l=>l.date===date),b=el('button',d,n.length?'has':'');
+ for(let d=1;d<=new Date(y,m,0).getDate();d++){const date=$('month').value+'-'+String(d).padStart(2,'0'),n=ofMonth().filter(l=>l.date===date),b=el('button',date===today()?'':d,(n.length?'has':'')+(date===today()?' td':''));if(date===today()){b.append(el('b',d));b.setAttribute('aria-current','date')}
   b.type='button';b.setAttribute('aria-pressed',day===date);[...new Set(n.map(l=>l.company||''))].forEach(c=>{const t=el('span',c?shortName(c):'작업','co');t.style.background=coColor(c);b.append(t)});
   if(n.length)b.style.background=dayBg(n);
+  if(overDay(n))b.append(el('i','','mg0'));
   if(late){if(n.some(l=>status(l)==='open'))b.append(el('i','','mn'));if(n.some(l=>status(l)==='billed'))b.append(el('i','','mb'))}
   const pl=plans().filter(x=>x.date===date);if(pl.length)b.append(el('span',pl.length>1?`약속 ${pl.length}`:pl[0].text.slice(0,4),'pl'));
   b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
@@ -534,7 +572,6 @@ function unpaidList(){const amt=num($('dep').value),list=invs().filter(i=>!i.pai
 $('dep').oninput=()=>unpaidList();
 function render(){const y=scrollY;draw_();unpaidList();planUI();scrollTo(0,y)}
 function draw_(){
- $('companies').replaceChildren(...[...new Set(logs.map(l=>l.company))].map(c=>new Option(c,c)));
  const m=ofMonth(), open=m.filter(l=>status(l)==='open'),mon=$('month').value;
  const openSum=open.reduce((t,l)=>t+num(l.amount),0), allOpen=logs.filter(l=>status(l)==='open').reduce((t,l)=>t+num(l.amount),0);
  const unpaidInv=invs().filter(i=>!i.paid).reduce((t,i)=>t+i.total,0);
@@ -711,11 +748,12 @@ function dayCos(all){const g=dGroup(all),s=dSum(all),mx=Math.max(1,...g.map(x=>x
 /* 휴대폰의 되돌리기 버튼: 앱을 나가지 않고 바로 앞에 보던 화면으로 간다.
    화면(v=[탭, 장비 안의 탭, 입력칸 열림])이 바뀔 때마다 기록을 하나 쌓고, 날짜 달력도 하나로 친다 */
 let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
-const navOk=()=>!isReq();
+const navOk=()=>!isReq()&&!document.body.classList.contains('signing');
 /* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
 function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
+ if(navTab===1)add(signOn&&FOLD,'sg');
  if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt')}
- if(navTab===3){sec('reg');add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add($('reg').querySelector('details[open]'),'adv')}
+ if(navTab===3){sec('reg');add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add(folds.rate.on&&rateNew,'rn');add($('reg').querySelector('details[open]'),'adv')}
  if(navTab===4){add(chosen.size,'ck');add(docOpen,'d');add(docOpen&&docEdit,'de');add(docView,'v')}
  if(navTab===5){add(dTab==='회사별','co');dOpenM.forEach(i=>add(1,'m:'+i));dOpenC.forEach(c=>add(1,'c:'+c));add(dMore,'more')}
  if(navTab===6){mgOpen.forEach(o=>add(1,'o:'+o));add(mgItem,'i');add(mgForm,'form')}
@@ -723,8 +761,9 @@ function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f 
 /* 이름표대로 맞춘다. exact가 아니면 닫기만 한다 */
 function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ)){const h=has('f:'+f);if(folds[f].on&&!h)folds[f].open(false);else if(exact&&h)folds[f].open(true)}},
   set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
+ if(navTab===1&&signOn&&!has('sg')&&FOLD)signFold(false);
  if(navTab===2){if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';render()}
- if(navTab===3){fold('reg');if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
+ if(navTab===3){fold('reg');if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('rn')&&rateNew){rateNew=false;rateUI()}if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
  if(navTab===4){if(!has('v'))docShut();if(!has('ck')&&chosen.size){chosen.clear();$('dlist').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);docCount()}const o=docOpen,ed=docEdit;if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb&&(o!==docOpen||ed!==docEdit))docFix(o)}
  if(navTab===5){if(!has('co'))dTab='월별';else if(exact)dTab='회사별';set(dOpenM,'m:');set(dOpenC,'c:');if(!has('more'))dMore=false;else if(exact)dMore=true;daysUI()}
  if(navTab===6){set(mgOpen,'o:');if(!has('i'))mgItem='';if(!has('form'))mgForm=null;mgUI_()}}
@@ -751,7 +790,7 @@ addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(n
 /* 무엇을 눌러 펴거나 접었든 여기서 한꺼번에 기록한다 */
 window.addEventListener('click',()=>{navY=scrollY},true);window.addEventListener('click',()=>navSync());window.addEventListener('toggle',()=>navSync(),true);
 function tab(n){n=n===true?1:n;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
-function tab_(n){['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
+function tab_(n){['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
 $('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>{stmtReset();foldAll('book');$('bco').value='';bpicked.clear();bRange();bCount();tab(2)};$('t3').onclick=()=>{foldAll('reg');tab(3)};$('t4').onclick=()=>tab(4);
 const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
@@ -779,15 +818,13 @@ function regLine(x,label){const d=el('div','','item reg'),on=regOpen===x.id,h=el
   del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}regOpen='';store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(ed,del);d.append(r);return d}
  const co=x.kind==='co',[ka,kb]=co?['name','phone']:['type','num'],[la,lb]=co?['회사명','담당자 휴대폰']:['차종','차량번호'],a=el('input',''),b=el('input','');a.value=x[ka]||'';b.value=x[kb]||'';if(co)b.type='tel';
  const lab=(t,i)=>{const l=el('label',t);l.append(i);return l},mine=logs.filter(l=>co?l.company===x.name:l.type===x.type&&l.num===x.num),sg=mine.filter(l=>l.sign).length;
- d.append(lab(la,a),lab(lb,b));const dp=el('input',''),dn=el('p','','mut'),was=co?0:dayPay(x),man=v=>`${Math.floor(v/10000)}만원`;if(!co){dp.inputMode='numeric';dp.value=was;const tell=()=>{const v=num(dp.value)||dayDef(a.value);dn.textContent=`${man(v*.3)}까지 0.1, ${man(v*.4)}까지 0.2, ${man(halfTop(v))}까지 반일로 봅니다. 지난 기록은 바뀌지 않습니다.`};dp.oninput=tell;tell();d.append(lab('하루 장비대(원)',dp),dn)}let col=null;if(co){coColor(x.name);d.append(el('label','달력 색'),coPick(coMap()[x.name]%COLORS.length,x.name,v=>col=v))}const c=el('input','');c.type='checkbox';c.checked=true;c.style.width='auto';
+ d.append(lab(la,a),lab(lb,b));let col=null;if(co){coColor(x.name);d.append(el('label','달력 색'),coPick(coMap()[x.name]%COLORS.length,x.name,v=>col=v))}const c=el('input','');c.type='checkbox';c.checked=true;c.style.width='auto';
  if(mine.length){const l=el('label','');l.append(c,` 지난 기록 ${mine.length}건도 함께 바꾸기${sg?` (서명받은 ${sg}건 포함)`:''}`);d.append(l)}
  const r=el('div','','row'),no=el('button','취소'),ok=el('button','수정 저장','p');no.type=ok.type='button';no.onclick=()=>{regEdit=false;registry()};
  ok.onclick=async()=>{const na=a.value.trim(),nb=b.value.trim();if(co?!na:!na&&!nb){say(la+'을 넣어 주세요');return}
   const dup=(co?clients().find(y=>y.id!==x.id&&y.name===na):equips().find(y=>y.id!==x.id&&y.type===na&&y.num===nb));
   if(dup&&ok.textContent==='수정 저장'){ok.textContent='이미 있습니다. 하나로 합치려면 한 번 더';return}
-  const put={},del=[];if(dup){del.push(x.id);if(co)put[dup.id]={kind:'co',name:na,phone:nb||dup.phone||''}}else put[x.id]={kind:x.kind,[ka]:na,[kb]:nb};
-  /* 하루 장비대가 바뀌면, 공수를 비워 둔 지난 기록은 지금까지의 공수로 굳혀 둔다 */
-  const nd=co?0:num(dp.value)||dayDef(na);if(!co){if(nd<100000||nd>3000000){say('하루 장비대를 원 단위로 넣어 주세요. 예: 650000');return}const to=dup?dup.id:x.id;put[to]={kind:'eq',type:na,num:nb,day:nd};if(nd!==was)logs.filter(l=>l.type===x.type&&l.num===x.num&&!num(l.gong)&&l.ag===undefined).forEach(l=>{const{id,...o}=l;put[id]={...o,ag:gOf(l)}})}
+  const put={},del=[];if(dup){del.push(x.id);if(co)put[dup.id]={kind:'co',name:na,phone:nb||dup.phone||''}}else put[x.id]={kind:x.kind,[ka]:na,[kb]:nb,...(num(x.day)?{day:x.day}:{})};
   if(c.checked){mine.forEach(l=>{const{id,...o}=l;put[id]=co?{...o,company:na,phone:nb&&o.phone===x.phone?nb:o.phone}:{...o,...put[id],type:na,num:nb}});
    if(!co){const was=mgKey(x),now=mgKey({type:na,num:nb});if(was!==now)docMove(was,now);const pr=mgPerRec();if(was!==now&&pr?.e?.[was]){const{id,...o}=pr,e={...o.e};if(!e[now])e[now]=e[was];delete e[was];put[id]={...o,e}}if(was!==now)items.filter(i=>(i.kind==='cost'||i.kind==='swap')&&i.eq===was).forEach(i=>{const{id,...o}=i;put[id]={...o,eq:now}})}
   if(co&&na!==x.name)invs().filter(i=>i.company===x.name).forEach(i=>{const{id,...o}=i;put[id]={...o,company:na}})}
@@ -799,13 +836,32 @@ function registry(){
  const chip=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=()=>{fn();keep()};return b};
  const none=()=>el('span','아직 없습니다. 등록 탭에서 넣어 주세요.','mut');
  const e=equips(),c=clients().sort((a,b)=>a.name.localeCompare(b.name));
- $('eqchips').replaceChildren(...(e.length?e.map(x=>chip(`${x.type} ${x.num}`,()=>{$('type').value=x.type;$('num').value=x.num})):[none()]));
+ $('eqchips').replaceChildren(...(e.length?e.map(x=>chip(`${x.type} ${x.num}`,()=>{$('type').value=x.type;$('num').value=x.num;amtFill()})):[none()]));
  $('cochips').replaceChildren(...(c.length?c.map(x=>chip(x.name,()=>{$('company').value=x.name;$('phone').value=x.phone||''})):[none()]));
  $('dchips').replaceChildren(...c.map(x=>chip(x.name,()=>{$('dtel').value=x.phone||'';say(x.name+' 선택')})));
  const line=regLine;
  folds.equip.note(e.length?e.length+'대':'');$('elist').replaceChildren(...e.map(x=>line(x,`${x.type} ${x.num}`)));
- swatUI();
+ swatUI();if(!rateEd||!$('ratebox').childNodes.length)rateUI();
  folds.client.note(c.length?c.length+'곳':'');$('clist').replaceChildren(...c.map(x=>line(x,`${x.name} ${x.phone||''}`)))}
+/* 등록 탭의 일대 정하기 */
+let rateSel='',rateNew=false,rateEd=null;
+function rateUI(){const a=rateAll(),B=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b},keys=[...new Set([...equips().map(e=>rk(e.type)).filter(Boolean),...Object.keys(a)])];if(!keys.includes(rateSel)){rateSel=keys.includes(rk(equips()[0]?.type))?rk(equips()[0].type):keys[0];rateEd=null}
+ if(!rateEd)rateEd=(a[rateSel]||rateOf(rateSel)).map(r=>[String(r[0]),won(r[1]).slice(0,-1)]);if(!rateEd.length)rateEd=[['0.5',''],['1','']];
+ const chips=el('div','','chips');keys.forEach(k=>{const b=B(k,()=>{rateSel=k;rateEd=null;rateNew=false;rateUI()});b.setAttribute('aria-pressed',k===rateSel);chips.append(b)});chips.append(B('+ 직접 적기',()=>{rateNew=!rateNew;rateUI();if(rateNew)$('ratebox').querySelector('.rn input').focus()}));
+ const out=[el('p','장비마다 공수와 금액을 적어 두면, 받은 금액에 가장 가까운 공수로 봅니다.','mut'),chips];
+ if(rateNew){const r=el('div','','row rn'),i=el('input','');i.placeholder='예: 08W';i.setAttribute('aria-label','장비 이름');i.autocomplete='off';r.style.marginBottom='10px';r.append(i,B('넣기',()=>{const k=rk(i.value);if(!k){say('장비 이름을 적어 주세요');return}if(!a[k])RATE0[k]=[];rateFor=null;rateSel=k;rateEd=null;rateNew=false;rateUI()},'p'));out.push(r)}
+ const hd=el('div','','rt rh');hd.append(el('span','공수'),el('span',`${rateSel} 금액(원)`),el('span',''));out.push(hd);
+ rateEd.forEach((x,n)=>{const r=el('div','','rt'),g=el('input',''),v=el('input','');g.inputMode='decimal';v.inputMode='numeric';g.value=x[0];v.value=x[1];g.setAttribute('aria-label','공수');v.setAttribute('aria-label',(x[0]||'새')+'공수 금액');g.oninput=()=>x[0]=g.value;v.oninput=()=>x[1]=v.value;v.onblur=()=>{const w=rateNum(v.value);if(w)v.value=x[1]=won(w).slice(0,-1)};const d=B('✕',()=>{rateEd.splice(n,1);rateUI()});d.setAttribute('aria-label',(x[0]||'이')+'공수 줄 빼기');r.append(g,v,d);out.push(r)});
+ out.push(B('+ 한 줄 더 (예: 1.2공수)',()=>{rateEd.push(['','']);rateUI();const l=$('ratebox').querySelectorAll('.rt input');l[l.length-2].focus()}),(b=>{b.style.marginTop='8px';return b})(B(`${rateSel} 저장`,rateSave,'p')),el('p','금액을 고쳐도 지난 기록의 공수는 바뀌지 않습니다.','mut'));$('ratebox').replaceChildren(...out)}
+/* 65라고만 적으면 65만원으로 본다 */
+const rateNum=v=>{const n=num(v);return n&&n<1000?Math.round(n*1e4):n};
+async function rateSave(){const k=rateSel,rows=[];for(const[g,v]of rateEd){const x=Math.round(num(g)*100)/100,y=rateNum(v);if(!x&&!y)continue;if(!y)continue;if(!x||x>5){say('공수를 적어 주세요. 예: 0.5');return}if(y<10000||y>5e6){say('금액을 다시 봐 주세요. 예: 650000');return}if(rows.some(r=>r[0]===x)){say(`${x}공수가 두 줄입니다. 하나를 빼 주세요`);return}rows.push([x,y])}
+ rows.sort((p,q)=>p[0]-q[0]);if(rows.some((r,i)=>i&&r[1]<=rows[i-1][1])){say('공수가 많을수록 금액도 많아야 합니다');return}
+ const put={},was=items.find(i=>i.kind==='rate'),d0=rateAt(k,1),d1=rows.find(r=>r[0]===1)?.[1]||0;
+ /* 지난 기록은 지금까지의 공수와 일대로 굳혀 둔다 */
+ logs.filter(l=>rateKey(l.type)===k&&num(l.amount)).forEach(l=>{const{id,...o}=l;let c=false;if(!num(l.gong)&&l.ag===undefined&&autoG(l)[0]!==autoG(l,rows)[0]){o.ag=gOf(l);c=true}if(l.type&&!l.dr&&d0&&d0!==d1){o.dr=d0;c=true}if(c)put[id]=o});
+ put.rate={kind:'rate',t:{...(was?.t||{}),[k]:rows}};
+ try{if(store.many)await store.many(put,[]);else for(const i in put)await store.put(i,put[i]);rateEd=null;rateUI();say(rows.length?`${k} 일대를 저장했습니다`:`${k} 금액을 비웠습니다`)}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}}
 /* 색판: 색을 누르면 그 색을 쓰는 회사가 나오고, 거기서 다른 색으로 바꾸거나 색을 지운다 */
 let coMove='';
 function swatUI(){const m=coMap(),reg=new Set(clients().map(c=>c.name)),live=[...new Set([...reg,...logs.map(l=>l.company)])].filter(Boolean),L=COLORS.length,box=el('div','','item'),b=(t,fn,c)=>{const x=el('button',t,c);x.type='button';x.onclick=fn;return x};live.forEach(n=>coColor(n));Object.assign(m,coMap());
@@ -940,13 +996,17 @@ async function bkRemote(){try{return (await bkApi('/contents/'+encodeURIComponen
 function bkShow(t,bad){$('bkmsg').textContent=t;if(bkOn()){$('state').textContent=(bad?'⚠ ':'')+t;$('state').hidden=false}}
 function bkUI(){$('bkbox').hidden=!bkReady();$('bkon').checked=ls('bkon')!=='0';if(!bkReady())return;if(!bkOn()){$('bkmsg').textContent='자동 백업이 꺼져 있습니다.';return}bkShow(ls('bkat')?`마지막 백업 ${bkTime(ls('bkat'))}`:'아직 백업한 적이 없습니다')}
 function bkSoon(ms){if(!bkOn())return;clearTimeout(bkTimer);const wait=Math.max(ms||5000,+ls('bkat')+BKGAP-Date.now());bkTimer=setTimeout(()=>bkRun(),Math.min(wait,BKGAP))}
+/* 올리다가 앱이 닫히면 대답을 못 들을 수 있다. 그래서 올리려 한 것을 모두 적어 두고(bkmine), 모르는 백업이면 내용을 보고 내 것인지 가린다 */
+const bkMine=()=>{try{return JSON.parse(ls('bkmine')||'[]')}catch(e){return[]}};
+const bkDev=()=>{let d=ls('bkdev');if(!d){d=Math.random().toString(36).slice(2,10);ls('bkdev',d)}return d};
+async function bkOurs(r){try{const n=JSON.parse(await bkApi('/git/blobs/'+r,{raw:true})),i=n._info||{};if(i.dev)return i.dev===bkDev();const mine=JSON.parse(getLs('worklogs')||'{}');return !!i.me&&i.me.biz===ME.biz&&i.me.tel===ME.tel&&Object.keys(n).every(k=>k==='_info'||k in mine)}catch(e){if(e.status)throw e;return false}}
 async function bkOnce(force){const t=backup(),sha=await bkSha(t);if(!force&&sha===ls('bksha'))return 'same';
  const n=bkCount(t),was=+ls('bkn')||0;if(!n&&!force)return 'same';
  await bkPrivate();const r=await bkRemote();
  if(!force){
-  if(r&&r!==ls('bksha')&&r!==ls('bktry')){$('bkforce').hidden=false;throw new Error('저장소에 다른 백업이 있습니다. [백업 가져오기]로 합치거나, 이 휴대폰 기록으로 덮어써 주세요')}
+  if(r&&r!==ls('bksha')&&r!==ls('bktry')&&!bkMine().includes(r)&&!await bkOurs(r)){$('bkforce').hidden=false;throw new Error('저장소에 다른 백업이 있습니다. [백업 가져오기]로 합치거나, 이 휴대폰 기록으로 덮어써 주세요')}
   if(was-n>Math.max(5,was*.1)){$('bkforce').hidden=false;throw new Error(`기록이 ${was}건에서 ${n}건으로 줄어 백업을 멈췄습니다. 일부러 지우셨으면 덮어쓰기를 눌러 주세요`)}}
- if(r!==sha){ls('bktry',sha);await bkApi(bkUrl,{method:'PUT',body:JSON.stringify({message:`자동 백업 ${n}건`,content:bkB64(t),...(r?{sha:r}:{})})})}
+ if(r!==sha){ls('bkmine',JSON.stringify([sha,...bkMine()].slice(0,30)));await bkApi(bkUrl,{method:'PUT',body:JSON.stringify({message:`자동 백업 ${n}건`,content:bkB64(t),...(r?{sha:r}:{})})})}
  ls('bksha',sha);ls('bkn',String(n));ls('bkat',String(Date.now()));$('bkforce').hidden=true;return 'done'}
 async function bkRun(force){if(!bkReady()||!store||bkBusy)return;if(!navigator.onLine){bkShow('인터넷이 없어 아직 백업하지 못했습니다. 연결되면 자동으로 합니다',1);return}
  bkBusy=true;clearTimeout(bkTimer);let r;try{r=await(navigator.locks?navigator.locks.request('worklog-backup',()=>ghLock(()=>bkOnce(force))):ghLock(()=>bkOnce(force)));bkShow(ls('bkat')?`마지막 백업 ${bkTime(ls('bkat'))}`:'백업할 기록이 없습니다')}
@@ -1051,7 +1111,19 @@ const reqGo=e=>{if(Date.now()-reqAt<2000){e.preventDefault();return}const o=read
  q.addEventListener('touchend',e=>{const t=e.changedTouches[0],s=s0;s0=null;if(!s||!e.cancelable||Date.now()-s[2]>800||Math.hypot(t.clientX-s[0],t.clientY-s[1])>12)return;e.preventDefault();reqGo(e)});
  q.addEventListener('click',reqGo)}
 
-function signView(r,short){let p;try{p=short?reqOpen(r):dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
+/* 서명자 휴대폰: 서명한 것을 이 휴대폰에만 적어 두었다가, 문자를 다시 누르면 끝났다고 알려 준다 */
+const sgAll=()=>{try{return JSON.parse(getLs('signed')||'[]')}catch(e){return[]}};
+const sgFind=k=>sgAll().find(x=>x.k===k),sgBody=p=>JSON.stringify(['d','t','n','r','c','p','w','a','b','h','z','y'].map(k=>p[k]||''));
+function sgKeep(x){const a=[x,...sgAll().filter(y=>y.k!==x.k)];for(let n=8;n>0;n=n>1?n>>1:0)try{localStorage.setItem('signed',JSON.stringify(a.slice(0,n)));return}catch(e){}}
+const hasBook=()=>{try{return Object.values(JSON.parse(getLs('worklogs')||'{}')).some(o=>!o.kind)}catch(e){return false}};
+function doneView(x,again){document.body.classList.add('signing');const v=$('signview');v.hidden=false;const B=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b},out=[el('h1','작업확인서'),el('div',again?'✓ 이미 서명을 하셨습니다':'✓ 서명이 끝났습니다','fin'),el('p','닫으셔도 됩니다.')];
+ if(x){const p=x.p,img=el('img','');BIZ=p.z??OLD_ME.biz;TEL=p.y||OLD_ME.tel;img.alt='서명한 확인서';out.push(img);let cv=null;makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:x.s}).then(c=>{cv=c;img.src=c.toDataURL('image/png')});
+  out.push(B('확인서 그림 저장',()=>cv?.toBlob(b=>saveFile(b,`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명_${hms()}.png`),'image/png')));
+  if(again){const a=el('a','문자를 못 보냈으면 다시 보내기','btn');a.href=x.m;a.style.cssText='background:var(--card);border:1px solid var(--line);color:var(--ink)';out.push(a,B('다시 서명하기',()=>{v.replaceChildren();again()}))}
+  out.push(el('p',`${BIZ} ${TEL}`,'mut'))}
+ else out.push(el('p','서명 요청을 보내신 분은 작업일보를 쓰는 휴대폰에서 이 문자를 눌러 주세요.','mut'));v.replaceChildren(...out);scrollTo(0,0)}
+function signView(r,short,redo){let p;try{p=short?reqOpen(r):dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
+ const sk=short?p.k:p.i,was=redo?null:sgFind(sk);if(was&&sgBody(was.p)===sgBody(p)){doneView(was,()=>signView(r,short,true));return}
  const biz=p.z??OLD_ME.biz,tel=p.y||OLD_ME.tel;
  document.body.classList.add('signing');const v=$('signview');v.hidden=false;
  const mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
@@ -1089,7 +1161,7 @@ function signView(r,short){let p;try{p=short?reqOpen(r):dec(r)}catch(e){document
   go.textContent='문자를 못 보냈으면 다시 열기';go.className='btn';go.style.cssText='background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:8px';shut.className='p';shut.style.marginTop='0';card.insertBefore(shut,go)};
  let opened=0,sent=false;go.addEventListener('click',e=>{stop();if(Date.now()-opened<2500){e.preventDefault();return}opened=Date.now();sent=true;setTimeout(()=>{if(sent)after()},1500)});shut.onclick=()=>{stop();sent=false;box.hidden=true};
  document.addEventListener('visibilitychange',()=>{if((sent||!box.hidden)&&document.hidden){left=true;after()}});
- const show=()=>{stop();left=false;go.textContent='문자 보내기';go.className='btn p';go.style.cssText='';shut.className='';shut.style.marginTop='8px';card.append(shut);go.href=send.href;
+ const show=()=>{sgKeep({k:sk,p,s:short?skPng(skPts(st)):strokesToPng(bytes()),m:send.href});stop();left=false;go.textContent='문자 보내기';go.className='btn p';go.style.cssText='';shut.className='';shut.style.marginTop='8px';card.append(shut);go.href=send.href;
   if(ios){box.hidden=false;ttl.textContent='확인서를 사진에 저장하세요';txt.textContent='아래 그림을 길게 누르면 사진에 저장할 수 있습니다. 그다음 [문자 보내기]를 눌러 주세요.';keep.hidden=true;if(mine){pic.src=URL.createObjectURL(mine);pic.hidden=false}return}
   /* 그림 저장이 먼저 시작되도록 아주 잠깐 뒤에 연다 */
   tm=setTimeout(()=>{tm=0;if(!document.hidden)go.click()},400)};
@@ -1107,6 +1179,7 @@ async function applyShort(t){let r,k,sg;
  try{r=bitOpen(t);k=r.get(24);sg=skPng(skOpen(r))}catch(e){say('서명 링크가 올바르지 않습니다. 문자의 링크를 다시 눌러 주세요');return}
  try{history.replaceState(null,'',location.pathname)}catch(e){}
  const hit=logs.filter(l=>tagOf(l.id)===k),old=hit.find(l=>!l.sign)||hit[0];
+ if(!old&&(sgFind(k)||!hasBook())){doneView(sgFind(k));return}
  if(!old){$('state').textContent='서명을 넣을 일보를 찾지 못했습니다. 서명 요청을 보낸 휴대폰의 작업일보에서 링크를 열어 주세요. 일보를 지웠다면 다시 요청해야 합니다.';$('state').hidden=false;tab(1);scrollTo(0,0);say('이 휴대폰 장부에 없는 일보입니다');return}
  const{id,...rest}=old,o={...rest,sign:sg};
  try{await store.put(id,o)}catch(e){say('저장 실패. 링크를 다시 눌러 주세요');return}
@@ -1123,8 +1196,8 @@ async function applySig(h){if(h[0]==='S')return applyShort(h.slice(1));let sg,p;
 addEventListener('hashchange',()=>{if(/^#([rs]=|[RS])/.test(location.hash))location.reload()});
 if(location.hash.startsWith('#r='))signView(location.hash.slice(3));
 else if(location.hash.startsWith('#R'))signView(location.hash.slice(2),true);
-else if(location.hash.startsWith('#s='))pendingSig=location.hash.slice(3);
-else if(location.hash.startsWith('#S'))pendingSig=location.hash.slice(1);
+else if(location.hash.startsWith('#s=')){let k='';try{k=dec(location.hash.slice(3).split('.')[1]).i}catch(e){}if(k&&!hasBook()&&sgFind(k))doneView(sgFind(k));else pendingSig=location.hash.slice(3)}
+else if(location.hash.startsWith('#S')){let k=-1;try{k=bitOpen(location.hash.slice(2)).get(24)}catch(e){}if(k>=0&&!hasBook())doneView(sgFind(k));else pendingSig=location.hash.slice(1)}
 
 /* 확인서 모아서 보내기 */
 const bpicked=new Set();
@@ -1201,7 +1274,7 @@ dirUI();(async()=>{for(const k in DIRS){const d=await dirDb('readonly',o=>o.get(
  const old=await dirDb('readonly',o=>o.get('dir'));if(old){if(!saveDirs.log)await dirSet('log',old);await dirDb('readwrite',o=>o.delete('dir'))}dirUI()})().catch(()=>{});
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 /* 백업에 내 정보도 함께 (깃허브 토큰은 넣지 않는다) */
-const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:JSON.stringify(coMap()),cv:2,stamp:getLs('stamp')}});
+const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:JSON.stringify(coMap()),cv:2,stamp:getLs('stamp'),dev:bkDev()}});
 function restoreInfo(i){let n=0;if((ME.biz||ME.tel)&&ME.biz!==i.me?.biz)return 0;['biz','name','tel','fax'].forEach(k=>{const v=i.me?.[k];if(!ME[k]&&typeof v==='string'&&v){ME[k]=v;$('m'+k).value=v;n++}});
  if(n){BIZ=ME.biz;TEL=ME.tel;localStorage.setItem('me',JSON.stringify(ME));}
  ['sno','saddr'].forEach(k=>{if(!$(k).value&&typeof i[k]==='string'&&i[k]){$(k).value=i[k];localStorage.setItem(k,i[k]);n++}});
@@ -1224,6 +1297,9 @@ stampUI();
 ['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+/* 앱을 열면 달력이 있는 장부부터 */
+const HOME=2;
+if(BIZ&&!location.hash&&HOME===2)tab(2);
 if(!BIZ&&!location.hash){folds.me.open(true);tab(3);say('내 상호와 전화번호를 먼저 넣어 주세요')}
 if(navOk()){try{history.scrollRestoration='manual'}catch(e){}{const h=history.state;history.replaceState({nav:2,i:h?.guard||h?.nav!==2?0:h.i||0,g:h?.guard?0:h?.g,v:navView(),y:0},'')}}
 </script>
