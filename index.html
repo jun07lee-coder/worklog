@@ -40,6 +40,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 #dpick{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:6px}#dpick .item{width:100%;max-width:440px;margin:0;padding:10px 7px}#dpick .dh{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;margin-bottom:8px}#dpick .dh b{text-align:center;font-size:21px}#dpick .dg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}#dpick .dg.mo{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#dpick .dg button{padding:0;margin:0;min-height:46px;font-size:18px}#dpick .dg span{font-size:15px;color:var(--mut);padding:4px 0}#dpick .dg .wk{line-height:1.2;color:#111;overflow:hidden}#dpick .dg .wk.sel{outline:3px solid var(--ink);outline-offset:-1px}#dpick .dg .co{display:block;font-size:11px;letter-spacing:-.3px;line-height:1.25;white-space:nowrap;overflow:hidden;color:#111;padding:0;border-radius:3px}#dpick .dh[hidden]{display:none}#dpick .item .item{max-width:none;padding:12px;margin-bottom:8px}#dpick .card{max-height:94vh;overflow:auto}#dpick h2{margin:0 0 10px}#dpick .dw{display:block;width:100%;text-align:left;padding:14px;margin:0 0 10px;border-left:10px solid;font-size:19px;min-height:64px}#dpick .dw .mut{font-size:15px;font-weight:400;margin-top:2px}#dpick .now{border:2px solid var(--ink)}#dpick .sel{background:var(--acc);color:#17181a;border-color:var(--acc)}#dpick .row{margin-top:12px}#dpick .row button{padding:13px;font-size:16px}
 .swat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 8px}.swat button{height:44px;min-height:44px;padding:0;margin:0!important;color:#17181a;font-size:13px;font-weight:600;border:1px solid rgba(0,0,0,.25)}.swat button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px;font-size:20px}.dot{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:9px;vertical-align:-3px;border:1px solid rgba(0,0,0,.2)}
 #sigdone{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#sigdone[hidden]{display:none}#sigdone .item{width:100%;max-width:440px;max-height:92vh;overflow:auto;padding:18px;margin:0}#sigdone b{font-size:20px;line-height:1.4}#sigdone p{font-size:17px;line-height:1.5;margin:10px 0 14px}#sigdone img{display:block;width:100%;border:1px solid var(--line);margin-bottom:12px;-webkit-touch-callout:default}#sigdone img[hidden]{display:none}#sigdone .item button{padding:12px;font-size:16px}
+#gauto{margin:6px 0 0;padding:9px 12px;border-radius:10px;background:#e3f3e6;color:#1b5e30;font-size:17px;font-weight:700}#gauto small{display:block;font-size:14px;font-weight:500}
 .k1{--c:#f09a93}.k2{--c:#8fbcee}.k3{--c:#8fd0a6}.k4{--c:#c0a3ea}.k5{--c:#b7bec8}.k6{--c:#86d3cf}.k7{--c:#e8a9cf}
 h2.fd{margin:10px 0 0}.fh{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0}.fd .fh{min-height:58px;padding:6px 14px;font-size:18px;font-weight:700;background:var(--c);color:#17181a;border:0;border-radius:10px}.fd .fh[aria-expanded=true]{border-radius:10px 10px 0 0}.fh i{font-style:normal;font-size:22px;flex:none}.fh b{flex:1;min-width:0}.fd .fh span{font-size:15px;font-weight:600;text-align:right;white-space:pre-line;line-height:1.35}
 .fd+.fb{padding:10px 10px 14px;border:2px solid var(--c);border-top:0;border-radius:0 0 10px 10px;background:var(--card);background:color-mix(in srgb,var(--c) 20%,var(--card))}.fd+.fb>.btn:not(.p){border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -91,13 +92,13 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <label for="work">작업내용</label><textarea id="work" rows="3" placeholder="키보드의 마이크를 눌러 말해도 됩니다"></textarea>
 <label for="time1">작업시간</label><input id="time1" placeholder="예: 08:00 ~ 12:00">
 <input id="time2" aria-label="작업시간 둘째 줄" placeholder="예: 13:00 ~ 17:00" style="margin-top:6px">
-<label for="gong">공수 (비워 두면 1, 작업시간이 4시간이면 0.5)</label><input id="gong" inputmode="decimal">
+<label for="gong">공수 (비워 두면 자동)</label><input id="gong" inputmode="decimal">
 <label for="hours">총 작업시간 (비워 두면 위 시간으로 자동 계산)</label><input id="hours" inputmode="decimal" placeholder="예: 8">
 <div class="row">
 <div><label for="price">단가(원)</label><input id="price" inputmode="numeric"></div>
 <div><label for="qty">수량 = 시간 (예: 8 → 명세표에 8H)</label><input id="qty" inputmode="decimal"></div>
 </div>
-<label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric">
+<label for="amount">금액(원) — 확인서 그림에는 안 나옵니다</label><input id="amount" inputmode="numeric"><p id="gauto" hidden></p>
 <label>확인 (거래처 서명)</label><canvas id="sign" width="600" height="220"></canvas>
 <button type="button" id="clear" style="margin-top:6px">서명 지우기</button>
 <label class="chk"><input type="checkbox" id="autoall2"> 저장할 때 휴대폰에 그림 자동 저장</label>
@@ -237,13 +238,23 @@ function showSign(s){signature=s||'';px.clearRect(0,0,600,220);if(s){const i=new
 $('clear').onclick=()=>{showSign('');keep()};
 
 const read=()=>{const o={sign:signature};IDS.forEach(k=>o[k]=$(k).value.trim());return o};
-function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');showSign(o.sign);$('preview').textContent='';}
+function fill(o){IDS.forEach(k=>$(k).value=o[k]||'');gAuto();showSign(o.sign);$('preview').textContent='';}
 function blank(){editId=null;pendingId='';const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
-function keep(){window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
+function keep(){gAuto();window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
 $('f').addEventListener('input',e=>{if(e.target.id==='price'||e.target.id==='qty'){const a=num($('price').value)*num($('qty').value);if(a)$('amount').value=Math.round(a)}keep()});
 function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,o.time2])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10||num(o.qty)}
-/* 공수: 적은 것이 먼저. 비웠으면 작업시간이 2~5시간(4시간 안팎)일 때 0.5로 보고, 그 밖은 0(그날 남은 몫)으로 둔다 */
-const gOf=l=>{const g=num(l.gong);if(g)return g;const h=num(total({...l,qty:''}));return h>=2&&h<=5?0.5:0};
+/* 공수 규정. 적은 것이 먼저, 비웠으면 '반일' 글자 → 금액 → 시간 차례로 본다. 하루치는 0(그날 남은 몫)으로 둔다.
+   금액은 운반비(5만~10만)+시간당 금액이라, 하루 장비대의 30%까지 0.1(1시간), 40%까지 0.2(2시간), 70%까지(5만원 단위로 맞춤) 0.5로 본다.
+   ag: 하루 장비대를 고칠 때 그 전 기록에 남겨 둔 공수. 장비대가 올라도 지난 기록은 바뀌지 않는다 */
+const dayDef=t=>/^0?6(?!\d)/.test(String(t||'').trim())?700000:650000;
+const dayPay=l=>{const e=equips(),m=e.find(x=>x.type===(l.type||'')&&x.num===(l.num||'')),n=e.find(x=>x.type===(l.type||'')&&num(x.day));return num(m?.day)||num(n?.day)||dayDef(l.type)};
+const halfTop=d=>Math.round(d*.7/50000)*50000;
+function autoG(l,day){if([l.time1,l.time2,l.hours,l.work].some(t=>/(^|[^일])반일|반나절/.test(t||'')))return[.5,'반일로 적음'];
+ const a=num(l.amount);if(a>=10000){const d=day||dayPay(l);return[a<=d*.3?.1:a<=d*.4?.2:a<=halfTop(d)?.5:0,`금액 ${won(a)} · 하루 장비대 ${won(d)}`]}
+ const h=num(total(num(l.price)?{...l,qty:''}:l));return h>0?[h<=1?.1:h<=2?.2:h<=5?.5:0,`작업시간 ${h}시간`]:[0,'']}
+const gOf=l=>num(l.gong)||(l.ag!==undefined?num(l.ag):autoG(l)[0]);
+/* 작성 화면: 공수를 비웠을 때 얼마로 치는지 바로 보여 준다 */
+function gAuto(){const o=read(),p=$('gauto'),[g,why]=autoG(o);p.hidden=!!num(o.gong)||!why;if(!p.hidden)p.replaceChildren(`자동: ${g||1}공수${g===.5?' (반일)':''}`,el('small',why))}
 const hoursText=o=>total(o)?`${total(o)}시간`:'';
 const ranges=o=>[o.time1,o.time2].filter(Boolean).join(', ');
 function message(o){return [`[작업확인서] ${o.date}`,`회사명: ${o.company}`,`장소: ${o.place}`,`내용: ${o.work}`,hoursText(o)||ranges(o)?`시간: ${[hoursText(o),ranges(o)&&`(${ranges(o)})`].filter(Boolean).join(' ')}`:'',`차량: ${o.type} ${o.num}`,`기사: ${o.driver}`,o.sign?'현장 서명 받음':'',`${BIZ} ${TEL}`].filter(Boolean).join('\n')}
@@ -261,7 +272,7 @@ let saving=false,noArch=false;
 $('f').onsubmit=async e=>{e.preventDefault();const skipArch=noArch;noArch=false;if(!store||saving)return;if(!$('f').reportValidity())return;saving=true;
  const id=curId(), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
- try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.cash?{cash:true,paidAt:old.paidAt}:{}),...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{})});{const i=old&&invOf(old);if(i?.direct&&(num(o.amount)!==i.supply||o.company!==i.company||o.date.slice(0,7)!==i.month)){const{id:iid,...v}=i;await store.put(iid,{...v,company:o.company,month:o.date.slice(0,7),supply:num(o.amount),tax:i.tax?Math.round(num(o.amount)*0.1):0,total:num(o.amount)+(i.tax?Math.round(num(o.amount)*0.1):0)})}}saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;pendingId='';$('save').textContent='수정 저장';say('저장했습니다');if(!skipArch)archive(id,o)}
+ try{const o=read();await store.put(id,{...o,paid:!!old?.paid,...(old?.cash?{cash:true,paidAt:old.paidAt}:{}),...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{}),...(old&&old.ag!==undefined&&['amount','time1','time2','hours','qty','work'].every(k=>(old[k]||'')===(o[k]||''))?{ag:old.ag}:{})});{const i=old&&invOf(old);if(i?.direct&&(num(o.amount)!==i.supply||o.company!==i.company||o.date.slice(0,7)!==i.month)){const{id:iid,...v}=i;await store.put(iid,{...v,company:o.company,month:o.date.slice(0,7),supply:num(o.amount),tax:i.tax?Math.round(num(o.amount)*0.1):0,total:num(o.amount)+(i.tax?Math.round(num(o.amount)*0.1):0)})}}saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});editId=id;pendingId='';$('save').textContent='수정 저장';say('저장했습니다');if(!skipArch)archive(id,o)}
  catch(err){say('저장 실패. 인터넷을 확인하고 다시 눌러 주세요')}
  $('save').disabled=false;saving=false};
 $('save').addEventListener('pointerdown',e=>{e.preventDefault();$('f').requestSubmit()});
@@ -768,14 +779,16 @@ function regLine(x,label){const d=el('div','','item reg'),on=regOpen===x.id,h=el
   del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}regOpen='';store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(ed,del);d.append(r);return d}
  const co=x.kind==='co',[ka,kb]=co?['name','phone']:['type','num'],[la,lb]=co?['회사명','담당자 휴대폰']:['차종','차량번호'],a=el('input',''),b=el('input','');a.value=x[ka]||'';b.value=x[kb]||'';if(co)b.type='tel';
  const lab=(t,i)=>{const l=el('label',t);l.append(i);return l},mine=logs.filter(l=>co?l.company===x.name:l.type===x.type&&l.num===x.num),sg=mine.filter(l=>l.sign).length;
- d.append(lab(la,a),lab(lb,b));let col=null;if(co){coColor(x.name);d.append(el('label','달력 색'),coPick(coMap()[x.name]%COLORS.length,x.name,v=>col=v))}const c=el('input','');c.type='checkbox';c.checked=true;c.style.width='auto';
+ d.append(lab(la,a),lab(lb,b));const dp=el('input',''),dn=el('p','','mut'),was=co?0:dayPay(x),man=v=>`${Math.floor(v/10000)}만원`;if(!co){dp.inputMode='numeric';dp.value=was;const tell=()=>{const v=num(dp.value)||dayDef(a.value);dn.textContent=`${man(v*.3)}까지 0.1, ${man(v*.4)}까지 0.2, ${man(halfTop(v))}까지 반일로 봅니다. 지난 기록은 바뀌지 않습니다.`};dp.oninput=tell;tell();d.append(lab('하루 장비대(원)',dp),dn)}let col=null;if(co){coColor(x.name);d.append(el('label','달력 색'),coPick(coMap()[x.name]%COLORS.length,x.name,v=>col=v))}const c=el('input','');c.type='checkbox';c.checked=true;c.style.width='auto';
  if(mine.length){const l=el('label','');l.append(c,` 지난 기록 ${mine.length}건도 함께 바꾸기${sg?` (서명받은 ${sg}건 포함)`:''}`);d.append(l)}
  const r=el('div','','row'),no=el('button','취소'),ok=el('button','수정 저장','p');no.type=ok.type='button';no.onclick=()=>{regEdit=false;registry()};
  ok.onclick=async()=>{const na=a.value.trim(),nb=b.value.trim();if(co?!na:!na&&!nb){say(la+'을 넣어 주세요');return}
   const dup=(co?clients().find(y=>y.id!==x.id&&y.name===na):equips().find(y=>y.id!==x.id&&y.type===na&&y.num===nb));
   if(dup&&ok.textContent==='수정 저장'){ok.textContent='이미 있습니다. 하나로 합치려면 한 번 더';return}
   const put={},del=[];if(dup){del.push(x.id);if(co)put[dup.id]={kind:'co',name:na,phone:nb||dup.phone||''}}else put[x.id]={kind:x.kind,[ka]:na,[kb]:nb};
-  if(c.checked){mine.forEach(l=>{const{id,...o}=l;put[id]=co?{...o,company:na,phone:nb&&o.phone===x.phone?nb:o.phone}:{...o,type:na,num:nb}});
+  /* 하루 장비대가 바뀌면, 공수를 비워 둔 지난 기록은 지금까지의 공수로 굳혀 둔다 */
+  const nd=co?0:num(dp.value)||dayDef(na);if(!co){if(nd<100000||nd>3000000){say('하루 장비대를 원 단위로 넣어 주세요. 예: 650000');return}const to=dup?dup.id:x.id;put[to]={kind:'eq',type:na,num:nb,day:nd};if(nd!==was)logs.filter(l=>l.type===x.type&&l.num===x.num&&!num(l.gong)&&l.ag===undefined).forEach(l=>{const{id,...o}=l;put[id]={...o,ag:gOf(l)}})}
+  if(c.checked){mine.forEach(l=>{const{id,...o}=l;put[id]=co?{...o,company:na,phone:nb&&o.phone===x.phone?nb:o.phone}:{...o,...put[id],type:na,num:nb}});
    if(!co){const was=mgKey(x),now=mgKey({type:na,num:nb});if(was!==now)docMove(was,now);const pr=mgPerRec();if(was!==now&&pr?.e?.[was]){const{id,...o}=pr,e={...o.e};if(!e[now])e[now]=e[was];delete e[was];put[id]={...o,e}}if(was!==now)items.filter(i=>(i.kind==='cost'||i.kind==='swap')&&i.eq===was).forEach(i=>{const{id,...o}=i;put[id]={...o,eq:now}})}
   if(co&&na!==x.name)invs().filter(i=>i.company===x.name).forEach(i=>{const{id,...o}=i;put[id]={...o,company:na}})}
   if(co){const m=coMap();if(col!==null)m[na]=col;else if(x.name in m&&!(na in m))m[na]=m[x.name];coSave(m)}
