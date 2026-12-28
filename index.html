@@ -219,6 +219,8 @@ let ME={biz:'',name:'',tel:'',fax:''};
 try{const saved=localStorage.getItem('me');if(saved)ME={...ME,...JSON.parse(saved)};else{if(Object.keys(JSON.parse(localStorage.getItem('worklogs')||'{}')).length)ME={...OLD_ME};localStorage.setItem('me',JSON.stringify(ME))}}catch(e){}
 let BIZ=ME.biz, TEL=ME.tel;
 let pendingId='', pendingSig=null;
+/* 서명 요청 링크: #r= 는 예전 긴 링크, #R 은 짧은 링크 */
+const isReq=()=>/^#(r=|R)/.test(location.hash);
 const getLs=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 let logs=[], editId=null, signature='', store=null, downloads=null, timer;
 const num=v=>Number(String(v||'').replace(/[^\d.]/g,''))||0;
@@ -698,7 +700,7 @@ function dayCos(all){const g=dGroup(all),s=dSum(all),mx=Math.max(1,...g.map(x=>x
 /* 휴대폰의 되돌리기 버튼: 앱을 나가지 않고 바로 앞에 보던 화면으로 간다.
    화면(v=[탭, 장비 안의 탭, 입력칸 열림])이 바뀔 때마다 기록을 하나 쌓고, 날짜 달력도 하나로 친다 */
 let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
-const navOk=()=>!location.hash.startsWith('#r=');
+const navOk=()=>!isReq();
 /* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
 function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
  if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt')}
@@ -911,7 +913,7 @@ async function ghPut_(path,b64,msg){
 /* 자동 백업: 비공개 저장소의 파일 하나에 늘 덮어쓴다. 다른 기기가 쓴 백업이나 갑자기 줄어든 기록이면 멈추고 묻는다 */
 const BKP='백업/작업일보_백업.json',BKGAP=600000;
 let bkTimer=0,bkBusy=false,bkRepo='',bkForce=false;
-const bkReady=()=>!!(ls('ghrepo')&&ls('ghtoken')),bkOn=()=>bkReady()&&ls('bkon')!=='0'&&!location.hash.startsWith('#r=');
+const bkReady=()=>!!(ls('ghrepo')&&ls('ghtoken')),bkOn=()=>bkReady()&&ls('bkon')!=='0'&&!isReq();
 const bkSha=async t=>{const E=new TextEncoder(),b=E.encode(t),h=E.encode(`blob ${b.length}\0`),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return [...new Uint8Array(await crypto.subtle.digest('SHA-1',a))].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const bkB64=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
 const bkCount=t=>{const n=JSON.parse(t);return Object.keys(n).filter(k=>k!=='_info').length};
@@ -981,18 +983,53 @@ const b64e=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'
 const b64d=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const enc=o=>b64e(new TextEncoder().encode(JSON.stringify(o)));
 const dec=s=>JSON.parse(new TextDecoder().decode(b64d(s)));
-const baseUrl=()=>location.origin+location.pathname;
+const baseUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+/* 짧은 링크: 글자를 비트로 눌러 담는다. SW 목록은 이미 보낸 링크를 읽는 데 쓰이므로 순서를 바꾸거나 빼지 말고 맨 뒤에만 더한다(128개까지) */
+const B6='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-',SC='0123456789|~:() ';
+const SW=['(주)','주식회사','건설','산업','개발','종합','조경','건기','중기','토건','토목','라인산업개발','신안건설','이팝조경건설','가람조경','개인','반일(오전)','반일(오후)','반일','하루','종일','오전','오후','시간','03W','03LC','06W','06LC','08W','10W','02','002','003','작업','현장','공사','정비','포장','농로','농로포장','하천','제방','블럭','블록','식생블럭','쌓기','터파기','되메우기','평탄','정리','정지','배수로','배수관','수로','용수로','농수로','도로','마을','진입로','상차','운반','철거','벌목','예초','성토','절토','옹벽','석축','관로','매설','상수도','하수도','집수정','기초','콘크리트','아스콘','레미콘','버킷','브레이커','집게','뿌레카','굴착','굴착기','장비','및','에서','성주','성주군','선남면','월항면','초전면','벽진면','대가면','수륜면','가천면','금수면','용암면','고령','칠곡','왜관','김천','구미','대구','달성','합천','경북','08:00 ~ 12:00','13:00 ~ 17:00','07:00 ~ 12:00','13:00 ~ 18:00','07:00 ~ 11:30','12:30 ~ 17:00','08:00~12:00','13:00~17:00','07:00~12:00',':00',':30',' ~ '];
+const SWs=SW.map((w,i)=>[w,i]).sort((a,b)=>b[0].length-a[0].length);
+const bn=(v,n)=>v.toString(2).padStart(n,'0');
+function txtBits(t){let o='';for(let i=0;i<t.length;){const w=SWs.find(x=>t.startsWith(x[0],i));if(w){o+='010'+bn(w[1],7);i+=w[0].length;continue}
+  const n=t.charCodeAt(i),k=SC.indexOf(t[i]);i++;o+=n>=0xAC00&&n<=0xD7A3?'1'+bn(n-0xAC00,14):k>=0?'00'+bn(k,4):n<128?'0110'+bn(n,7):'0111'+bn(n,16)}return o}
+function bitRd(b){let i=0;const get=n=>{if(i+n>b.length)throw Error('short');const v=parseInt(b.slice(i,i+n)||'0',2);i+=n;return v};
+ const chr=()=>get(1)?String.fromCharCode(0xAC00+get(14)):!get(1)?SC[get(4)]:!get(1)?SW[get(7)]:String.fromCharCode(get(get(1)?16:7));
+ return{get,left:()=>b.length-i,text:()=>{let t='';for(;;){const c=chr();if(c==='|')return t;t+=c}}}}
+/* 앞 두 글자는 링크가 잘렸는지 알아보는 검사값 */
+const sum12=t=>{let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))%4093;return h};
+function bitPack(b){b+='1';b+='0'.repeat((6-b.length%6)%6);let t='';for(let i=0;i<b.length;i+=6)t+=B6[parseInt(b.slice(i,i+6),2)];const k=sum12(t);t=B6[k>>6]+B6[k&63]+t;return t.endsWith('-')?t+'.':t}
+function bitOpen(t){t=t.replace(/\.$/,'');const c=t.slice(2);if(!c||[...t].some(x=>!B6.includes(x))||B6.indexOf(t[0])*64+B6.indexOf(t[1])!==sum12(c))throw Error('sum');return bitRd([...c].map(x=>bn(B6.indexOf(x),6)).join('').replace(/10*$/,''))}
+/* 일보 번호 대신 쓰는 짧은 표시(24비트) */
+const tagOf=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;return(h>>>0)&0xffffff};
+const RF=['t','n','r','c','p','w','a','b','h'],DAY0=Date.UTC(2020,0,1);
+function reqShort(p){const f=RF.map(k=>String(p[k]||'').replace(/\|/g,'/')),me=p.z===OLD_ME.biz&&p.y===OLD_ME.tel,day=Math.round((Date.parse(p.d+'T00:00:00Z')-DAY0)/864e5);if(!(day>=0&&day<16384))throw Error('date');
+ return bitPack(bn(tagOf(p.i),24)+bn(Math.floor(Math.random()*64),6)+bn(day,14)+(me?'1':'0')+f.map(x=>x?'1':'0').join('')+f.filter(Boolean).map(x=>txtBits(x+'|')).join('')+(me?'':txtBits(p.z.replace(/\|/g,'/')+'|'+p.y.replace(/\|/g,'/')+'|')))}
+function reqOpen(t){const r=bitOpen(t),p={k:r.get(24)};r.get(6);p.d=new Date(DAY0+r.get(14)*864e5).toISOString().slice(0,10);const me=r.get(1),on=RF.map(()=>r.get(1));RF.forEach((k,i)=>p[k]=on[i]?r.text():'');if(me){p.z=OLD_ME.biz;p.y=OLD_ME.tel}else{p.z=r.text();p.y=r.text()}return p}
+/* 서명 획: 모양을 정하는 점만 남기고(오차 약 1칸 = 600칸 중 3칸) 점 사이 거리만 적는다 */
+function thin(a,e=0.9){if(a.length<3)return a;const[x,y]=a[0],[u,v]=a[a.length-1],L=Math.hypot(u-x,v-y);let m=0,k=0;for(let i=1;i<a.length-1;i++){const[c,d]=a[i],s=L?Math.max(0,Math.min(1,((c-x)*(u-x)+(d-y)*(v-y))/L/L)):0,g=Math.hypot(c-x-s*(u-x),d-y-s*(v-y));if(g>m){m=g;k=i}}return m<=e?[a[0],a[a.length-1]]:[...thin(a.slice(0,k+1),e).slice(0,-1),...thin(a.slice(k),e)]}
+const zz=v=>v<0?-2*v-1:2*v,rice=(v,k)=>'1'.repeat(v>>k)+'0'+(k?bn(v&((1<<k)-1),k):'');
+const skPts=st=>st.map(s=>thin(s.map(([x,y])=>[Math.max(0,Math.min(200,Math.round(x/3))),Math.max(0,Math.min(73,Math.round(y/3)))]).filter((q,i,a)=>!i||q[0]!==a[i-1][0]||q[1]!==a[i-1][1])));
+function skBits(ss){const best=j=>{let r=0,m=1e9;for(let k=0;k<7;k++){let n=0;ss.forEach(s=>s.forEach((q,i)=>{if(i)n+=(zz(q[j]-s[i-1][j])>>k)+1+k}));if(n<m){m=n;r=k}}return r},a=best(0),b=best(1);
+ return bn(a,3)+bn(b,3)+rice(ss.length,1)+ss.map(s=>rice(s.length,3)+bn(s[0][0],8)+bn(s[0][1],7)+s.slice(1).map((q,i)=>rice(zz(q[0]-s[i][0]),a)+rice(zz(q[1]-s[i][1]),b)).join('')).join('')}
+function skOpen(r){const un=k=>{let q=0;while(r.get(1))q++;return(q<<k)+(k?r.get(k):0)},uz=k=>{const v=un(k);return v&1?-(v+1)/2:v/2},a=r.get(3),b=r.get(3),n=un(1),out=[];for(let i=0;i<n;i++){const m=un(3),s=[[r.get(8),r.get(7)]];while(s.length<m){const l=s[s.length-1];s.push([l[0]+uz(a),l[1]+uz(b)])}out.push(s)}return out}
+/* 남긴 점들을 지나는 부드러운 선 */
+function skPng(ss){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
+ ss.forEach(s=>{const P=s.map(q=>[q[0]*3,q[1]*3]);g.beginPath();g.moveTo(...P[0]);if(P.length<2)g.lineTo(...P[0]);
+  for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],d=P[i+1],e=P[i+2]||d,L=Math.hypot(d[0]-b[0],d[1]-b[1]),h=(u,v)=>{const x=v[0]-u[0],y=v[1]-u[1],m=Math.hypot(x,y)||1,z=Math.min(L/3,m/6);return[x/m*z,y/m*z]},p=h(a,d),q=h(b,e);g.bezierCurveTo(b[0]+p[0],b[1]+p[1],d[0]-q[0],d[1]-q[1],d[0],d[1])}g.stroke()});return c.toDataURL('image/png')}
 let reqAt=0;
 const reqGo=e=>{if(Date.now()-reqAt<2000){e.preventDefault();return}const o=read(),n=o.phone.replace(/[^\d+]/g,'');
  if(!o.company){e.preventDefault();say('회사명을 넣어 주세요');return}
  if(!n){e.preventDefault();say('담당자 휴대폰을 넣어 주세요');return}
  if(!TEL){e.preventDefault();say('등록 탭의 내 정보에 전화번호를 먼저 넣어 주세요');return}
- const r=enc({i:curId(),d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL,q:Date.now().toString(36)});
- const body=`[작업확인서 서명 요청] ${o.date} ${o.company}\n아래 링크를 열어 내용을 확인하고 서명해 주세요.\n${baseUrl()}#r=${r}\n${BIZ} ${TEL}`;
+ if(!o.date){e.preventDefault();say('날짜를 넣어 주세요');return}
+ const id=curId(),pk={i:id,d:o.date,t:o.type,n:o.num,r:o.driver,c:o.company,p:o.place,w:o.work,a:o.time1,b:o.time2,h:o.hours,z:BIZ,y:TEL};
  const q=$('reqsms'),top=q.getBoundingClientRect().top;let moved=false;addEventListener('touchstart',()=>{moved=true},{once:true,passive:true});
  const hold=()=>{if(moved)return;const d=q.getBoundingClientRect().top-top;if(Math.abs(d)>2)scrollBy(0,d)};
  reqAt=Date.now();
  if(!editId){noArch=true;$('f').requestSubmit();noArch=false}
+ /* 짧은 링크는 이 휴대폰 장부에 일보가 있어야 서명이 들어간다. 저장이 안 됐으면 내용이 다 든 긴 링크로 보낸다 */
+ let h='';try{if(logs.some(l=>l.id===id))h='#R'+reqShort(pk)}catch(x){}
+ if(!h)h='#r='+enc({...pk,q:Date.now().toString(36)});
+ const body=`[작업확인서 서명 요청]\n${o.date} ${o.company}\n아래를 터치해서 서명해 주세요.\n${BIZ}\n${baseUrl()}${h}`;
  e.preventDefault();const a=el('a','');a.href=`sms:${n}?&body=${encodeURIComponent(body)}`;a.hidden=true;document.body.append(a);a.click();a.remove();
  hold();[50,300,800].forEach(t=>setTimeout(hold,t))};
 /* 손을 떼는 순간 바로 처리: 키보드가 닫히며 화면이 움직여 첫 번째 누름이 사라지는 것을 막는다 */
@@ -1001,12 +1038,12 @@ const reqGo=e=>{if(Date.now()-reqAt<2000){e.preventDefault();return}const o=read
  q.addEventListener('touchend',e=>{const t=e.changedTouches[0],s=s0;s0=null;if(!s||!e.cancelable||Date.now()-s[2]>800||Math.hypot(t.clientX-s[0],t.clientY-s[1])>12)return;e.preventDefault();reqGo(e)});
  q.addEventListener('click',reqGo)}
 
-function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
+function signView(r,short){let p;try{p=short?reqOpen(r):dec(r)}catch(e){document.body.textContent='링크가 올바르지 않습니다. 다시 받아 주세요.';return}
  const biz=p.z??OLD_ME.biz,tel=p.y||OLD_ME.tel;
  document.body.classList.add('signing');const v=$('signview');v.hidden=false;
  const mk=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
  v.append(mk('h1','작업확인서'),mk('p','내용을 확인하고 아래 칸에 손가락으로 서명해 주세요.','mut'));
- let own=null;try{own=JSON.parse(localStorage.getItem('worklogs')||'{}')[p.i]}catch(e){}
+ let own=null;try{const all=JSON.parse(localStorage.getItem('worklogs')||'{}');own=short?all[Object.keys(all).find(i=>!all[i].kind&&all[i].date===p.d&&tagOf(i)===p.k)]:all[p.i]}catch(e){}
  if(own){const n=mk('div',null,'item');n.id='ownnote';n.append(mk('b',own.sign?'이미 서명을 받은 확인서입니다':'내가 보낸 서명 요청입니다'),mk('div',own.sign?'작업일보에서 서명된 확인서를 볼 수 있습니다.':'서명을 받으려면 거래처가 보낸 [서명 완료] 문자의 링크를 누르세요.'));
   const bk=mk('button','작업일보로 가기','p');bk.type='button';bk.style.marginTop='8px';bk.onclick=()=>{history.replaceState(null,'',location.pathname);location.reload()};n.append(bk);v.append(n)}
  const tb=mk('table'),hrs=[hoursText({hours:p.h,time1:p.a,time2:p.b}),ranges({time1:p.a,time2:p.b})].filter(Boolean).join(' / ');
@@ -1022,28 +1059,29 @@ function signView(r){let p;try{p=dec(r)}catch(e){document.body.textContent='링�
  let mine=null,ver=0,want=false,kept=0;const keepOnce=()=>{if(kept!==ver){kept=ver;saveFile(mine,fname())}keep.hidden=false};const fname=()=>`작업확인서_${p.d}_${String(p.c||'').replace(/[\\/:*?"<>|#%\s]/g,'')}_서명_${hms()}.png`;
  const keep=mk('button','저장이 안 됐을 때만 다시 저장');keep.type='button';keep.id='sigkeep';keep.style.marginTop='8px';keep.hidden=true;keep.onclick=()=>{if(mine)saveFile(mine,fname())};
  const prep=async()=>{const n=++ver;mine=null;want=false;keep.hidden=true;if(!st.length)return;
-  const cv=await makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:strokesToPng(bytes())});
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(!box.hidden&&ios){pic.src=URL.createObjectURL(blob);pic.hidden=false}if(want){want=false;keepOnce()}}};
+  const cv=await makeImage({date:p.d,type:p.t,num:p.n,driver:p.r,company:p.c,place:p.p,work:p.w,time1:p.a,time2:p.b,hours:p.h,sign:short?skPng(skPts(st)):strokesToPng(bytes())});
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(n===ver){mine=blob;if(ios&&!box.hidden){pic.src=URL.createObjectURL(blob);pic.hidden=false}if(want){want=false;keepOnce()}}};
  const upd=()=>{prep().catch(()=>{});send.classList.toggle('dis',!st.length);if(!st.length){send.removeAttribute('href');return}
-  const body=`[서명 완료] ${p.d} ${p.c}\n이 링크를 누르면 서명이 확인서에 들어갑니다.\n${baseUrl()}#s=${b64e(bytes())}.${r}`;
+  const link=short?'#S'+bitPack(bn(p.k,24)+skBits(skPts(st))):`#s=${b64e(bytes())}.${r}`;
+  const body=`[서명 완료] ${p.d} ${p.c}\n${baseUrl()}${link}\n서명이 끝났습니다.${ios?'':' 서명한 확인서 사진은 서명하신 분 갤러리에 저장됩니다.'}`;
   send.href=`sms:${tel.replace(/\D/g,'')}?&body=${encodeURIComponent(body)}`};
  c.onpointerup=c.onpointercancel=()=>{if(d){d=false;upd()}};
  const clr=mk('button','서명 지우기');clr.type='button';clr.style.marginTop='6px';clr.onclick=()=>{g.clearRect(0,0,600,220);st=[];upd()};
- /* 누르면 저장 안내를 약 3초 보여 준 뒤 문자 앱을 연다. 아이폰은 자동 저장이 안 되므로 그림을 길게 눌러 저장하게 한다 */
+ /* 누르면 확인서를 저장하고 바로 문자 앱을 연다. 끝났다는 안내는 문자 끝줄과, 돌아왔을 때의 화면에 나온다. 아이폰은 자동 저장이 안 되므로 그림을 길게 눌러 저장하게 한다 */
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const box=mk('div'),card=mk('div',null,'item'),ttl=mk('b'),txt=mk('p'),pic=mk('img'),go=mk('a','문자 보내기','btn p'),shut=mk('button','닫기');box.id='sigdone';box.hidden=true;box.setAttribute('role','dialog');go.id='siggo';shut.type='button';shut.style.marginTop='8px';pic.alt='서명한 확인서';pic.hidden=true;
  card.append(ttl,txt,pic,go,keep,shut);box.append(card);let tm=0,left=false;
- const stop=()=>{clearTimeout(tm);tm=0},after=()=>{stop();if(!left){ttl.textContent='문자 앱이 안 열렸나요?';txt.textContent='[문자 보내기]를 눌러 주세요.';return}
-  ttl.textContent='서명이 끝났습니다';txt.textContent='문자를 보내셨으면 [닫기]를 누르세요. 더 하실 일은 없습니다.'+(ios?' 확인서는 아래 그림을 길게 누르면 저장할 수 있습니다.':'');
+ const stop=()=>{clearTimeout(tm);tm=0},after=()=>{stop();box.hidden=false;if(!left){ttl.textContent='문자 앱이 안 열렸나요?';txt.textContent='[문자 보내기]를 눌러 주세요.';return}
+  ttl.textContent='✓ 서명이 끝났습니다';txt.textContent=ios?'문자를 보내셨으면 [닫기]를 누르세요. 확인서는 아래 그림을 길게 누르면 저장할 수 있습니다.':'서명한 확인서 사진은 갤러리에 저장됩니다. 문자를 보내셨으면 [닫기]를 누르세요.';
   go.textContent='문자를 못 보냈으면 다시 열기';go.className='btn';go.style.cssText='background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:8px';shut.className='p';shut.style.marginTop='0';card.insertBefore(shut,go)};
- let opened=0;go.addEventListener('click',e=>{stop();if(Date.now()-opened<2500){e.preventDefault();return}opened=Date.now();setTimeout(after,1500)});shut.onclick=()=>{stop();box.hidden=true};
- document.addEventListener('visibilitychange',()=>{if(!box.hidden&&document.hidden){left=true;after()}});
- const show=()=>{stop();left=false;go.textContent='문자 보내기';go.className='btn p';go.style.cssText='';shut.className='';shut.style.marginTop='8px';card.append(shut);go.href=send.href;box.hidden=false;
-  if(ios){ttl.textContent='확인서를 사진에 저장하세요';txt.textContent='아래 그림을 길게 누르면 사진에 저장할 수 있습니다. 그다음 [문자 보내기]를 눌러 주세요.';keep.hidden=true;if(mine){pic.src=URL.createObjectURL(mine);pic.hidden=false}return}
-  ttl.textContent='서명한 확인서가 이 휴대폰에 자동 저장됩니다';txt.textContent='갤러리나 내 파일의 다운로드에서 볼 수 있습니다. 잠시 뒤 문자 앱이 열리면 [보내기]를 눌러 주세요.';
-  tm=setTimeout(()=>{tm=0;if(!box.hidden&&!document.hidden)go.click()},3000)};
- send.addEventListener('click',e=>{e.preventDefault();if(!st.length){say('먼저 서명해 주세요');return}if(!ios){if(mine)keepOnce();else want=true}show()});
- v.append(c,clr,send,box,mk('p',ios?'문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.':'서명한 확인서는 이 휴대폰에도 자동 저장됩니다. 문자 앱이 열리면 [보내기]만 누르세요.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
+ let opened=0,sent=false;go.addEventListener('click',e=>{stop();if(Date.now()-opened<2500){e.preventDefault();return}opened=Date.now();sent=true;setTimeout(()=>{if(sent)after()},1500)});shut.onclick=()=>{stop();sent=false;box.hidden=true};
+ document.addEventListener('visibilitychange',()=>{if((sent||!box.hidden)&&document.hidden){left=true;after()}});
+ const show=()=>{stop();left=false;go.textContent='문자 보내기';go.className='btn p';go.style.cssText='';shut.className='';shut.style.marginTop='8px';card.append(shut);go.href=send.href;
+  if(ios){box.hidden=false;ttl.textContent='확인서를 사진에 저장하세요';txt.textContent='아래 그림을 길게 누르면 사진에 저장할 수 있습니다. 그다음 [문자 보내기]를 눌러 주세요.';keep.hidden=true;if(mine){pic.src=URL.createObjectURL(mine);pic.hidden=false}return}
+  /* 그림 저장이 먼저 시작되도록 아주 잠깐 뒤에 연다 */
+  tm=setTimeout(()=>{tm=0;if(!document.hidden)go.click()},400)};
+ send.addEventListener('click',e=>{e.preventDefault();if(!st.length){say('먼저 서명해 주세요');return}if(tm||Date.now()-opened<2500)return;if(!ios){if(mine)keepOnce();else want=true}show()});
+ v.append(c,clr,send,box,mk('p',ios?'문자 앱이 열리면 [보내기]만 누르세요. 그러면 서명이 전달됩니다.':'문자 앱이 열리면 [보내기]만 누르세요.','mut'),mk('p',`${biz} ${tel}`,'mut'))}
 
 function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.height=220;const g=c.getContext('2d');g.lineWidth=4;g.lineCap=g.lineJoin='round';g.strokeStyle='#000';
  let pts=[];const flush=()=>{if(pts.length){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
@@ -1051,7 +1089,16 @@ function strokesToPng(u){const c=document.createElement('canvas');c.width=600;c.
    const l=pts[pts.length-1];g.lineTo(l[0],l[1]);g.stroke();pts=[]}};
  for(let i=0;i<u.length;){if(u[i]===255){flush();i++;continue}pts.push([u[i]*3,u[i+1]*3]);i+=2}flush();return c.toDataURL('image/png')}
 
-async function applySig(h){let sg,p;
+/* 짧은 서명 완료 링크 */
+async function applyShort(t){let r,k,sg;
+ try{r=bitOpen(t);k=r.get(24);sg=skPng(skOpen(r))}catch(e){say('서명 링크가 올바르지 않습니다. 문자의 링크를 다시 눌러 주세요');return}
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const hit=logs.filter(l=>tagOf(l.id)===k),old=hit.find(l=>!l.sign)||hit[0];
+ if(!old){$('state').textContent='서명을 넣을 일보를 찾지 못했습니다. 서명 요청을 보낸 휴대폰의 작업일보에서 링크를 열어 주세요. 일보를 지웠다면 다시 요청해야 합니다.';$('state').hidden=false;tab(1);scrollTo(0,0);say('이 휴대폰 장부에 없는 일보입니다');return}
+ const{id,...rest}=old,o={...rest,sign:sg};
+ try{await store.put(id,o)}catch(e){say('저장 실패. 링크를 다시 눌러 주세요');return}
+ editId=id;fill(o);$('save').textContent='수정 저장';tab(1);scrollTo(0,0);say(`${o.company} 서명을 받아 저장했습니다`);archive(id,o)}
+async function applySig(h){if(h[0]==='S')return applyShort(h.slice(1));let sg,p;
  try{const[a,r]=h.split('.');sg=strokesToPng(b64d(a));p=dec(r)}catch(e){say('서명 링크가 올바르지 않습니다');return}
  try{history.replaceState(null,'',location.pathname)}catch(e){}
  const old=logs.find(l=>l.id===p.i);let o;
@@ -1060,9 +1107,11 @@ async function applySig(h){let sg,p;
  try{await store.put(p.i,o)}catch(e){say('저장 실패. 링크를 다시 눌러 주세요');return}
  editId=p.i;fill(o);$('save').textContent='수정 저장';tab(1);scrollTo(0,0);
  say(`${o.company} 서명을 받아 저장했습니다${old?'':' (금액은 입력해 주세요)'}`);archive(p.i,o)}
-addEventListener('hashchange',()=>{if(/^#[rs]=/.test(location.hash))location.reload()});
+addEventListener('hashchange',()=>{if(/^#([rs]=|[RS])/.test(location.hash))location.reload()});
 if(location.hash.startsWith('#r='))signView(location.hash.slice(3));
+else if(location.hash.startsWith('#R'))signView(location.hash.slice(2),true);
 else if(location.hash.startsWith('#s='))pendingSig=location.hash.slice(3);
+else if(location.hash.startsWith('#S'))pendingSig=location.hash.slice(1);
 
 /* 확인서 모아서 보내기 */
 const bpicked=new Set();
