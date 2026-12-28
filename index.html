@@ -49,7 +49,7 @@ canvas{display:block;width:100%;aspect-ratio:600/220;background:#fff;border:1px 
 #signgo{display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:#fff6d2;min-height:62px;padding:3px;margin:0;color:#111}#signgo.on{background:#fff}#signgo img{display:block;height:56px;max-width:100%}
 #dtw{position:relative;width:max-content;max-width:100%;margin:9px auto 0}#dtx{display:block;border:1px dashed #a8903c;border-radius:8px;padding:6px 14px;font-size:18px;white-space:nowrap}#date{position:absolute;inset:0;height:100%;opacity:0;padding:0;margin:0}#pbiz{text-align:center;font-size:21px;font-weight:700;line-height:1.3;margin-top:7px;overflow-wrap:anywhere}#ptel{text-align:center;font-size:16px}
 #signbox{position:fixed;inset:0;z-index:65;height:100dvh;background:#fff;color:#111;display:flex;flex-direction:column;gap:10px;padding:14px 14px 18px;touch-action:none;-webkit-user-select:none;user-select:none}#signbox>b{text-align:center;font-size:20px}#signbox .sw{position:relative;flex:1;min-height:0}#sign{position:absolute;inset:0;height:100%;aspect-ratio:auto;border:2px dashed #aaa;border-radius:12px}#signbox .row{flex:none}#signbox .row button{padding:15px 4px;font-size:18px;background:#fff;color:#111;margin:0}#signbox .row .p{background:var(--acc)}body.sgn{overflow:hidden}
-.sug .sgk{display:grid;grid-template-columns:3fr 2fr;border-bottom:1px solid var(--line)}.sug .sgk button{border:0;font-size:15px;font-weight:600;padding:13px 10px;background:var(--bg);color:var(--ink)}.sug .sgk button+button{border-left:1px solid var(--line);text-align:center}.sug .sgk button:only-child{grid-column:1/-1}
+.sug .sgk{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.sug .sgk button{border:0;text-align:center;font-size:16px;font-weight:600;padding:13px 4px;background:var(--bg);color:var(--ink)}.sug .sgk button+button{border-left:1px solid var(--line)}#bizpick{margin-top:8px}#bizpick button{padding:12px 6px;overflow-wrap:anywhere}#bizpick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 main>h1{display:none}
 .sgw{position:relative}.sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--card);border:2px solid var(--ink);border-radius:10px;max-height:290px;overflow-y:auto;box-shadow:0 8px 22px rgba(0,0,0,.28)}.sug button{display:block;width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:13px 14px;font-size:17px;font-weight:500;background:none}.sug button:last-child{border-bottom:0}
 #ratebox .chips{margin-bottom:10px}#ratebox .chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}#ratebox .rt{display:grid;grid-template-columns:76px minmax(0,1fr) 48px;gap:8px;align-items:center;margin-bottom:8px}#ratebox .rt button{padding:0;height:48px}#ratebox .rt input{text-align:right}#ratebox .rh{margin-bottom:2px;font-size:15px}
@@ -132,7 +132,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 </div></div>
 <button type="button" id="exgo" class="fgo" aria-expanded="false"></button>
 <div id="exbox" class="fob" hidden></div>
-<div id="signbox" role="dialog" aria-label="서명" hidden><b>여기에 서명해 주세요</b><div class="sw"><canvas id="sign"></canvas></div><div class="row"><button type="button" id="clear">지우기</button><button type="button" id="signno">취소</button><button type="button" id="signok" class="p">다 됐음</button></div></div>
+<div id="signbox" role="dialog" aria-label="서명" hidden><b>여기에 서명해 주세요</b><div class="sw"><canvas id="sign"></canvas></div><div class="row"><button type="button" id="clear">지우기</button><button type="button" id="signno">취소</button><button type="button" id="signok" class="p">확인</button></div></div>
 <div class="row bar"><button type="button" id="new">새로 쓰기</button><button class="p" id="save" disabled>저장</button></div>
 <label class="chk"><input type="checkbox" id="autodl"> 저장할 때 확인서 그림을 휴대폰에도 저장</label>
 <button type="button" id="make" style="margin-top:8px">확인서 그림 만들기</button>
@@ -169,6 +169,7 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 </div>
 <h2 data-f="stm" data-i="🧾" class="k3">거래명세표</h2>
 <div class="row"><select id="fc" aria-label="회사"></select><select id="fp" aria-label="현장"></select></div>
+<div id="bizpick" hidden><label>공급하는 사업자</label><div class="row"></div></div>
 <label><input type="checkbox" id="vat" style="width:auto" checked> 세액 10% 계산해서 넣기</label>
 <div id="spick"></div>
 <label for="sitem">명세표 품목 칸에 쓸 내용</label>
@@ -198,6 +199,16 @@ nav{gap:6px}nav button{padding-left:2px;padding-right:2px;white-space:nowrap}
 <label for="saddr">사업장 주소 (거래명세표용, 없으면 비움)</label><input id="saddr">
 <label>도장 (거래명세표 성명 옆에 찍힙니다)</label><div id="stbox" class="item" hidden style="text-align:center"><img id="stimg" alt="도장" style="width:110px;height:110px;object-fit:contain;background:#fff;border-radius:8px"></div>
 <label class="btn" id="stlab" style="background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:0">도장 사진 고르기<input type="file" id="stin" accept="image/*" hidden></label><button type="button" id="stdel" style="margin-top:8px" hidden>도장 지우기</button>
+<details id="biz2box" style="margin-top:14px"><summary style="font-size:18px;font-weight:700;padding:8px 0"></summary>
+<p class="mut" style="font-size:15px;margin:4px 0 0">거래명세표를 만들 때 둘 중에서 고릅니다. 작업확인서에는 위의 상호가 나옵니다.</p>
+<label for="b2biz">상호</label><input id="b2biz">
+<label for="b2name">성명</label><input id="b2name">
+<label for="b2tel">전화번호</label><input id="b2tel" type="tel">
+<label for="b2fax">팩스 (없으면 비움)</label><input id="b2fax" type="tel">
+<label for="b2sno">사업자 등록번호</label><input id="b2sno">
+<label for="b2saddr">사업장 주소</label><input id="b2saddr">
+<label>도장</label><div id="stbox2" class="item" hidden style="text-align:center"><img id="stimg2" alt="둘째 사업자 도장" style="width:110px;height:110px;object-fit:contain;background:#fff;border-radius:8px"></div>
+<label class="btn" id="stlab2" style="background:var(--card);border:1px solid var(--line);color:var(--ink);margin-top:0">도장 사진 고르기<input type="file" id="stin2" accept="image/*" hidden></label><button type="button" id="stdel2" style="margin-top:8px" hidden>도장 지우기</button></details>
 <h2 data-f="rate" data-i="💵" class="k1">일대 정하기</h2>
 <div id="ratebox"></div>
 <h2 data-f="equip" data-i="🚜" class="k3">내 장비</h2>
@@ -283,8 +294,10 @@ function signDone(){if(skSt.length)signature=skImage(skSt);else if(!skOld&&signW
 let signWiped=false;
 $('signgo').onclick=()=>{document.activeElement?.blur?.();signWiped=false;signFold(true)};
 function showSign(s){signature=s||'';signCell()}
-$('clear').onclick=()=>{skSt=[];skOld=null;signWiped=true;padDraw()};
-$('signno').onclick=()=>signFold(false);$('signok').onclick=signDone;
+/* 서명을 긋자마자 누르거나 손가락이 조금 미끄러지면 휴대폰이 '누름'을 버린다. 손을 떼는 순간 바로 받고, 뒤따라오는 누름은 막아 밑의 [저장]이 눌리지 않게 한다 */
+function press(b,fn){b.onclick=fn;b.addEventListener('touchend',e=>{const t=e.changedTouches[0],r=b.getBoundingClientRect(),z=24;if(e.cancelable)e.preventDefault();if(t.clientX<r.left-z||t.clientX>r.right+z||t.clientY<r.top-z||t.clientY>r.bottom+z)return;fn();navSync()},{passive:false})}
+press($('clear'),()=>{skSt=[];skOld=null;signWiped=true;padDraw()});
+press($('signno'),()=>signFold(false));press($('signok'),()=>signDone());
 
 /* 작성 화면의 접는 칸. 손으로 편 것(hand)만 뒤로 가기가 닫는다 */
 const FO={mo:{on:false,hand:false},ex:{on:false,hand:false}};
@@ -373,35 +386,41 @@ const exForm={};
  exForm.flush=()=>f.go(true);$('exbox').append(l,...f.els)})();
 
 /* 전에 적은 것 고르기: 칸을 누르면 무엇이 적혀 있든 최근 것부터 나오고, 글자를 치면 그 글자가 든 것만 남는다 */
-/* 첫 번째 누름은 목록만(자판 없음), 목록이 나온 채로 칸을 다시 누르면 자판. 길게 누르면 그 줄 삭제. 지운 것(sughide)은 목록에만 안 나오고 기록은 그대로다 */
+/* 첫 번째 누름은 목록만(자판 없음). 칸을 다시 누르면 목록은 사라지고 자판이 올라오며 칸이 빈다(전에 적힌 글은 back에). 그때는 [그대로 두기·고치기·지우기] 한 줄만 나온다.
+   길게 누르면 그 줄 삭제. 지운 것(sughide)은 목록에만 안 나오고 기록은 그대로다 */
 const sugRest=[],sugHid=id=>lsJ('sughide',{})[id]||[],sugHide=(id,a)=>lsP('sughide',{...lsJ('sughide',{}),[id]:[...new Set([...sugHid(id),...a])]});
 /* 새로 적어 저장한 것은 지웠던 것이라도 다시 나온다 */
 function sugShow(o,old){for(const id of['place','company','work','time1','time2','driver']){const h=sugHid(id),v=o[id];if(v&&h.includes(v)&&v!==old?.[id])lsP('sughide',{...lsJ('sughide',{}),[id]:h.filter(x=>x!==v)})}}
 /* o.use: 고른 줄을 칸에 그대로 넣지 않고 따로 처리한다(장비). o.nodel: 목록에서 지우지 않는다 */
-function sugOn(id,list,many,o={}){const i=$(id),box=el('div','','sug');box.hidden=true;i.after(box);let typed=false,old=false,kb=false,moved=false;
- /* many: 적혀 있는 것 뒤에 쉼표로 이어 붙인다. 앞 일보에서 따라온 글(old)은 바꿔 넣는다 */
+function sugOn(id,list,many,o={}){const i=$(id),box=el('div','','sug');box.hidden=true;i.after(box);let old=false,kb=false,moved=false;
+ /* many: 적혀 있는 것 뒤에 쉼표로 이어 붙인다. 앞 일보에서 따라온 글(old)은 바꿔 넣는다. kb: 자판으로 적는 중 */
  const parts=()=>i.value.split(/[,\n]/).map(x=>x.trim()),items_=t=>{const h=new Set(sugHid(id));return[...new Set(list(t).map(x=>String(x||'').trim()).filter(x=>x&&!h.has(x)))]};
- const pick=x=>{if(!many||old||!i.value.trim())return x;const p=parts(),had=i.value.trimEnd();if(typed){p.pop();return[...p.filter(Boolean),x].join(', ')}return had.replace(/,$/,'')+', '+x};
+ const pick=x=>!many||old||!i.value.trim()?x:i.value.trimEnd().replace(/,$/,'')+', '+x;
  const rest=()=>{if(document.activeElement!==i)i.inputMode=items_().length?'none':''};sugRest.push(rest);
- const draw=keep=>{const y=keep?box.scrollTop:0,all=i.value.trim(),v=many&&!old?parts().pop():all,has=many&&!old?parts():[],a=items_(typed&&!!v).filter(x=>x!==all&&!has.includes(x)&&(!typed||!v||x.includes(v))).slice(0,30);
-  const row=x=>{const b=el('button',x);b.type='button';b.tabIndex=-1;b.onclick=()=>{if(b.classList.contains('dl')){sugHide(id,[x]);draw(true);return}if(box.querySelector('.dl')){draw(true);return}const u=back[id];delete back[id];if(o.use){if(u!==undefined)i.value=u;o.use(x);box.hidden=true;typed=old=false;i.blur();return}i.value=pick(x);box.hidden=true;typed=old=false;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));box.hidden=true;i.blur()};if(!o.nodel)hold(b,()=>{draw(true);const c=[...box.querySelectorAll('button')].find(q=>q.textContent===x);if(c){c.classList.add('dl');c.textContent=x+'  ·  삭제'}});return b};
-  const all_=el('button','목록 전체 삭제','sgd');all_.type='button';all_.tabIndex=-1;all_.onclick=()=>{if(!all_.dataset.ok){all_.dataset.ok='1';all_.textContent='한 번 더 누르면 모두 지웁니다 (작업 기록은 그대로)';return}sugHide(id,items_(true));box.hidden=true;i.blur();say('목록을 비웠습니다. 새로 적는 것부터 다시 쌓입니다')};
-  const bk=[];if(id in back){const r=el('div','','sgk'),f=el('button','✎ 전에 적은 글 고치기'),z=el('button','비워 두기');f.type=z.type='button';f.tabIndex=z.tabIndex=-1;
-   f.onclick=()=>{i.value=back[id];delete back[id];typed=true;old=false;i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}draw()};
-   z.onclick=()=>{delete back[id];i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));box.hidden=true;i.blur()};r.append(f,...(i.required?[]:[z]));bk.push(r)}
-  box.replaceChildren(...(a.length&&!kb?[el('div','여기 없으면 칸을 한 번 더 눌러 적으세요','sgh')]:[]),...bk,...a.map(row),...(a.length>1&&!typed&&!o.nodel?[all_]:[]));box.hidden=!a.length&&!bk.length;fit();box.scrollTop=y};
+ const B=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.tabIndex=-1;b.onclick=fn;return b},shut=()=>{box.hidden=true;i.blur()},tell=()=>['input','change'].forEach(k=>i.dispatchEvent(new Event(k,{bubbles:true})));
+ const row=x=>{const b=B(x,()=>{if(b.classList.contains('dl')){sugHide(id,[x]);draw(true);return}if(box.querySelector('.dl')){draw(true);return}if(o.use)o.use(x);else{i.value=pick(x);tell()}old=false;shut()});if(!o.nodel)hold(b,()=>{draw(true);const c=[...box.querySelectorAll('button')].find(q=>q.textContent===x);if(c){c.classList.add('dl');c.textContent=x+'  ·  삭제'}});return b};
+ const draw=keep=>{const y=keep?box.scrollTop:0,all=i.value.trim(),has=many&&!old?parts():[],a=items_().filter(x=>x!==all&&!has.includes(x)).slice(0,30);
+  const all_=B('목록 전체 삭제',()=>{if(!all_.dataset.ok){all_.dataset.ok='1';all_.textContent='한 번 더 누르면 모두 지웁니다 (작업 기록은 그대로)';return}sugHide(id,items_(true));shut();say('목록을 비웠습니다. 새로 적는 것부터 다시 쌓입니다')},'sgd');
+  box.replaceChildren(el('div','여기 없으면 칸을 한 번 더 눌러 적으세요','sgh'),...a.map(row),...(a.length>1&&!o.nodel?[all_]:[]));box.hidden=!a.length;fit();box.scrollTop=y};
+ /* 자판이 올라온 뒤: 전에 적힌 글이 있었으면 그것을 어떻게 할지만 묻는다 */
+ const ask=()=>{if(!(id in back)){box.hidden=true;return}const r=el('div','','sgk');
+  r.append(B('그대로 두기',()=>shut()),B('고치기',()=>{i.value=back[id];delete back[id];box.hidden=true;i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}),...(i.required?[]:[B('지우기',()=>{delete back[id];i.value='';tell();shut()})]));box.replaceChildren(r);box.hidden=false;fit()};
  /* 칸 아래 남은 자리만큼 펴고, 자리가 모자라면 화면을 조금 올린다 */
  const fit=()=>{if(box.hidden)return;const V=window.visualViewport,H=(V?V.height+V.offsetTop:innerHeight)-12,b=i.getBoundingClientRect().bottom+4;let r=H-b;if(!kb&&r<300&&!moved){moved=true;const y=scrollY;scrollBy(0,300-r);r+=scrollY-y}box.style.maxHeight=Math.max(150,Math.min(460,r))+'px'};
  /* 자판이 올라올 때는 새로 적으려는 것이라 칸을 비운다. 아무것도 안 적고 나가면 blur에서 되돌린다 */
- const empty=()=>{if(i.value.trim()&&!(id in back)){back[id]=i.value;i.value=''}},keys=()=>{kb=true;i.inputMode='';i.blur();i.focus();old=false;typed=false;empty();draw()};
+ const type=()=>{kb=true;old=false;if(i.value.trim()&&!(id in back)){back[id]=i.value;i.value=''}ask()},keys=()=>{kb=true;i.inputMode='';i.blur();i.focus();type()};
  box.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});box.addEventListener('mousedown',e=>e.preventDefault());
  /* 목록이 짧아 밀 것이 없을 때도 뒤 화면이 따라 움직이지 않게 */
  box.addEventListener('touchmove',e=>{if(box.scrollHeight<=box.clientHeight+1&&e.cancelable)e.preventDefault()},{passive:false});
- i.addEventListener('pointerdown',rest);
- i.addEventListener('focus',()=>{if(kb)return;typed=false;moved=false;old=!!i.dataset.old;delete i.dataset.old;if(!items_().length){kb=true;empty()}draw()});
- let t0=0;i.addEventListener('focus',e=>{t0=e.timeStamp});i.addEventListener('click',e=>{if(document.activeElement!==i)return;if(!kb&&i.inputMode==='none'&&e.timeStamp-t0>250){keys();return}if(box.hidden){typed=false;draw()}});
- i.addEventListener('blur',()=>{if(id in back){i.value=back[id];delete back[id]}});
- i.addEventListener('input',()=>{delete back[id];typed=true;old=false;if(document.activeElement===i)draw()});i.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==i){box.hidden=true;kb=false;rest()}},200));i.addEventListener('keydown',e=>{if(e.key==='Escape')box.hidden=true});window.visualViewport?.addEventListener('resize',()=>{if(kb)fit()})}
+ let t0=0;i.addEventListener('pointerdown',rest);
+ i.addEventListener('focus',e=>{t0=e.timeStamp;if(kb)return;moved=false;old=!!i.dataset.old;delete i.dataset.old;if(items_().length)draw();else type()});
+ i.addEventListener('click',e=>{if(document.activeElement!==i||kb)return;if(i.inputMode==='none'&&e.timeStamp-t0>250)keys();else if(box.hidden)draw()});
+ /* 다른 앱에 다녀오느라 칸을 떠난 때(activeElement는 그대로)에도 되돌리고 닫는다. 새로 적은 글이 있으면 그것이 먼저다 */
+ i.addEventListener('blur',()=>{if(id in back){if(!i.value.trim())i.value=back[id];delete back[id]}if(kb)box.hidden=true;setTimeout(()=>{if(document.activeElement!==i){box.hidden=true;kb=false;rest()}},200)});
+ i.addEventListener('input',()=>{delete back[id];old=false;kb=true;box.hidden=true});i.addEventListener('keydown',e=>{if(e.key==='Escape')box.hidden=true});window.visualViewport?.addEventListener('resize',()=>{if(kb)fit()})}
+/* 종이의 어느 칸이든 열려 있는지, 그 칸을 닫기 (뒤로 가기에서 쓴다) */
+const cellOn=()=>!$('f').hidden&&!!document.activeElement?.closest?.('#paper .sgw');
+function cellOff(){document.activeElement.blur();document.querySelectorAll('#paper .sug').forEach(b=>b.hidden=true)}
 sugOn('place',()=>logs.map(l=>l.place));sugOn('company',t=>{const c=clients().map(x=>x.name),s=new Set(c),r=logs.map(l=>l.company),a=[...r.filter(n=>s.has(n)),...c.sort((x,y)=>x.localeCompare(y))];return t||!c.length?[...a,...r]:a});sugOn('work',()=>[...logs.map(l=>l.work),'터파기','콘크리트 타설','토목 정리','되메우기','상차','평탄 작업','관로 매설'],true);sugOn('time1',()=>['일대','반일대',...logs.map(l=>l.time1)]);sugOn('time2',()=>logs.map(l=>l.time2));
 /* 장비: 차종이나 차량번호 칸에서 하나 고르면 세 칸이 함께 찬다 */
 const eqName=x=>`${x.type} ${x.num}`.trim(),eqSet=x=>{if(!x)return;$('type').value=x.type;$('num').value=x.num;if(!$('driver').value.trim())$('driver').value=(logs.find(l=>l.driver&&l.type===x.type&&l.num===x.num)||logs.find(l=>l.driver))?.driver||ME.name||'';amtFill();keep()};
@@ -440,7 +459,7 @@ $('make').onclick=async()=>{const o=read();if(!o.date){say('날짜를 넣어 주
  shareButton(box,c,`작업확인서_${o.date}.png`,o.phone||telOf(o.company),`작업확인서 ${+o.date.slice(5,7)}월 ${+o.date.slice(8)}일 - ${BIZ}`);
  if(downloads){const b=document.createElement('button');b.type='button';b.className='p';b.textContent='휴대폰에 그림 저장';
   b.onclick=()=>c.toBlob(async blob=>{try{const at=await keepFile(blob,`작업확인서_${o.date}_${fsafe(o.company)}_${hms()}.png`,'log');say(at+'에 저장했습니다')}catch(e){say('저장하지 못했습니다. 화면을 캡처해 주세요')}});box.append(b)}
- img.scrollIntoView({behavior:'smooth'})};
+ navSync();img.scrollIntoView({behavior:'smooth'})};
 
 /* 거래처에 저장된 담당자 번호 */
 const telOf=c=>(clients().find(x=>x.name===c)?.phone||'').trim();
@@ -548,7 +567,7 @@ function autoDate(){const k=[$('month').value,$('fc').value,$('fp').value].join(
  $('sdbox').hidden=!$('fc').value;if(!sdMine)$('sdate').value=picked().filter(l=>!skipped.has(l.id)).map(l=>l.date).sort().pop()||'';noBillUI()}
 $('sdate').onchange=()=>{sdMine=!!$('sdate').value;autoDate();redo()};
 function redo(){const b=$('stmt');if(b.querySelector('img')){const y=scrollY;b.style.minHeight=b.offsetHeight+'px';$('mk').onclick();scrollTo(0,y);setTimeout(()=>b.style.minHeight='',500)}}
-function pickList(){autoDate();const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
+function pickList(){autoDate();bizUI();const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
  $('spick').replaceChildren(...(list.length?list.map(l=>{const lab=el('label',''),c=el('input','');c.type='checkbox';c.checked=!skipped.has(l.id);
   c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent='';autoDate()};
   lab.append(c,el('span',[l.date.slice(5),l.type,l.place,won(num(l.amount)),...(l.ex||[]).map(x=>`${x.n} ${won(x.a)}`),invOf(l)?'이미 청구됨':''].filter(Boolean).join(' · ')));return lab}):[]));
@@ -563,9 +582,19 @@ const xForm=exFields('x',x=>{const d=$('xdate').value;if(!d&&!xTold){xTold=true;
 $('xdate').addEventListener('change',()=>{const l=picked().find(x=>x.date===$('xdate').value);if(l){$('xtype').value=l.type||'';$('xmemo').value=l.place||l.work||''}});
 
 /* 도장: 흰 종이 배경을 지우고 도장만 잘라 이 휴대폰에 저장 */
-let stampImg=null;
-function stampUI(){const v=getLs('stamp');$('stbox').hidden=$('stdel').hidden=$('stuse').hidden=!v;$('stgo').hidden=!!v;$('stlab').firstChild.nodeValue=v?'도장 바꾸기':'도장 사진 고르기';
- stampImg=null;if(v){$('stimg').src=v;const i=new Image();i.onload=()=>{stampImg=i};i.src=v}}
+const stampImgs={'':null,2:null};
+function stampUI(n=''){const v=getLs('stamp'+n);$('stbox'+n).hidden=$('stdel'+n).hidden=!v;$('stlab'+n).firstChild.nodeValue=v?'도장 바꾸기':'도장 사진 고르기';
+ stampImgs[n]=null;if(v){$('stimg'+n).src=v;const i=new Image();i.onload=()=>{stampImgs[n]=i};i.src=v}stUse()}
+/* 사업자 둘: 첫째는 내 정보(ME), 둘째는 B2(localStorage biz2). 거래처마다 지난번에 고른 쪽을 bizco에 적어 둔다 */
+const B2K=['biz','name','tel','fax','sno','saddr'],B2={};
+const b2Load=()=>{const v=lsJ('biz2',{});B2K.forEach(k=>{B2[k]=typeof v[k]==='string'?v[k]:'';$('b2'+k).value=B2[k]});b2UI()},bizTwo=()=>!!B2.biz;
+const bizFor=c=>bizTwo()&&lsJ('bizco',{})[c]===2?2:1,bizNo=()=>bizFor($('fc').value),bizName=n=>n===2?B2.biz:ME.biz;
+const bizNow=()=>bizNo()===2?{...B2,img:stampImgs[2]}:{biz:BIZ.replace(K0.b.slice(K0.b.indexOf('(')),''),name:ME.name,tel:TEL,fax:ME.fax,sno:$('sno').value,saddr:$('saddr').value,img:stampImgs['']};
+function b2UI(){$('biz2box').firstElementChild.textContent=bizTwo()?`사업자 2 · ${B2.biz}`:'+ 사업자 하나 더 넣기'}
+function stUse(){const v=getLs(bizNo()===2?'stamp2':'stamp');$('stuse').hidden=!v;$('stgo').hidden=!!v}
+function bizUI(){const c=$('fc').value;$('bizpick').hidden=!bizTwo()||!c;stUse();if($('bizpick').hidden)return;$('bizpick').lastElementChild.replaceChildren(...[1,2].map(n=>{const b=el('button',bizName(n)||'사업자 1');b.type='button';b.setAttribute('aria-pressed',bizNo()===n);b.onclick=()=>{const m=lsJ('bizco',{});if(n===2)m[c]=2;else delete m[c];lsP('bizco',m);bizUI();redo();bkSoon()};return b}))}
+/* 청구서에 어느 사업자인지 (둘일 때만) */
+const bizTag=i=>bizTwo()?[el('div','사업자: '+bizName(i.b),'mut')]:[];
 function cutStamp(img){const k=Math.min(1,900/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*k)),H=Math.max(1,Math.round(img.height*k)),c=document.createElement('canvas');c.width=W;c.height=H;
  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,W,H);const D=g.getImageData(0,0,W,H),d=D.data,N=W*H;let clear=0,red=0;
  for(let i=0;i<N*4;i+=4)if(d[i+3]<20)clear++;
@@ -577,11 +606,12 @@ function cutStamp(img){const k=Math.min(1,900/Math.max(img.width,img.height)),W=
  const rows=new Uint32Array(H),cols=new Uint32Array(W);let n=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>110){rows[y]++;cols[x]++;n++}
  if(n<40)return null;const lim=a=>{const t=Math.max(2,a.length*0.006);let i=0,j=a.length-1;while(i<j&&a[i]<t)i++;while(j>i&&a[j]<t)j--;return[i,j]},[y0,y1]=lim(rows),[x0,x1]=lim(cols);
  g.putImageData(D,0,0);const w=x1-x0+1,h=y1-y0+1,q=Math.min(1,260/Math.max(w,h)),o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*q));o.height=Math.max(1,Math.round(h*q));const og=o.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(c,x0,y0,w,h,0,0,o.width,o.height);return o.toDataURL('image/png')}
-$('stin').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>say('이 사진은 열 수 없습니다. 다른 사진을 골라 주세요');
+['','2'].forEach(n=>{$('stin'+n).onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>say('이 사진은 열 수 없습니다. 다른 사진을 골라 주세요');
  i.onload=()=>{URL.revokeObjectURL(u);const v=cutStamp(i);if(!v){say('도장을 찾지 못했습니다. 흰 종이에 찍어 가까이서 찍어 주세요');return}
-  try{localStorage.setItem('stamp',v)}catch(x){say('저장하지 못했습니다');return}$('stmt').textContent='';stampUI();say('도장을 등록했습니다')};i.src=u};
-$('stdel').onclick=()=>{if($('stdel').textContent==='도장 지우기'){$('stdel').textContent='정말 지우기';return}$('stdel').textContent='도장 지우기';localStorage.removeItem('stamp');$('stmt').textContent='';stampUI()};
-$('ston').onchange=()=>redo();$('stgo').onclick=()=>{foldAll('reg');folds.me.open(true);tab(3);$('stlab').scrollIntoView({block:'center'})};
+  try{localStorage.setItem('stamp'+n,v)}catch(x){say('저장하지 못했습니다');return}$('stmt').textContent='';stampUI(n);say('도장을 등록했습니다')};i.src=u};
+ $('stdel'+n).onclick=()=>{const b=$('stdel'+n);if(b.textContent==='도장 지우기'){b.textContent='정말 지우기';return}b.textContent='도장 지우기';localStorage.removeItem('stamp'+n);$('stmt').textContent='';stampUI(n)}});
+B2K.forEach(k=>{$('b2'+k).oninput=()=>{B2[k]=$('b2'+k).value.trim();lsP('biz2',B2);$('stmt').textContent='';b2UI()};$('b2'+k).addEventListener('change',()=>bkSoon())});
+$('ston').onchange=()=>redo();$('stgo').onclick=()=>{foldAll('reg');folds.me.open(true);tab(3);const n=bizNo()===2?'2':'';if(n)$('biz2box').open=true;$('stlab'+n).scrollIntoView({block:'center'})};
 const itemText=l=>$('sitem').value==='rent'?'장비대':$('sitem').value==='work'?(l.work||''):(l.place||l.work||'');
 function statement(list,company,pr){
  const R=[];list.forEach(l=>{R.push({date:l.date,t:itemText(l),k:l.type||'',q:total(l)?total(l)+'h':'',a:num(l.amount)});(l.ex||[]).forEach(x=>R.push({date:l.date,t:x.n+(l.place?` (${l.place})`:''),k:l.type||'',q:x.h?x.h+'h':'',a:num(x.a),x:x.x}))});
@@ -601,11 +631,11 @@ function statement(list,company,pr){
  R.forEach(x=>{supply+=x.a;if(tax&&!x.x)vat+=vat10(x.a)});
  cell('공급받는자',40,140,440,36,'center','bold 22px sans-serif');cell('공급자',480,140,480,36,'center','bold 22px sans-serif');
  [['상호',company],['사업장주소',''],['전화번호',phone],['합계금액',won(supply+vat)]].forEach(([k,v],i)=>{const y=176+i*46;cell(k,40,y,110,46);cell(v,150,y,330,46,'center',k==='합계금액'?'bold 26px sans-serif':undefined)});
- cell('등록번호',480,176,110,46);cell($('sno').value,590,176,370,46);
- cell('상호',480,222,110,46);cell(BIZ.replace(K0.b.slice(K0.b.indexOf('(')),''),590,222,170,46,'center','22px sans-serif');cell('성명',760,222,60,46);const st=stampImg&&$('ston').checked;cell(st?'':ME.name,820,222,140,46);if(st)T(ME.name,818,245,84);
- cell('사업장주소',480,268,110,46,'center','20px sans-serif');cell($('saddr').value,590,268,370,46,'left','20px sans-serif');
- cell('전화',480,314,110,46);cell(TEL,590,314,170,46,'center','22px sans-serif');cell('팩스',760,314,60,46);cell(ME.fax,820,314,140,46,'center','20px sans-serif');
- if(st){const S=60,k=S/Math.max(stampImg.width,stampImg.height),w=stampImg.width*k,h=stampImg.height*k;g.save();g.globalCompositeOperation='multiply';g.drawImage(stampImg,928-w/2,245-h/2,w,h);g.restore()}
+ const V=bizNow();cell('등록번호',480,176,110,46);cell(V.sno,590,176,370,46);
+ cell('상호',480,222,110,46);cell(V.biz,590,222,170,46,'center','22px sans-serif');cell('성명',760,222,60,46);const st=V.img&&$('ston').checked;cell(st?'':V.name,820,222,140,46);if(st)T(V.name,818,245,84);
+ cell('사업장주소',480,268,110,46,'center','20px sans-serif');cell(V.saddr,590,268,370,46,'left','20px sans-serif');
+ cell('전화',480,314,110,46);cell(V.tel,590,314,170,46,'center','22px sans-serif');cell('팩스',760,314,60,46);cell(V.fax,820,314,140,46,'center','20px sans-serif');
+ if(st){const S=60,k=S/Math.max(V.img.width,V.img.height),w=V.img.width*k,h=V.img.height*k;g.save();g.globalCompositeOperation='multiply';g.drawImage(V.img,928-w/2,245-h/2,w,h);g.restore()}
  const X=[40,90,140,330,435,505,590,735,860,960],names=['월','일','품 목','규 격','수량','단 가','공급가액','세 액','비고'];
  const F=(n,b='')=>`${b}${Math.round(n*FS*10)/10}px sans-serif`;names.forEach((n,i)=>cell(n,X[i],Y0,X[i+1]-X[i],RH,'center',F(24)));
  const line=(i,v)=>{const y=Y0+RH*(i+1);v.forEach((t,k)=>cell(t,X[k],y,X[k+1]-X[k],RH,k===6||k===7?'right':'center',F(k===2?22:24)))},N=v=>v.toLocaleString('ko-KR');
@@ -618,7 +648,7 @@ function statement(list,company,pr){
 const putMany=async(put,del)=>{if(store.many)return store.many(put,del);for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)};
 const billSum=list=>{const sum=list.reduce((t,l)=>t+amtOf(l),0)+extras.reduce((t,x)=>t+x.a,0),tax=$('vat').checked?list.reduce((t,l)=>t+vatOf(l),0)+extras.reduce((t,x)=>t+(x.x?0:vat10(x.a)),0):0;return{supply:sum,tax,total:sum+tax}};
 /* 고른 작업을 한 건으로 청구 확정한다. noDoc은 거래명세표 없이 청구한 것 */
-async function bill(company,list,noDoc){const id=newId('i'),put={[id]:{kind:'inv',company,month:$('month').value,logIds:list.map(l=>l.id),extra:extras.length>0||list.some(l=>l.ex?.length),...billSum(list),paid:false,created:today()+'T'+Date.now(),...(noDoc?{noDoc:true}:{})}};
+async function bill(company,list,noDoc){const id=newId('i'),put={[id]:{kind:'inv',company,month:$('month').value,logIds:list.map(l=>l.id),extra:extras.length>0||list.some(l=>l.ex?.length),...billSum(list),...(bizFor(company)===2?{b:2}:{}),paid:false,created:today()+'T'+Date.now(),...(noDoc?{noDoc:true}:{})}};
  for(const l of list){const{id:lid,...o}=l;put[lid]={...o,inv:id}}await putMany(put,[]);return id}
 async function unbill(id){const put={};logs.filter(x=>x.inv===id).forEach(x=>{const{id:lid,inv,...o}=x;put[lid]=o});await putMany(put,[id])}
 const noBillList=()=>$('fc').value?picked().filter(l=>!skipped.has(l.id)&&status(l)==='open'&&num(l.amount)):[];
@@ -630,7 +660,7 @@ $('mk').onclick=()=>{if($('fc').value&&xForm.has()){xTold=true;xForm.go(true)}co
  if(!company){say('거래명세표 아래 회사 칸에서 회사를 골라 주세요');return}
  const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
- let sent,autoKeep;shareButton(box,c,`거래명세표_${$('month').value}.png`,telOf(company),`거래명세표 ${+$('month').value.slice(5)}월분 - ${BIZ}`,()=>{autoKeep();sent()});
+ let sent,autoKeep;shareButton(box,c,`거래명세표_${$('month').value}.png`,telOf(company),`거래명세표 ${+$('month').value.slice(5)}월분 - ${bizNo()===2?B2.biz:BIZ}`,()=>{autoKeep();sent()});
  box.append(printBtns(async()=>[await blobOf(statement(list,company,true))],`거래명세표_${$('month').value}_${fsafe(company)}`,null,()=>ghBill()));
  let billId='';const pay=el('button','','p');pay.type='button';pay.style.marginTop='8px';
  const left=()=>list.map(l=>logs.find(x=>x.id===l.id)).filter(l=>l&&status(l)==='open'),show=()=>{delete pay.dataset.ok;const n=left().length;if(!invs().some(i=>i.id===billId))billId='';pay.className=billId?'':'p';pay.disabled=!billId&&!n;pay.textContent=billId?'청구 확정됨 — 되돌리기':n?`이 명세표 청구 확정 (${n}건${n<list.length?`, 이미 청구·입금된 ${list.length-n}건 제외`:''})`:'이미 청구한 명세표입니다'};
@@ -639,7 +669,7 @@ $('mk').onclick=()=>{if($('fc').value&&xForm.has()){xTold=true;xForm.go(true)}co
   try{if(billId){await unbill(billId);show();say('청구를 취소했습니다. 미청구로 돌아갔습니다')}else await confirm()}catch(e){show();say('처리하지 못했습니다. 다시 눌러 주세요')}};
  sent=async()=>{if(list.some(l=>!num(l.amount))){say('금액이 빈 날이 있어 청구 확정은 하지 않았습니다');return}try{const n=await confirm();if(n)say(`${n}건 청구 확정했습니다. 미수금 목록에 올렸습니다`)}catch(e){say('청구 확정을 하지 못했습니다. [청구 확정]을 눌러 주세요')}};
  /* 보내거나 인쇄하거나 저장하거나 청구 확정하면 깃허브에도 한 부: 거래명세표/연-월/ */
- let up=false;const ghBill=()=>{if(up||!$('autogh').checked||!bkReady())return;up=true;const mo=$('month').value,d=list.map(l=>l.date.slice(8));ghPut(`거래명세표/${mo}/${mo}_${fsafe(company)}_${d[0]}일-${d[d.length-1]}일_${list.length}건.png`,c.toDataURL('image/png').split(',')[1],`거래명세표 ${mo} ${company}`).then(()=>{$('archmsg').textContent='최근 보관: 거래명세표 깃허브 올림'}).catch(e=>{up=false;$('archmsg').textContent='거래명세표를 깃허브에 올리지 못했습니다: '+(e.message||'네트워크 확인')})};
+ const two=bizNo()===2?'_'+fsafe(B2.biz):'';let up=false;const ghBill=()=>{if(up||!$('autogh').checked||!bkReady())return;up=true;const mo=$('month').value,d=list.map(l=>l.date.slice(8));ghPut(`거래명세표/${mo}/${mo}_${fsafe(company)}_${d[0]}일-${d[d.length-1]}일_${list.length}건${two}.png`,c.toDataURL('image/png').split(',')[1],`거래명세표 ${mo} ${company}`).then(()=>{$('archmsg').textContent='최근 보관: 거래명세표 깃허브 올림'}).catch(e=>{up=false;$('archmsg').textContent='거래명세표를 깃허브에 올리지 못했습니다: '+(e.message||'네트워크 확인')})};
  show();box.append(pay);
  const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
  /* 보낸 명세표는 휴대폰에도 한 부 저장한다. 문자 앱에서 돌아온 뒤에 저장해야 막히지 않는다 */
@@ -658,7 +688,7 @@ const status=l=>{const i=invOf(l);return i?(i.paid?'paid':'billed'):(l.paid?'pai
 const directDay=i=>{const l=logs.find(x=>i.logIds.includes(x.id));return l?`${Number(l.date.slice(5,7))}월 ${Number(l.date.slice(8))}일 작업`:'작업 1건'};
 function payRow(l){const i=invOf(l),st=status(l),body=x=>{const{id,...o}=x;return o},run=(p,t)=>p.then(()=>say(t)).catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요')),many=async(put,del)=>{if(store.many)return store.many(put,del);for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)};
  const b=(t,fn,c)=>{const x=el('button',t,c);x.type='button';x.onclick=fn;return x},r=el('div','','row');r.style.marginTop='8px';
- if(st==='open'){if(!num(l.amount))return null;r.append(b('돈 받았음',()=>run(store.put(l.id,{...body(l),paid:true,cash:true,paidAt:today()}),'받은 것으로 표시했습니다')),b('청구 확정',()=>{const a=amtOf(l),v=vatOf(l),go=tax=>{const iid=newId('i');run(many({[iid]:{kind:'inv',direct:true,company:l.company||'',month:l.date.slice(0,7),logIds:[l.id],extra:false,supply:a,tax,total:a+tax,paid:false,created:today()+'T'+Date.now()},[l.id]:{...body(l),inv:iid}},[]),'미수금 목록에 올렸습니다')};if(l.company==='개인'||!l.company)go(0);else r.replaceChildren(b(`부가세 포함 ${won(a+v)}`,()=>go(v)),b(`부가세 없이 ${won(a)}`,()=>go(0)))}))}
+ if(st==='open'){if(!num(l.amount))return null;r.append(b('돈 받았음',()=>run(store.put(l.id,{...body(l),paid:true,cash:true,paidAt:today()}),'받은 것으로 표시했습니다')),b('청구 확정',()=>{const a=amtOf(l),v=vatOf(l),go=tax=>{const iid=newId('i');run(many({[iid]:{kind:'inv',direct:true,company:l.company||'',month:l.date.slice(0,7),logIds:[l.id],extra:false,supply:a,tax,total:a+tax,...(bizFor(l.company)===2?{b:2}:{}),paid:false,created:today()+'T'+Date.now()},[l.id]:{...body(l),inv:iid}},[]),'미수금 목록에 올렸습니다')};if(l.company==='개인'||!l.company)go(0);else r.replaceChildren(b(`부가세 포함 ${won(a+v)}`,()=>go(v)),b(`부가세 없이 ${won(a)}`,()=>go(0)))}))}
  else if(l.cash&&!i)r.append(b('받음 취소',()=>{const{cash,paidAt,...o}=body(l);run(store.put(l.id,{...o,paid:false}),'미청구로 되돌렸습니다')}));
  else if(i?.direct){const undo=b(i.paid?'입금 취소':'청구 취소',()=>{if(i.paid){run(store.put(i.id,{...body(i),paid:false}),'미수금으로 되돌렸습니다');return}const{inv,...o}=body(l);run(many({[l.id]:o},[i.id]),'미청구로 되돌렸습니다')});r.append(...(i.paid?[]:[b('돈 받았음',()=>run(store.put(i.id,{...body(i),paid:true,paidAt:today()}),'받은 것으로 표시했습니다'),'p')]),undo)}
  else if(i){/* 거래명세표로 청구한 것: 입금 취소 → 청구 취소 차례로 되돌린다 */
@@ -679,14 +709,14 @@ const unOpen=new Map();
 function unpaidList(){const amt=num($('dep').value),list=invs().filter(i=>!i.paid).sort((a,b)=>a.month.localeCompare(b.month)||a.company.localeCompare(b.company)||a.created.localeCompare(b.created));
  const hit=amt?list.filter(i=>i.total===amt):[];
  const card=i=>{const d=el('div','',hit.includes(i)?'item sel':'item');
-  d.append(el('b',i.company),el('div',i.direct?directDay(i)+' · 명세표 없음':`${i.month.slice(0,4)}년 ${Number(i.month.slice(5))}월분 · ${i.logIds.length}건${i.noDoc?' · 명세표 없음':''}`),el('div',won(i.total)+(i.tax?' (부가세 포함)':''),'due'));
+  d.append(el('b',i.company),el('div',i.direct?directDay(i)+' · 명세표 없음':`${i.month.slice(0,4)}년 ${Number(i.month.slice(5))}월분 · ${i.logIds.length}건${i.noDoc?' · 명세표 없음':''}`),el('div',won(i.total)+(i.tax?' (부가세 포함)':''),'due'),...bizTag(i));
   if(amt&&!hit.includes(i))d.append(el('div',`입금액과 차이 ${won(Math.abs(i.total-amt))}`,'mut'));
   const b=el('button','입금 확인',hit.includes(i)?'p':'');b.type='button';b.style.cssText='display:block;width:100%;margin-top:8px';
   b.onclick=()=>{if(b.textContent==='입금 확인'){b.textContent=i.direct?'돈 받은 것이 맞으면 한 번 더':`${Number(i.month.slice(5))}월분 입금 맞으면 한 번 더`;return}
    const{id,...o}=i;store.put(id,{...o,paid:true,paidAt:today()}).then(()=>{$('dep').value='';unpaidList();say('입금 처리했습니다')}).catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'))};
   d.append(b);return d};
  const late=unbilled(),head=!list.length&&late.length&&!amt?'':!list.length?'받을 돈이 없습니다. 거래명세표에서 청구 확정을 누르거나, 달력에서 날짜를 눌러 [청구 확정]을 누르면 여기에 올라옵니다.':!amt?`입금 기다리는 돈 ${won(list.reduce((t,i)=>t+i.total,0))} (${list.length}건)`:!hit.length?'금액이 똑같은 청구서가 없습니다.':hit.length>1?`같은 금액이 ${hit.length}건입니다. 월을 확인하고 고르세요.`:'금액이 같은 청구서를 찾았습니다.';
- const top=head?[el('p',head,amt&&hit.length!==1?'due':'mut')]:[];
+ const top=head?[el('p',head,amt&&hit.length!==1?'due':'mut')]:[];if(bizTwo()&&list.length&&!amt)top.push(el('p',[1,2].map(n=>`${bizName(n)} ${won(list.filter(i=>(i.b===2?2:1)===n).reduce((t,i)=>t+i.total,0))}`).join(' · '),'mut'));
  if(amt){$('unpaid').replaceChildren(...top,...[...hit,...list.filter(i=>!hit.includes(i))].map(card));return}
  /* 달마다 한 줄로 접어 두고, 누르면 그 달의 회사가 펴진다. 한 달에 한 회사는 한 건으로 센다 */
  const ms=[...new Set([...late.map(g=>g.month),...list.map(i=>i.month)])].sort(),yr=today().slice(0,4);
@@ -702,7 +732,7 @@ function draw_(){
  const head=el('div','','item');head.append(el('div',`이 달 작업 ${m.length}건`),el('div',`미청구 ${open.length}건 · ${won(openSum)}`,open.length?'due':'mut'),el('div',`입금 기다리는 청구서 합계(전체 기간) ${won(unpaidInv)}`,unpaidInv?'due':'mut'),el('div',`미청구 합계(전체 기간) ${won(allOpen)}`,'mut'));
  const run=p=>p.catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'));
  const cards=invs().filter(i=>i.month===mon).sort((x,y)=>y.created.localeCompare(x.created)).map(i=>{const d=el('div','','item'),r=el('div','','row');
-  d.append(el('b',i.direct||i.noDoc?`${i.company} · 명세표 없음`:`청구서 · ${i.company}`),el('div',`${i.direct?directDay(i):i.logIds.length+'건'}${i.extra?' + 추가비용':''} · ${won(i.total)}${i.tax?' (부가세 포함)':''}`),el('div',i.paid?'입금 완료':'입금 대기(미수)',i.paid?'mut':'due'));
+  d.append(el('b',i.direct||i.noDoc?`${i.company} · 명세표 없음`:`청구서 · ${i.company}`),el('div',`${i.direct?directDay(i):i.logIds.length+'건'}${i.extra?' + 추가비용':''} · ${won(i.total)}${i.tax?' (부가세 포함)':''}`),el('div',i.paid?'입금 완료':'입금 대기(미수)',i.paid?'mut':'due'),...bizTag(i));
   const pay=el('button',i.paid?'미입금으로':'입금 확인'),cancel=el('button','청구 취소');
   pay.onclick=()=>{const{id,...o}=i;run(store.put(id,{...o,paid:!i.paid}))};
   cancel.onclick=()=>{if(cancel.textContent!=='정말 취소'){cancel.textContent='정말 취소';return}
@@ -904,7 +934,7 @@ let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
 const navOk=()=>!isReq()&&!document.body.classList.contains('signing');
 /* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
 function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
- if(navTab===1){add(signOn,'sg');for(const f in FO)add(FO[f].hand&&FOLD,'w:'+f)}
+ if(navTab===1){add(signOn,'sg');add(cellOn(),'cell');add($('preview').firstChild,'pv');for(const f in FO)add(FO[f].hand&&FOLD,'w:'+f)}
  if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt');add(xOn,'xg')}
  if(navTab===3){sec('reg');add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add(folds.rate.on&&rateNew,'rn');add($('reg').querySelector('details[open]'),'adv')}
  if(navTab===4){add(chosen.size,'ck');add(docOpen,'d');add(docOpen&&docEdit,'de');add(docView,'v')}
@@ -914,7 +944,7 @@ function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f 
 /* 이름표대로 맞춘다. exact가 아니면 닫기만 한다 */
 function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ)){const h=has('f:'+f);if(folds[f].on&&!h)folds[f].open(false);else if(exact&&h)folds[f].open(true)}},
   set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
- if(navTab===1){if(signOn&&!has('sg')){if(skSt.length)signDone();else signFold(false)};for(const f in FO)if(FOLD&&FO[f].hand&&!has('w:'+f))foSet(f,false)}
+ if(navTab===1){if(!has('cell')&&cellOn())cellOff();if(!has('pv'))$('preview').textContent='';if(signOn&&!has('sg')){if(skSt.length)signDone();else signFold(false)};for(const f in FO)if(FOLD&&FO[f].hand&&!has('w:'+f))foSet(f,false)}
  if(navTab===2){if(!has('xg')&&xOn)xFold(false);if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';render()}
  if(navTab===3){fold('reg');if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('rn')&&rateNew){rateNew=false;rateUI()}if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
  if(navTab===4){if(!has('v'))docShut();if(!has('ck')&&chosen.size){chosen.clear();$('dlist').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);docCount()}const o=docOpen,ed=docEdit;if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb&&(o!==docOpen||ed!==docEdit))docFix(o)}
@@ -981,6 +1011,7 @@ function regLine(x,label){const d=el('div','','item reg'),on=regOpen===x.id,h=el
   const put={},del=[];if(dup){del.push(x.id);if(co)put[dup.id]={kind:'co',name:na,phone:nb||dup.phone||''}}else put[x.id]={kind:x.kind,[ka]:na,[kb]:nb,...(num(x.day)?{day:x.day}:{})};
   if(c.checked){mine.forEach(l=>{const{id,...o}=l;put[id]=co?{...o,company:na,phone:nb&&o.phone===x.phone?nb:o.phone}:{...o,...put[id],type:na,num:nb}});
    if(!co){const was=mgKey(x),now=mgKey({type:na,num:nb});if(was!==now)docMove(was,now);const pr=mgPerRec();if(was!==now&&pr?.e?.[was]){const{id,...o}=pr,e={...o.e};if(!e[now])e[now]=e[was];delete e[was];put[id]={...o,e}}if(was!==now)items.filter(i=>(i.kind==='cost'||i.kind==='swap')&&i.eq===was).forEach(i=>{const{id,...o}=i;put[id]={...o,eq:now}})}
+  if(co&&na!==x.name){const z=lsJ('bizco',{});if(z[x.name]){z[na]=z[x.name];delete z[x.name];lsP('bizco',z)}}
   if(co&&na!==x.name)invs().filter(i=>i.company===x.name).forEach(i=>{const{id,...o}=i;put[id]={...o,company:na}})}
   if(co){const m=coMap();if(col!==null)m[na]=col;else if(x.name in m&&!(na in m))m[na]=m[x.name];coSave(m)}
   if(co){if($('company').value===x.name){$('company').value=na;if(nb)$('phone').value=nb}}else if($('type').value===x.type&&$('num').value===x.num){$('type').value=na;$('num').value=nb}
@@ -1443,10 +1474,11 @@ $('bimg').onclick=async()=>{const a=bset();if(!a.length){say('해당하는 확�
 async function keepFile(blob,name){saveFile(blob,name);return '다운로드 폴더'}
 function saveFile(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 /* 백업에 내 정보도 함께 (깃허브 토큰은 넣지 않는다) */
-const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:JSON.stringify(coMap()),cv:2,stamp:getLs('stamp'),dev:bkDev()}});
+const backup=()=>JSON.stringify({...JSON.parse(getLs('worklogs')||'{}'),_info:{kind:'info',me:{biz:ME.biz,name:ME.name,tel:ME.tel,fax:ME.fax},sno:$('sno').value,saddr:$('saddr').value,cocolor:JSON.stringify(coMap()),cv:2,stamp:getLs('stamp'),...(bizTwo()?{biz2:{...B2},stamp2:getLs('stamp2'),bizco:lsJ('bizco',{})}:{}),dev:bkDev()}});
 function restoreInfo(i){let n=0;if((ME.biz||ME.tel)&&ME.biz!==i.me?.biz)return 0;['biz','name','tel','fax'].forEach(k=>{const v=i.me?.[k];if(!ME[k]&&typeof v==='string'&&v){ME[k]=v;$('m'+k).value=v;n++}});
  if(n){BIZ=ME.biz;TEL=ME.tel;localStorage.setItem('me',JSON.stringify(ME));}
  ['sno','saddr'].forEach(k=>{if(!$(k).value&&typeof i[k]==='string'&&i[k]){$(k).value=i[k];localStorage.setItem(k,i[k]);n++}});
+ if(!bizTwo()&&typeof i.biz2?.biz==='string'&&i.biz2.biz){lsP('biz2',Object.fromEntries(B2K.map(k=>[k,typeof i.biz2[k]==='string'?i.biz2[k]:''])));b2Load();n++;if(!getLs('bizco')&&i.bizco&&typeof i.bizco==='object')lsP('bizco',i.bizco);if(!getLs('stamp2')&&/^data:image\/png;base64,/.test(i.stamp2||'')){localStorage.setItem('stamp2',i.stamp2);stampUI('2')}}
  if(!getLs('stamp')&&/^data:image\/png;base64,/.test(i.stamp||'')){localStorage.setItem('stamp',i.stamp);stampUI();n++}
  if(i.cocolor&&(!getLs('cocolor')||!logs.length))try{const m=JSON.parse(i.cocolor);coSave(i.cv===2?m:coOld(m))}catch(e){}
  return n}
@@ -1462,12 +1494,12 @@ if(!Object.values(n).every(o=>o&&(o.kind||typeof o.date==='string'&&typeof o.com
  say(`${added}건 불러왔습니다${skip?`, 이미 있는 날짜 ${skip}건은 그대로 뒀습니다`:''}${got?' · 내 정보도 채웠습니다':''}`)}
 $('bin').onchange=async e=>{try{await importBook(JSON.parse(await e.target.files[0].text()))}catch(x){say('백업 파일이 아닙니다')}e.target.value=''};
 ['biz','name','tel','fax'].forEach(k=>{const i=$('m'+k);i.value=ME[k];i.oninput=()=>{ME[k]=i.value.trim();BIZ=ME.biz;TEL=ME.tel;try{localStorage.setItem('me',JSON.stringify(ME))}catch(e){}}});
-stampUI();
+b2Load();stampUI();stampUI('2');
 ['sno','saddr'].forEach(k=>{try{$(k).value=localStorage.getItem(k)||''}catch(e){}$(k).oninput=()=>{try{localStorage.setItem(k,$(k).value)}catch(e){}}});
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-28 16:26';
+const VER='2026-12-28 17:18';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
