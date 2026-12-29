@@ -313,13 +313,25 @@ const hcSum=()=>{const d=num($('hcd').value),p=num($('price').value),q=num($('qt
 function hcIn(id){const P=$('price'),q=num($('qty').value),d=num($('hcd').value);if(id==='price')$('hcd').value='';else if(id==='hcd'||!num(P.value))P.value=q&&d?Math.round(d/8):id==='hcd'?'':P.value;
  if(q&&num(P.value)){$('amount').value=hcSum()||'';amtAuto='';amtBy=false}else if(id==='qty'&&!q){if(d)P.value='';$('amount').value='';amtAuto='';amtFill()}hcSay()}
 /* 추가 비용: 작업시간 아랫칸에 "회전집게 2시간 10만원, 식대 1만원"처럼 적은 글에서 항목·시간·금액을 읽는다. 금액이 없는 토막은 버린다 */
-function exParse(t){if(!/\d|만/.test(t||''))return[];const K='일이삼사오육칠팔구',out=[];
- String(t).split(/\n|,(?!\d{3}(?!\d))|\s\+\s/).forEach(s=>{let r=s,h=0;const eat=(re,fn)=>{const m=re.exec(r),v=m?fn(m):0;if(v>0)r=r.replace(m[0],' ');return v>0?v:0},N=x=>+String(x||0).replace(/,/g,'')||0;
-  const a=eat(/(\d[\d,]*(?:\.\d+)?)\s*만(?:\s*(\d)\s*천)?(?:\s*(\d{1,4})(?=\s*원))?\s*원?/,m=>Math.round(N(m[1])*1e4)+N(m[2])*1000+N(m[3]))
-   ||eat(/(?:^|\s)(?:([이삼사오육칠팔구])?(십)\s*)?([일이삼사오육칠팔구])?\s*만\s*원?(?=\s|$)/,m=>((m[2]?(m[1]?K.indexOf(m[1])+1:1)*10:0)+(m[3]?K.indexOf(m[3])+1:0))*1e4)
-   ||eat(/(\d+)\s*천\s*원/,m=>N(m[1])*1000)||eat(/(\d{1,3}(?:,\d{3})+|\d{3,8}(?=\s*원)|(?<![\d\-~:.])\d{5,8}(?![\d\-~:]))\s*원?/,m=>N(m[1]));if(!a)return;
-  h=eat(/(\d+(?:\.\d+)?)\s*(?:시간|[hH](?![a-zA-Z]))\s*(반(?!일))?/,m=>+m[1]+(m[2]?.5:0))||eat(/(\d{1,3})\s*분(?=\s|$)/,m=>Math.round(m[1]/6)/10);
-  let n=r.replace(/\s+/g,' ').replace(/^[\s:·=-]+|[\s:·=-]+$/g,'');if(!n||/^추가\s*(비용)?$/.test(n))n=h?'추가 시간':'추가 비용';out.push({n:n.slice(0,40),a,...(h&&h<=24?{h}:{})})});return out}
+/* 말로 넣은 글을 숫자로: 전각 글자, 칠만오천원, 두 시간, 100.000 */
+function exNorm(t){const D='일이삼사오육칠팔구',ko=w=>{let v=0,d=0;for(const c of w){const u={십:10,백:100,천:1000}[c];if(u){v+=(d||1)*u;d=0}else d=D.indexOf(c)+1}return v+d},H={한:1,두:2,세:3,네:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10};
+ return String(t||'').normalize('NFKC').replace(/만\s*월(?=\s|$|,)/g,'만원')
+  .replace(/(^|[\s,(=]|시간|분)(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*시간/g,(m,a,b)=>`${a}${H[b]}시간`).replace(/(^|[\s,(])반\s*시간/g,'$10.5시간')
+  .replace(/(^|[\s,(=]|시간|분)([일이삼사오육칠팔구십백천][일이삼사오육칠팔구십백천\s]*)만(?=[\s,.)원일이삼사오육칠팔구\d]|$)/g,(m,a,w)=>{const v=ko(w.replace(/\s/g,''));return v?`${a} ${v}만`:m}).replace(/(^|[\s,(=]|시간|분)만\s*원/g,'$1 1만원')
+  .replace(/(^|[\s,(=]|시간|분|만)\s*([일이삼사오육칠팔구])\s*천(?=\s*원)/g,(m,a,b)=>`${a} ${D.indexOf(b)+1}천`)
+  .replace(/(?<![\d.])(\d{1,3})((?:\.\d{3})+)(?![\d.])/g,(m,a,b)=>a+b.replace(/\./g,'')).replace(/(?<![\d,.])(\d{1,3}) (\d{3})(?=\s*원|\s*$|,)/g,'$1$2')}
+/* 추가 비용: 작업시간 아랫칸에 "회전집게 2시간 10만원, 식대 1만원"처럼 적은 글에서 항목·시간·금액을 읽는다. 금액을 못 읽은 토막은 miss에 담는다 */
+function exParse(t){const out=[];out.miss=[];if(!String(t||'').trim())return out;let pend='';
+ const one=s=>{let r=s,h=0;const eat=(re,fn)=>{const m=re.exec(r),v=m?fn(m):0;if(v>0)r=r.replace(m[0],' ');return v>0?v:0},N=x=>+String(x||0).replace(/,/g,'')||0,per=/(^|[^\d.])1?\s*시간\s*당/.test(r);if(per)r=r.replace(/1?\s*시간\s*당/,' ');
+  let a=eat(/(\d[\d,]*(?:\.\d+)?)\s*만(?:\s*(\d)\s*천)?(?:\s*(\d{1,4})(?=\s*원))?\s*원?/,m=>Math.round(N(m[1])*1e4)+N(m[2])*1000+N(m[3]))
+   ||eat(/(\d+)\s*천\s*원/,m=>N(m[1])*1000)||eat(/(\d{1,3}(?:,\d{3})+|\d{3,8}(?=\s*원)|(?<![\d\-~:.])\d{5,8}(?![\d\-~:]))\s*원?/,m=>N(m[1]));if(!a)return null;
+  /* 5만원 x 2시간 */
+  const k=/(?:[x×*]|곱하기)\s*(\d+(?:\.\d+)?)\s*(시간|h)?/i.exec(r);if(k&&+k[1]>0&&+k[1]<=100){a=Math.round(a*k[1]);r=r.replace(k[0],k[2]?` ${k[1]}시간 `:' ')}
+  h=eat(/(\d+(?:\.\d+)?)\s*(?:시간|[hH](?![a-zA-Z]))\s*(반(?!일))?/,m=>+m[1]+(m[2]?.5:0))||eat(/(\d{1,3})\s*분(?=\s|$)/,m=>Math.round(m[1]/6)/10);if(per&&h)a=Math.round(a*h);
+  let n=r.replace(/[()\/=]/g,' ').replace(/\s+/g,' ').replace(/^[\s:·.-]+|[\s:·.-]+$/g,''),no=!n;if(!n||/^추가\s*(비용)?$/.test(n))n=h?'추가 시간':'추가 비용';return{no,v:{n:n.slice(0,40),a,...(h&&h<=24?{h}:{})}}};
+ exNorm(t).split(/\n|,(?!\d{3}(?!\d))|\s\+\s/).forEach(s=>{if(!s.trim())return;let x=one(s);if(!x){if(pend)out.miss.push(pend);pend=s.trim();return}if(pend&&x.no&&!x.v.h)x=one(pend+' '+s)||x;else if(pend)out.miss.push(pend);pend='';out.push(x.v)});if(pend)out.miss.push(pend);
+ /* 08:00 ~ 12:00, 일대 같은 것은 금액을 적으려던 글이 아니다 */
+ out.miss=out.miss.filter(x=>!/[~∼～]|\d:\d|^\s*(?:반\s*)?일대\s*$|^\s*반일\s*$/.test(x));return out}
 /* 아랫칸이 추가 비용이면 시간으로 보지 않는다 */
 const t2=o=>exParse(o.time2).length?'':o.time2||'';
 /* ex에 담는 것: 아랫칸 글에서 읽은 것(t:1)과, 예전 [추가 비용] 칸에 적어 둔 것(exKeep). exX: 부가세 없음 표시 */
@@ -327,23 +339,29 @@ let exKeep=[],exX={};
 const exText=()=>exParse(back.time2??$('time2').value).map(x=>({...x,...((x.n in exX?exX[x.n]:exMem()[x.n]?.x)?{x:1}:{}),t:1})),exNow=()=>[...exKeep,...exText()];
 function exFill(o){exX={};exKeep=[];(o.ex||[]).forEach(x=>{if(x.t)exX[x.n]=x.x?1:0;else exKeep.push({...x})})}
 /* 읽은 것을 금액 밑에 보여 준다 */
-function exUI(){const a=exNow(),box=$('exsay'),raw=$('time2').value.trim(),hint=raw&&!exText().length&&!/[~∼～]|\d:\d|일대|반일/.test(raw)&&document.activeElement!==$('time2');box.hidden=!a.length&&!hint;
+function exUI(){const a=exNow(),box=$('exsay'),raw=$('time2').value.trim(),miss=exParse(raw).miss,hint=miss.length&&document.activeElement!==$('time2');box.hidden=!a.length&&!hint;
  box.replaceChildren(...a.map(x=>{const d=el('div','','xl'),b=el('button',x.x?'부가세 없음':'부가세 있음'),g=el('span','');b.type='button';g.append(b);g.style.cssText='display:flex;gap:6px;flex:none';b.onclick=()=>{const v=x.x?0:1;if(x.t)exX[x.n]=v;else{const k=exKeep.find(q=>q===x);if(v)k.x=1;else delete k.x}lsP('exmem',{...exMem(),[x.n]:v?{x:1}:{}});keep()};
   if(!x.t){const c=el('button','빼기');c.type='button';c.onclick=()=>{exKeep=exKeep.filter(q=>q!==x);keep()};g.append(c)}d.append(el('span',`+ ${x.n} ${x.h?x.h+'h ':''}${won(x.a)}`),g);return d}),
-  ...(a.length&&num($('amount').value)?[el('b',`합계 ${won(num($('amount').value)+a.reduce((t,x)=>t+num(x.a),0))}`)]:[]),...(hint?[el('p','추가 비용에 금액이 없어 장부에는 안 들어갑니다. 예: 회전집게 2시간 10만원','due')]:[]))}
+  ...(a.length&&num($('amount').value)?[el('b',`합계 ${won(num($('amount').value)+a.reduce((t,x)=>t+num(x.a),0))}`)]:[]),...(hint?[el('p',`‘${miss.join(', ')}’에서 금액을 못 읽어 장부에는 안 들어갑니다. ‘회전집게 2시간 10만원’처럼 적어 주세요.`,'due')]:[]))}
 /* 칸을 두 번 눌러 비워 둔 글. 새로 적지 않으면 그대로 되돌린다 */
 const back={},backAll=()=>{for(const k in back){$(k).value=back[k];delete back[k]}};
 /* 종이 모양에서 글자 칸이 아닌 것들(날짜·상호)과, 긴 글을 칸에 맞춰 줄이기 */
 function paper(){const v=$('date').value,d=new Date(v+'T00:00:00');$('dtx').textContent=v?`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`:'날짜 고르기';$('pbiz').textContent=BIZ||'';$('ptel').textContent=TEL?'☎ '+TEL:'';
  if(!$('f').hidden)['type','num','driver','company','place','time1','time2'].forEach(k=>{const i=$(k);i.style.fontSize='';for(let z=17;z>12&&i.value&&i.scrollWidth>i.clientWidth+1;z--)i.style.fontSize=z+'px'})}
 const read=()=>{const o={sign:signature};IDS.forEach(k=>o[k]=(back[k]??$(k).value).trim());const x=exNow();if(x.length)o.ex=x.map(v=>({...v}));return o};
-function fill(o){for(const k in back)delete back[k];IDS.forEach(k=>$(k).value=o[k]||'');exFill(o);$('hcd').value='';foSet('mo',!FOLD||!!(num(o.price)&&num(o.qty)));amtAuto='';$('signwarn').hidden=!o.sx;gAuto();showSign(o.sign);signFold(false);paper();exUI();$('preview').textContent='';}
+function fill(o){for(const k in back)delete back[k];IDS.forEach(k=>$(k).value=o[k]||'');exFill(o);$('hcd').value='';foSet('mo',!FOLD||!!(num(o.price)&&num(o.qty)));amtAuto='';$('signwarn').hidden=!o.sx;gAuto();showSign(o.sign);signFold(false);paper();exUI();$('preview').textContent='';timeG=hrsG(hrsOf(o));if(num(o.amount)&&timeG&&!num(o.price)&&!num(o.gong)&&num(o.amount)===rateAt(o.type,timeG))amtAuto=$('amount').value}
 function blank(){editId=null;pendingId='';const last=logs[0]||{};fill({date:today(),type:last.type,num:last.num,driver:last.driver});$('save').textContent='저장'}
 function keep(){gAuto();paper();exUI();foUI('mo');edBar();window.claude?.hot?.snapshot(()=>({v:read(),editId}))}
 $('f').addEventListener('input',e=>{const id=e.target.id;if(['hcd','price','qty'].includes(id))hcIn(id);if(id==='amount'){amtAuto='';amtBy=false;['gong','price','qty'].forEach(k=>$(k).value='');hcSay()}
  /* 화면에 안 나오는 예전 칸(공수·총 작업시간)이 새로 적은 시간을 가로막지 않게 비운다 */
  if(id==='time1')$('gong').value=$('hours').value='';if(['time1','time2','type'].includes(id))amtFill();keep()});
-$('time2').addEventListener('blur',()=>setTimeout(exUI,0));
+let missOk='';
+/* '브레이커 2시간 10'처럼 만원을 빼고 적으면 종이에도 분명히 보이게 채워 준다 */
+$('time2').addEventListener('blur',()=>setTimeout(()=>{const i=$('time2'),v=i.value,n=v.replace(/((?:시간|[hH])\s*)(\d{1,2})\s*$/,'$1$2만원');if(n!==v&&!('time2' in back)&&document.activeElement!==i&&exParse(v).miss.length){i.value=n;keep()}exUI()},0));
+/* 57: 시간을 일대에서 반일대로(또는 거꾸로) 바꾸면, 직접 적은 금액이라도 새 시간의 금액으로 바꾼다. timeG: 지금 금액이 맞춰져 있는 공수 */
+let timeG=0;
+function timeSet(){const o=read(),g=hrsG(hrsOf(o));if(!g)return;if(timeG&&g!==timeG&&rateAt(o.type,g)&&!amtWait(o)){['gong','hours','price','qty','hcd'].forEach(k=>$(k).value='');amtAuto=$('amount').value;amtFill();hcSay();keep()}timeG=g}
+$('time1').addEventListener('blur',()=>setTimeout(timeSet,0));
 function total(o){if(o.hours)return num(o.hours);let m=0;for(const t of [o.time1,t2(o)])for(const x of String(t||'').matchAll(/(\d{1,2})(?::(\d{2}))?\s*시?\s*[~\-∼～]\s*(\d{1,2})(?::(\d{2}))?/g)){const d=(+x[3]*60+ +(x[4]||0))-(+x[1]*60+ +(x[2]||0));if(d>0)m+=d}return Math.round(m/6)/10||num(o.qty)}
 /* 일대 정하기: 장비마다 공수별 금액을 적어 둔다. 저장한 것은 kind 'rate' 한 건의 t={장비:[[공수,금액],...]}.
    공수는 적은 것이 먼저고, 비웠으면 '반일' 글자 → 받은 금액에 가장 가까운 줄 → 시간 차례로 본다. 1공수는 0(그날 남은 몫)으로 돌려준다.
@@ -454,7 +472,7 @@ const eqName=x=>`${x.type} ${x.num}`.trim(),eqSet=x=>{if(!x)return;$('type').val
 ['type','num'].forEach(k=>sugOn(k,()=>equips().map(eqName),false,{nodel:true,use:t=>eqSet(equips().find(x=>eqName(x)===t))}));sugOn('driver',()=>[ME.name,...logs.map(l=>l.driver)]);
 
 let saving=false,noArch=false;
-$('f').onsubmit=async e=>{e.preventDefault();backAll();const skipArch=noArch;noArch=false;if(!store||saving)return;if(!$('f').reportValidity())return;saving=true;
+$('f').onsubmit=async e=>{e.preventDefault();backAll();const skipArch=noArch;noArch=false;if(!store||saving)return;if(!$('f').reportValidity())return;timeSet();const mr=$('time2').value.trim();if(!skipArch&&mr!==missOk&&exParse(mr).miss.length){missOk=mr;document.activeElement?.blur?.();exUI();$('exsay').scrollIntoView({block:'center'});say('추가 비용 금액을 못 읽었습니다. 그대로 저장하려면 [저장]을 한 번 더 누르세요');return}saving=true;
  const id=curId(), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
  try{const o=read(),sx=!!old?.sign&&o.sign===old.sign&&(!!old.sx||['date','type','num','driver','company','place','work','time1','time2'].some(k=>(old[k]||'')!==(o[k]||'')));await store.put(id,{...o,paid:!!old?.paid,...(old?.cash?{cash:true,paidAt:old.paidAt}:{}),...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{}),...(old&&old.ag!==undefined&&['amount','time1','time2','hours','qty','work'].every(k=>(old[k]||'')===(o[k]||''))?{ag:old.ag}:{}),...(old?.dr&&old.type===o.type?{dr:old.dr}:{}),...(sx?{sx:1}:{})});$('signwarn').hidden=!sx;{const i=old&&invOf(old);if(i?.direct&&(amtOf(o)!==i.supply||o.company!==i.company||o.date.slice(0,7)!==i.month)){const{id:iid,...v}=i;await store.put(iid,{...v,company:o.company,month:o.date.slice(0,7),supply:amtOf(o),tax:i.tax?vatOf(o):0,total:amtOf(o)+(i.tax?vatOf(o):0)})}}saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});sugShow(o,old);editId=id;pendingId='';$('save').textContent='수정 저장';edBar();signFold(false);say('저장했습니다');if(!skipArch)archive(id,o)}
@@ -1557,7 +1575,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-29 08:11';
+const VER='2026-12-29 13:19';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
