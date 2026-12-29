@@ -848,6 +848,13 @@ let navLeave=false;
 $('edout').onclick=()=>{const go=edFrom===2?()=>{if(navOk()&&history.state?.nav){navLeave=true;history.back()}else tab(2)}:()=>{if(editId)endEdit();scrollTo(0,0)};unsaved()?edAsk(go):go()};
 /* 다른 탭을 눌러 나갈 때도 묻는다 */
 document.addEventListener('click',e=>{const t=e.target.closest?.('#t2,#t3,#t4,#t5,#t6');if(t&&navTab===1&&edFrom&&unsaved()){e.stopPropagation();e.preventDefault();edAsk(()=>t.click())}},true);
+/* 64: 홈 단추로 나갔다가 다시 열면 장부부터. 앱이 스스로 내보낸 것(문자·보내기·인쇄·사진 고르기)이나 쓰던 것이 있으면 하던 화면 그대로 둔다 */
+let hid=0,outAt=0;const outGo=()=>{outAt=Date.now()};
+document.addEventListener('click',e=>{const t=e.target.closest?.('a[href],input[type=file],label.btn');if(t&&!/^(#|blob:|data:)/.test(t.getAttribute('href')||''))outGo()},true);
+try{const s=navigator.share?.bind(navigator);if(s)navigator.share=o=>{outGo();return s(o)}}catch(e){}
+addEventListener('beforeprint',outGo);
+const busy=()=>isReq()||signOn||!!$('dpick')||!!$('edask')||saving||navTab===1&&unsaved()||navTab===3&&(regEdit||rateNew||addCol!==null||!!coMove||$('ghset').open||['etype','enum','cname','cphone'].some(k=>$(k).value.trim()))||navTab===4&&(docEdit||chosen.size>0)||navTab===6&&!!mgForm;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hid=outAt&&Date.now()-outAt<6e4?2:1;outAt=0;return}const h=hid;hid=0;if(h!==1||navTab===2||busy())return;document.activeElement?.blur?.();$('t2').onclick();scrollTo(0,0)});
 /* 어제 저장한 일보가 다음 날까지 고치는 화면으로 남아 있지 않게 */
 let edDay=today();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||edDay===today())return;edDay=today();if(isReq()||signOn)return;if(editId?!unsaved():!unsaved()&&!carried.size){if(edFrom)endEdit();else{blank();keep()}}});
 /* 좌우로 밀기. 화면 가장자리에서 시작한 것은 휴대폰의 뒤로 가기라 건드리지 않고, 밀고 나서 따라오는 '누름'은 버린다 */
@@ -1619,7 +1626,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-29 18:00';
+const VER='2026-12-29 18:51';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
