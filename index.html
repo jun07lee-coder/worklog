@@ -849,7 +849,7 @@ $('edout').onclick=()=>{const go=edFrom===2?()=>{if(navOk()&&history.state?.nav)
 /* 다른 탭을 눌러 나갈 때도 묻는다 */
 document.addEventListener('click',e=>{const t=e.target.closest?.('#t2,#t3,#t4,#t5,#t6');if(t&&navTab===1&&edFrom&&unsaved()){e.stopPropagation();e.preventDefault();edAsk(()=>t.click())}},true);
 /* 64: 홈 단추로 나갔다가 다시 열면 장부부터. 앱이 스스로 내보낸 것(문자·보내기·인쇄·사진 고르기)이나 쓰던 것이 있으면 하던 화면 그대로 둔다 */
-let hid=0,outAt=0;const outGo=()=>{outAt=Date.now()};
+let outAt=0;const outGo=()=>{outAt=Date.now()};
 document.addEventListener('click',e=>{const t=e.target.closest?.('a[href],input[type=file],label.btn');if(t&&!/^(#|blob:|data:)/.test(t.getAttribute('href')||''))outGo()},true);
 try{const s=navigator.share?.bind(navigator);if(s)navigator.share=o=>{outGo();return s(o)}}catch(e){}
 addEventListener('beforeprint',outGo);
@@ -861,7 +861,19 @@ function busy(){if(isReq()||signOn||saving||$('dpick')||$('edask'))return'-';
  if(navTab===3){if(rateNew&&seen($('ratebox')))return'적던 장비 이름';if(regEdit&&(seen($('elist'))||seen($('clist'))))return'고치던 등록';if(coMove&&seen($('cswat')))return'고르던 색';if($('ghset').open&&seen($('ghset'))&&!bkReady())return'토큰 넣던 칸';
   if(['etype','enum','cname','cphone'].some(k=>hand.has(k)&&seen($(k))&&$(k).value.trim()))return'적던 칸'}
  if(navTab===4&&(docEdit||chosen.size))return'고르던 서류';if(navTab===6&&mgForm)return'적던 장비 기록';return''}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hid=outAt&&Date.now()-outAt<6e4?2:1;outAt=0;return}const h=hid;hid=0;if(h!==1||navTab===2)return;const b=busy();if(b){if(b!=='-')say(`${b}이 있어 이 화면 그대로 두었습니다`.replace(/일보이/,'일보가').replace(/서류이/,'서류가'));return}document.activeElement?.blur?.();$('t2').onclick();scrollTo(0,0)});
+/* 66: 나갔다 온 것을 세 가지로 안다. ① 숨김·보임 알림 ② 창에서 손이 떠났다 돌아옴(그동안 화면이 멈췄거나 3초 넘음) ③ 1초마다 뛰는 시계가 3초 넘게 멈춤.
+   휴대폰에 따라 ①을 안 알려 주는 것이 있다(백그라운드 재생 등). 무엇을 알아챘는지는 awLog에 남기고, 등록 탭 맨 아래 버전 글을 누르면 보인다 */
+const awLog=t=>{const d=new Date(),p=n=>String(n).padStart(2,'0');lsP('awlog',[...lsJ('awlog',[]),`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${t}`].slice(-14))};
+let gone=0,backAt=0,sawHid=false;
+function leave(at,why){if(gone)return;gone=outAt&&at-outAt<6e4?2:1;outAt=0;if(why)awLog(why)}
+function comeBack(why){if(!gone)return;const h=gone;gone=0;backAt=Date.now();const from=navTab,b=h===2?'앱이 내보낸 것':navTab===2?'이미 장부':busy();awLog(`${why} · ${b?'그대로('+(b==='-'?'창이 열림':b)+')':'장부로'} · 화면 ${from}`);
+ if(b){if(h===1&&navTab!==2&&b!=='-')say(`${b}이 있어 이 화면 그대로 두었습니다`.replace(/일보이/,'일보가').replace(/서류이/,'서류가'));return}document.activeElement?.blur?.();$('t2').onclick();scrollTo(0,0)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){sawHid=true;leave(Date.now(),'숨김')}else comeBack('보임')});
+{let bl=0,lf=0,gap=0,pick=false,on=false;const fr=()=>{const n=Date.now();gap=Math.max(gap,n-lf);lf=n;if(bl)requestAnimationFrame(fr);else on=false};
+ addEventListener('blur',()=>{bl=lf=Date.now();gap=0;pick=/^(SELECT|IFRAME)$/.test(document.activeElement?.nodeName||'');if(!on){on=true;requestAnimationFrame(fr)}});
+ addEventListener('focus',()=>{const n=Date.now(),at=bl;if(!at)return;gap=Math.max(gap,n-lf);bl=0;if(document.visibilityState==='hidden'||gone||n-backAt<4000||n-at<700)return;const w=`창 ${((n-at)/1000).toFixed(1)}초, 멈춤 ${(gap/1000).toFixed(1)}초`;
+  if(!pick&&(gap>700||n-at>3000&&!sawHid)){leave(at);comeBack(w)}else awLog(w+' · 안 셈')});
+ let tk=Date.now();setInterval(()=>{const n=Date.now(),g=n-tk;tk=n;if(g>4000&&!bl&&!gone&&document.visibilityState!=='hidden'&&n-backAt>4000){leave(n-g);comeBack(`시계 ${Math.round(g/1000)}초 멈춤`)}},1000)}
 /* 어제 저장한 일보가 다음 날까지 고치는 화면으로 남아 있지 않게 */
 let edDay=today();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||edDay===today())return;edDay=today();if(isReq()||signOn)return;if(editId?!unsaved():!unsaved()&&!carried.size){if(edFrom)endEdit();else{blank();keep()}}});
 /* 좌우로 밀기. 화면 가장자리에서 시작한 것은 휴대폰의 뒤로 가기라 건드리지 않고, 밀고 나서 따라오는 '누름'은 버린다 */
@@ -1087,7 +1099,7 @@ addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(n
 /* 무엇을 눌러 펴거나 접었든 여기서 한꺼번에 기록한다 */
 window.addEventListener('click',()=>{navY=scrollY},true);window.addEventListener('click',()=>navSync());window.addEventListener('toggle',()=>navSync(),true);
 function tab(n){n=n===true?1:n;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
-function tab_(n){if(n!==1&&edFrom&&!unsaved())endEdit();['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;$('verline').hidden=n!==3;if(n===1)paper();if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
+function tab_(n){if(n!==1&&edFrom&&!unsaved())endEdit();['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;$('verline').hidden=n!==3;$('awbox')?.remove();if(n===1)paper();if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
 $('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>{stmtReset();foldAll('book');$('bco').value='';bpicked.clear();bRange();bCount();tab(2)};$('t3').onclick=()=>{foldAll('reg');tab(3)};$('t4').onclick=()=>tab(4);
 const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
@@ -1633,7 +1645,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-29 19:16';
+const VER='2026-12-29 19:51';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
@@ -1642,10 +1654,12 @@ $('newver').lastChild.onclick=e=>{const b=e.currentTarget;if(unsaved()&&!b.datas
 setTimeout(verCheck,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 /* 저장공간이 모자랄 때 브라우저가 장부를 정리하지 못하게 부탁한다 */
 const verLine=()=>{$('verline').textContent=`이 앱은 ${verText(VER)} 것입니다`+(verSafe?' · 장부 보호 켜짐':'')};let verSafe=false;verLine();
+$('verline').onclick=()=>{let b=$('awbox');if(b){b.remove();return}b=el('p',['(나갔다 온 기록)',...lsJ('awlog',[]).slice().reverse()].join('\n'),'mut');b.id='awbox';b.style.cssText='white-space:pre-line;font-size:14px;text-align:center';$('verline').after(b)};
 async function keepSafe(){const s=navigator.storage;if(verSafe||!s?.persist||!logs.length||!navOk())return;try{verSafe=await s.persisted()||await s.persist();verLine()}catch(e){}}
 setTimeout(keepSafe,1500);window.addEventListener('click',()=>{if(!verSafe)keepSafe()},{once:true});
 /* 앱을 열면 달력이 있는 장부부터 */
 const HOME=2;
+awLog('앱 새로 열림 · '+(performance.getEntriesByType?.('navigation')[0]?.type||''));
 if(BIZ&&!location.hash&&HOME===2)tab(2);
 if(!BIZ&&!location.hash){folds.me.open(true);tab(3);say('내 상호와 전화번호를 먼저 넣어 주세요')}
 if(navOk()){try{history.scrollRestoration='manual'}catch(e){}{const h=history.state;history.replaceState({nav:2,i:h?.guard||h?.nav!==2?0:h.i||0,g:h?.guard?0:h?.g,v:navView(),y:0},'')}}
