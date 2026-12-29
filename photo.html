@@ -1,19 +1,19 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>사진 시험</title><style>
 *{box-sizing:border-box}body{margin:0;padding:16px;background:#f5f3ee;color:#17181a;font:18px/1.5 system-ui,sans-serif}h1{font-size:22px;margin:0 0 10px}h2{font-size:18px;margin:22px 0 6px}
 button,input{font:inherit;width:100%;padding:14px;border:1px solid #c9c5b8;border-radius:10px;background:#fff;color:inherit}.p{background:#f2b705;border-color:#f2b705;font-weight:700}button:disabled{opacity:.45}
-#g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}#g button{padding:0;height:104px;overflow:hidden;position:relative;font-size:12px;word-break:break-all}#g img{width:100%;height:100%;object-fit:cover;display:block}#g button[aria-pressed=true]{outline:4px solid #e08a00;outline-offset:-4px}#g button[aria-pressed=true]::after{content:'✓';position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:13px;background:#e08a00;color:#fff;font:700 17px/26px sans-serif}
+#g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}#g button{padding:0;height:104px;overflow:hidden;position:relative;font-size:12px;word-break:break-all}#g button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#g canvas{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}#g button[aria-pressed=true]{outline:4px solid #e08a00;outline-offset:-4px}#g button[aria-pressed=true]::after{content:'✓';position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:13px;background:#e08a00;color:#fff;font:700 17px/26px sans-serif}
 #log{white-space:pre-line;font-size:15px;background:#fff;border:1px solid #d4d0c4;border-radius:10px;padding:12px;margin-top:22px}.m{font-size:15px;color:#6d695f;margin:6px 0}</style></head><body>
-<h1>날짜로 사진 불러오기 시험</h1>
+<h1>날짜로 사진 불러오기 시험 2</h1>
 <h2>1. 카메라 폴더 고르기 (처음 한 번)</h2><p class="m">폴더 고르는 창에서 <b>DCIM</b> → <b>Camera</b>로 들어가 [이 폴더 사용]을 누르세요.</p><button id="pick" class="p">카메라 폴더 고르기</button>
 <h2>2. 날짜</h2><input type="date" id="d">
 <div style="height:10px"></div><button id="go" class="p" disabled>그날 사진 불러오기</button>
-<div id="g"></div>
+<p id="sum" class="m" style="text-align:center"></p><div id="g"></div>
 <div id="sv" hidden><h2>3. 고른 사진 저장</h2><button id="save" class="p" disabled>사진을 눌러 고르세요</button></div>
 <div id="log">(시험 기록)</div>
 <script>
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0'),L=t=>{const d=new Date();$('log').textContent+=`\n${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())} ${t}`},E=e=>`${e.name||'오류'}: ${String(e.message||e).slice(0,140)}`;
 {const d=new Date();$('d').value=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`}
-let dir=null,names=null,sel=new Set(),urls=[];
+let told=false,dir=null,names=null,sel=new Set(),urls=[];
 /* 고른 폴더를 기억해 둔다 */
 const db=fn=>new Promise((ok,no)=>{const r=indexedDB.open('phototest',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('k','readwrite'),q=fn(t.objectStore('k'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}});
 const ready=()=>{$('go').disabled=false;$('pick').textContent=`폴더: ${dir.name} (다시 고르기)`;$('pick').className=''};
@@ -23,12 +23,14 @@ $('pick').onclick=async()=>{if(!window.showDirectoryPicker){L('이 인터넷 앱
 async function list(){let h=dir;const t=performance.now();const out=[];let n=0;
  const walk=async(d,deep)=>{for await(const[k,f]of d.entries()){if(f.kind==='directory'){if(deep&&/^(camera|dcim)$/i.test(k))await walk(f,deep-1);continue}n++;out.push([k,f]);if(n%500===0)$('go').textContent=`읽는 중… ${n}장`}};
  await walk(h,2);L(`파일 ${n}개를 ${((performance.now()-t)/1000).toFixed(1)}초에 읽음`);return out}
-$('go').onclick=async()=>{const b=$('go');b.disabled=true;b.textContent='읽는 중…';try{let q=await dir.queryPermission?.({mode:'read'});if(q&&q!=='granted'){q=await dir.requestPermission({mode:'read'});L('다시 허락: '+q)}
+$('go').onclick=async()=>{const b=$('go');b.disabled=true;b.textContent='읽는 중…';const T=performance.now();try{let q=await dir.queryPermission?.({mode:'read'});if(q&&q!=='granted'){q=await dir.requestPermission({mode:'read'});L('다시 허락: '+q)}
  names=names||await list();const v=$('d').value.replace(/-/g,''),a=names.filter(([k])=>k.includes(v)&&/\.(jpe?g|png|webp|heic|mp4)$/i.test(k)).sort((x,y)=>x[0]<y[0]?-1:1);L(`${$('d').value} 사진 ${a.length}장${a[0]?` (예: ${a[0][0]})`:names[0]?` · 다른 파일 이름 예: ${names[names.length-1][0]}`:''}`);
- urls.forEach(u=>URL.revokeObjectURL(u));urls=[];sel=new Set();$('g').textContent='';const t=performance.now();let bad=0;
- for(const[k,h]of a){const c=document.createElement('button');c.setAttribute('aria-pressed','false');try{const f=await h.getFile();if(!f.size)throw new Error('0 B');if(/mp4|heic/i.test(k))c.textContent=k;else{const i=new Image(),u=URL.createObjectURL(f);urls.push(u);i.src=u;i.alt=k;i.loading='lazy';i.onerror=()=>{c.textContent=k}
-   c.append(i)}c.onclick=()=>{sel.has(h)?sel.delete(h):sel.add(h);c.setAttribute('aria-pressed',sel.has(h));$('save').disabled=!sel.size;$('save').textContent=sel.size?`${sel.size}장 저장하기`:'사진을 눌러 고르세요'}}catch(e){bad++;c.textContent=k;if(bad===1)L('사진 열기 '+E(e))}$('g').append(c)}
- if(a.length)L(`사진 ${a.length-bad}장을 ${((performance.now()-t)/1000).toFixed(1)}초에 엶`);$('sv').hidden=!a.length;$('save').disabled=true;$('save').textContent='사진을 눌러 고르세요'}
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];sel=new Set();told=false;$('g').textContent='';const t=performance.now();let bad=0;
+ for(const[k,h]of a){const c=document.createElement('button');c.setAttribute('aria-pressed','false');try{const f=await h.getFile();if(!f.size)throw new Error('0 B');if(/mp4|heic/i.test(k))c.textContent=k;else{const b=await createImageBitmap(f,{resizeWidth:320,resizeQuality:'medium'}),x=document.createElement('canvas');x.width=b.width;x.height=b.height;x.getContext('2d').drawImage(b,0,0);b.close();c.append(x)}
+   const tog=how=>{sel.has(h)?sel.delete(h):sel.add(h);c.setAttribute('aria-pressed',sel.has(h));$('save').disabled=!sel.size;$('save').textContent=sel.size?`${sel.size}장 저장하기`:'사진을 눌러 고르세요';if(!told){told=true;L('고르기 됨 ('+how+')')}};
+   /* 손을 떼는 순간 바로 받는다. 화면을 민 것은 고르기로 치지 않는다 */
+   let x0=0,y0=0,t0=0,at=0;c.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});c.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(Math.hypot(t.clientX-x0,t.clientY-y0)>14||Date.now()-t0>1500)return;if(e.cancelable)e.preventDefault();at=Date.now();tog('손')});c.addEventListener('click',()=>{if(Date.now()-at>700)tog('누름')});c.addEventListener('contextmenu',e=>e.preventDefault())}catch(e){bad++;c.textContent=k;if(bad===1)L('사진 열기 '+E(e))}$('g').append(c);b.textContent=`여는 중… ${$('g').children.length}/${a.length}`}
+ if(a.length)L(`사진 ${a.length-bad}장을 ${((performance.now()-t)/1000).toFixed(1)}초에 엶`);$('sum').textContent=`그날 사진 ${a.length}장 · 폴더 전체 ${names.length}개 · ${((performance.now()-T)/1000).toFixed(1)}초 걸림`;$('sv').hidden=!a.length;$('sv').querySelector('h2').textContent='3. 고른 사진 저장';$('save').disabled=true;$('save').textContent='사진을 눌러 고르세요'}
  catch(e){L('불러오기 '+E(e));names=null}b.disabled=false;b.textContent='그날 사진 불러오기'};
-$('save').onclick=async()=>{let n=0;try{for(const h of sel){const f=await h.getFile(),b=new Blob([await f.arrayBuffer()],{type:f.type||'image/jpeg'}),a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=`현장사진_${$('d').value}_${++n}${/\.\w+$/.exec(h.name)?.[0]||'.jpg'}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);await new Promise(r=>setTimeout(r,700))}L(`${n}장 저장함 (다운로드 폴더, 이름 현장사진_…)`)}catch(e){L('저장 '+E(e))}};
+$('save').onclick=async()=>{let n=0;try{for(const h of sel){const f=await h.getFile(),b=new Blob([await f.arrayBuffer()],{type:f.type||'image/jpeg'}),a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=`현장사진_${$('d').value}_${++n}${/\.\w+$/.exec(h.name)?.[0]||'.jpg'}`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);await new Promise(r=>setTimeout(r,700))}$('sum').textContent=`${n}장 저장했습니다. 다운로드 폴더를 보세요`;L(`${n}장 저장함 (다운로드 폴더, 이름 현장사진_…)`)}catch(e){L('저장 '+E(e))}};
 </script></body></html>
