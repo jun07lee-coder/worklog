@@ -174,7 +174,7 @@ button.lnk{border:0;background:none;color:var(--mut);font-size:16px;font-weight:
 </form>
 
 <section id="book" hidden>
-<div class="calc"><div style="display:flex;gap:8px"><button type="button" id="mprev" aria-label="이전 달" style="width:56px;flex:none">◀</button><input type="month" id="month" aria-label="월" style="flex:1;min-width:0;text-align:center"><button type="button" id="mnext" aria-label="다음 달" style="width:56px;flex:none">▶</button></div>
+<div class="calc"><div style="display:flex;gap:8px"><button type="button" id="mprev" aria-label="이전 달" style="width:56px;flex:none">◀</button><input type="month" id="month" autocomplete="off" aria-label="월" style="flex:1;min-width:0;text-align:center"><button type="button" id="mnext" aria-label="다음 달" style="width:56px;flex:none">▶</button></div>
 <div id="cal"></div>
 <div id="calkey" hidden><span><i class="mn"></i>미청구</span><span><i class="mb"></i>미입금</span><span><i class="mg0"></i>더 받은 날 · 추가 비용</span></div></div>
 <div id="dhead" hidden></div>
@@ -922,10 +922,14 @@ function busy(){if(isReq()||signOn||saving||$('dpick')||$('edask'))return'-';
 /* 66: 나갔다 온 것을 세 가지로 안다. ① 숨김·보임 알림 ② 창에서 손이 떠났다 돌아옴(그동안 화면이 멈췄거나 3초 넘음) ③ 1초마다 뛰는 시계가 3초 넘게 멈춤.
    휴대폰에 따라 ①을 안 알려 주는 것이 있다(백그라운드 재생 등). 무엇을 알아챘는지는 awLog에 남기고, 등록 탭 맨 아래 버전 글을 누르면 보인다 */
 const awLog=t=>{const d=new Date(),p=n=>String(n).padStart(2,'0');lsP('awlog',[...lsJ('awlog',[]),`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${t}`].slice(-14))};
-let gone=0,backAt=0,sawHid=false;
+let gone=0,backAt=0,sawHid=false,calDay=today();
+/* 88: 다시 열면 장부는 이번 달로, 펴 놓은 날짜는 닫고 맨 위부터. 확인서·명세표에서 고르던 것이나 적던 약속이 있으면 보던 달 그대로 */
+function bookBusy(){return $('bco').value||$('fc').value||$('fp').value||skipped.size||extras.length||$('stmt').querySelector('img')?'고르던 확인서나 명세표가':day&&!$('pform').hidden?'적던 약속이':''}
+function bookNow(){const n=today(),m=n.slice(0,7);if(!mgForm)mgMon=m;dyear=+n.slice(0,4);if($('month').value===m&&!day&&calDay===n)return false;calDay=n;goMonth(m);return true}
 function leave(at,why){if(gone)return;gone=outAt&&at-outAt<6e4?2:1;outAt=0;if(why)awLog(why)}
 function comeBack(why){if(!gone)return;const h=gone;gone=0;backAt=Date.now();const from=navTab,b=h===2?'앱이 내보낸 것':navTab===2?'이미 장부':busy();awLog(`${why} · ${b?'그대로('+(b==='-'?'창이 열림':b)+')':'장부로'} · 화면 ${from}`);
- if(b){if(h===1&&navTab!==2&&b!=='-')say(`${b}이 있어 이 화면 그대로 두었습니다`.replace(/일보이/,'일보가').replace(/서류이/,'서류가'));return}document.activeElement?.blur?.();$('t2').onclick();scrollTo(0,0)}
+ if(b){if(h===1&&navTab!==2&&b!=='-')say(`${b}이 있어 이 화면 그대로 두었습니다`.replace(/일보이/,'일보가').replace(/서류이/,'서류가'));
+  if(h===1&&navTab===2&&busy()!=='-'){const k=bookBusy(),v=$('month').value;if(k){if(v!==today().slice(0,7))say(`${k} 있어 ${+v.slice(5)}월 그대로 두었습니다`)}else if(bookNow()){document.activeElement?.blur?.();navSync();scrollTo(0,0)}}return}document.activeElement?.blur?.();bookNow();$('t2').onclick();scrollTo(0,0)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){sawHid=true;leave(Date.now(),'숨김')}else comeBack('보임')});
 {let bl=0,lf=0,gap=0,pick=false,on=false;const fr=()=>{const n=Date.now();gap=Math.max(gap,n-lf);lf=n;if(bl)requestAnimationFrame(fr);else on=false};
  addEventListener('blur',()=>{bl=lf=Date.now();gap=0;pick=/^(SELECT|IFRAME)$/.test(document.activeElement?.nodeName||'');if(!on){on=true;requestAnimationFrame(fr)}});
@@ -1900,7 +1904,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-30 13:22';
+const VER='2026-12-30 16:31';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
