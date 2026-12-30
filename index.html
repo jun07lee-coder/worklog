@@ -136,7 +136,7 @@ button.lnk{border:0;background:none;color:var(--mut);font-size:16px;font-weight:
 #scr>p{font-size:15px;margin:2px 0 8px;word-break:keep-all}#scr>p:last-child{margin:10px 0 0}.q2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.q2 button{margin:0}
 .zr{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}.zr>.zz{border-bottom:0}.zr>.zz:first-child{flex:1;min-width:0}.zr>[role=switch]{width:auto;flex:none;padding-left:14px}.zr>[role=switch] span{display:none}
 button.zz{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:0;padding:6px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font-size:17px;font-weight:400;text-align:left;-webkit-tap-highlight-color:transparent}button.zz:disabled{opacity:1}
-.zz>span,.zz>div{flex:1;min-width:0}.zz>div b{font-weight:400}.zz small{display:block;color:var(--mut);font-size:14.5px;line-height:1.35;margin-top:1px;word-break:keep-all}.zz small.w{color:var(--bad);font-weight:600}.zz em{font-style:normal;font-size:12px;color:var(--mut);width:34px;text-align:center;flex:none}
+.zz>span,.zz>div{flex:1;min-width:0}.zz>div b,#scr>.zz>span{font-weight:700;font-size:18px}#scr .zz small{font-weight:400}#scr .zz small.w{font-weight:600}.zz small{display:block;color:var(--mut);font-size:14.5px;line-height:1.35;margin-top:1px;word-break:keep-all}.zz small.w{color:var(--bad);font-weight:600}.zz em{font-style:normal;font-size:12px;color:var(--mut);width:34px;text-align:center;flex:none}
 .zs{background:var(--bg);border-radius:12px;margin:4px 0 10px;padding:0 10px 0 14px}.zs .zz{font-size:16px;min-height:52px}.zs .zz:last-child{border-bottom:0}.zs .zz.t{padding-left:18px}.zs .zz:disabled{color:var(--mut)}.zs .zz:disabled .tgl{opacity:.45}
 .tgl{width:50px;height:30px;border-radius:15px;background:#b3b9c3;position:relative;flex:none;transition:background .15s}.tgl::after{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}[aria-checked=true]>.tgl{background:#2f9e62}[aria-checked=true]>.tgl::after{left:23px}
 #bizbox{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bg)}#bizbox iframe{flex:1;width:100%;min-height:0;border:0;display:block}#bizbox .bt{display:grid;grid-template-columns:112px 1fr 112px;align-items:center;min-height:52px;padding:4px 8px 0;font-size:18px;text-align:center}#bizbox .bt button{width:auto;margin:0;padding:8px 6px;border:0;background:none;color:var(--ink);font-size:17px;font-weight:600;text-align:left;white-space:nowrap}#bizbox .ba{margin:4px 12px 8px;padding:12px;border-radius:14px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.25)}#bizbox .ba b{display:block;margin-bottom:8px}html.bz,html.bz body{overflow:hidden}@media print{#bizbox{display:none}}
@@ -1973,7 +1973,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-30 20:25';
+const VER='2026-12-30 21:55';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
