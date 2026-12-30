@@ -557,19 +557,20 @@ $('save').addEventListener('pointerdown',e=>{e.preventDefault();backAll();$('f')
 
 /* 종이의 작업시간 두 줄. 추가 비용을 적었으면 아랫줄은 늘 그 글 그대로 */
 function sheetTime(o){const h=hoursText(o),a=(o.time1||'').trim(),own=num(o.hours)||num(o.qty),same=h&&a.replace(/\s/g,'')===h;if(!num(o.hours)&&(num(o.qty)===4&&a==='반일대'||num(o.qty)===8&&a==='일대'))return[a,o.time2];if(exParse(o.time2).length)return[own&&h&&!same?[h,a].filter(Boolean).join(' · '):a||h,o.time2];return same?[h,o.time2]:h?[h,ranges(o)]:[o.time1,o.time2]}
+/* 89: 칸 글씨 44, 날짜 42(기존 종이보다 조금 작게). 칸을 넘치면 그 칸만 들어갈 때까지 줄인다 */
 function sheet(o){const c=document.createElement('canvas');c.width=1000;c.height=1400;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,1000,1400);g.fillStyle=g.strokeStyle='#000';g.textAlign='center';g.textBaseline='middle';g.lineWidth=2;
  g.font='bold 64px sans-serif';g.fillText('작 업 확 인 서',500,100);g.fillRect(250,150,500,3);g.fillRect(250,158,500,3);
  const rows=[['차종',o.type],['차량번호',o.num],['기사명',o.driver],['회사명',o.company],['작업장소',o.place],['작업내용',o.work],['작업시간',sheetTime(o)],['확인','']];
  let y=200;
  rows.forEach(([name,val])=>{const h=name==='작업시간'?180:name==='작업내용'?170:name==='확인'?150:90;
-  g.strokeRect(70,y,860,h);g.strokeRect(70,y,260,h);g.font='36px sans-serif';g.textAlign='center';g.fillText(name,200,y+h/2);
-  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>{g.font='36px sans-serif';g.fillText(v||'',630,y+45+i*90,560)})}
-  else if(val){const lines=[''];for(const ch of val){const n=lines.length-1;if(ch==='\n')lines.push('');else if(g.measureText(lines[n]+ch).width>560)lines.push(ch);else lines[n]+=ch}
-   const size=Math.min(36,(h-20)/lines.length/1.2);g.font=size+'px sans-serif';
+  g.strokeRect(70,y,860,h);g.strokeRect(70,y,260,h);g.font='44px sans-serif';g.textAlign='center';g.fillText(name,200,y+h/2);
+  if(Array.isArray(val)){g.beginPath();g.moveTo(330,y+h/2);g.lineTo(930,y+h/2);g.stroke();val.forEach((v,i)=>{let k=44;do g.font=k+'px sans-serif';while(g.measureText(v||'').width>560&&--k>=36);g.fillText(v||'',630,y+45+i*90,560)})}
+  else if(val){let size=44,lines;const wrap=()=>{g.font=size+'px sans-serif';lines=[''];for(const ch of val){const n=lines.length-1;if(ch==='\n')lines.push('');else if(g.measureText(lines[n]+ch).width>560)lines.push(ch);else lines[n]+=ch}};
+   wrap();while(size>8&&lines.length*size*1.2>h-20+.01){size=Math.max(size-1,Math.min(size-.05,(h-20)/lines.length/1.2));wrap()}
    lines.forEach((l,i)=>g.fillText(l,630,y+h/2+(i-(lines.length-1)/2)*size*1.2))}
   y+=h});
- const d=new Date(o.date+'T00:00:00');g.textAlign='center';g.font='34px sans-serif';
+ const d=new Date(o.date+'T00:00:00');g.textAlign='center';g.font='42px sans-serif';
  g.fillText(`${d.getFullYear()}년   ${d.getMonth()+1}월   ${d.getDate()}일   ${'일월화수목금토'[d.getDay()]}요일`,500,1270);
  g.font='bold 52px sans-serif';g.fillText(o.bz??BIZ,500,1335);g.font='34px sans-serif';g.fillText((o.tl??TEL)?'☎ '+(o.tl??TEL):'',500,1382);
  return c}
@@ -1904,7 +1905,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-30 16:31';
+const VER='2026-12-30 17:41';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
