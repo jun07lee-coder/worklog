@@ -139,8 +139,10 @@ button.zz{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;ma
 .zz>span,.zz>div{flex:1;min-width:0}.zz>div b,#scr>.zz>span{font-weight:700;font-size:18px}#scr .zz small{font-weight:400}#scr .zz small.w{font-weight:600}.zz small{display:block;color:var(--mut);font-size:14.5px;line-height:1.35;margin-top:1px;word-break:keep-all}.zz small.w{color:var(--bad);font-weight:600}.zz em{font-style:normal;font-size:12px;color:var(--mut);width:34px;text-align:center;flex:none}
 .zs{background:var(--bg);border-radius:12px;margin:4px 0 10px;padding:0 10px 0 14px}.zs .zz{font-size:16px;min-height:52px}.zs .zz:last-child{border-bottom:0}.zs .zz.t{padding-left:18px}.zs .zz:disabled{color:var(--mut)}.zs .zz:disabled .tgl{opacity:.45}
 .tgl{width:50px;height:30px;border-radius:15px;background:#b3b9c3;position:relative;flex:none;transition:background .15s}.tgl::after{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;left:3px;top:3px;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}[aria-checked=true]>.tgl{background:#2f9e62}[aria-checked=true]>.tgl::after{left:23px}
-.chh{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.chh label{margin:0}#mg .chh button{width:auto;margin:0;padding:6px 12px;min-height:40px;font-size:15px;color:var(--mut)}.cbox{background:var(--card);border-radius:16px;box-shadow:0 1px 4px rgba(20,30,50,.16);padding:14px 14px 16px;margin:4px 0 0}.cbox>b{display:block;font-size:20px}.cbox>p{font-size:15px;margin:4px 0 0;word-break:keep-all}.cbox label{margin-top:10px}#mg .cbox input.camt{font-size:22px;font-weight:700}.cbox>.p{margin-top:10px}
-#mg .pk .cx{position:relative}.cx i{position:absolute;right:7px;top:3px;font-style:normal;font-size:15px;font-weight:700;color:var(--bad)}#mg .pk .ask{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}#mg .pk .cnew{color:var(--mut);border-style:dashed}.cask{background:var(--card);border:1px solid var(--bad);border-radius:14px;padding:13px}.cask p{margin:4px 0 10px;word-break:keep-all}#mg button.cdel{background:var(--bad);border-color:var(--bad);color:var(--card)}#mg button.wait{opacity:.45}.cvt small{display:block;font-size:14px;font-weight:400}
+.chd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}#mg .chd h2{margin:0}.cdt{position:relative;margin:0;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:10px 15px;font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap}#mg .cdt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;margin:0}.ceq>*{margin-bottom:10px!important}.ceq+p{margin:0 2px 10px}
+.ccard{background:var(--card);border-radius:16px;box-shadow:0 1px 4px rgba(20,30,50,.16);padding:0 16px}.cfr{display:flex;align-items:center;min-height:60px;margin:0;border-bottom:1px solid var(--line);font-size:16px;color:var(--mut)}.cfr>span{flex:0 0 58px}.cfr em{font-style:normal}#mg .cfr input{flex:1;min-width:0;width:auto;margin:0;border:0;box-shadow:none;outline:0;background:none;padding:14px 0;border-radius:0;font-size:18px;color:var(--ink)}#mg .cfr .cown,#mg .cfr .camt{font-size:21px;font-weight:700}#mg .cfr input::placeholder{font-size:16.5px;font-weight:400;color:var(--mut);opacity:.75}.ccard:has(input:focus){box-shadow:0 0 0 2px var(--ink)}.ccard .cfr:not(:has(~.cfr:not([hidden]))){border-bottom:0}.cnote{font-size:15px;margin:10px 2px 0;word-break:keep-all}
+.ctop{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 2px;color:var(--mut);font-size:15px}#mg .ctop button{width:auto;margin:0;padding:8px 0 8px 14px;min-height:44px;border:0;background:none;font-size:15px;font-weight:600;color:var(--mut)}.cch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#mg .cch button{width:auto;margin:0;padding:10px 14px;min-height:44px;border-radius:22px;font-size:16px;font-weight:500}#mg .cch [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:700}#mg .cch .cx{padding-right:32px;position:relative}.cx i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:15px;font-weight:700;color:var(--bad)}#mg .cch .ask{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}#mg .cft>:last-child{flex:2}
+.cask{background:var(--card);border:1px solid var(--bad);border-radius:14px;padding:13px}.cask p{margin:4px 0 10px;word-break:keep-all}#mg button.cdel{background:var(--bad);border-color:var(--bad);color:var(--card)}.cvt small{display:block;font-size:14px;font-weight:400}
 </style>
 </head>
 <body>
@@ -1102,33 +1104,34 @@ function mgPickEq(cur,fn,com){const k=equips().map(mgKey);if(com&&k.length>1)k.p
 function mgOpenForm(nodes){mgForm=()=>nodes;mgUI();scrollTo(0,0)}
 function mgFoot(save){const r=el('div','','row'),b=mgBtn('저장',async()=>{b.disabled=true;try{await save()}finally{b.disabled=false}},'p');r.style.marginTop='12px';r.append(mgBtn('취소',()=>{mgForm=null;mgUI()}),b);return r}
 const mgNoEq=()=>{if(equips().length)return false;say("'등록' 탭에서 내 장비를 먼저 넣어 주세요");return true};
-/* 쓴 돈 넣기: 무엇에 썼는지 누르면 그 이름과 금액 칸이 나온다. mgCM: 항목을 지우는 중(del)이나 새로 만드는 중(new), mgCA: 지울지 묻고 있는 항목 */
+/* 쓴 돈 넣기: 항목 칸에 적거나 아래 목록을 눌러 채운다. 목록에 없는 것을 적어 저장하면 다음부터 목록에 나온다.
+   mgCM: 항목을 지우는 중(del), mgCA: 지울지 묻고 있는 항목 */
 let mgCF=null,mgCM='',mgCA='';
-function mgCostForm(x){if(!x&&mgNoEq())return;let eq=x?.eq||mgEq||(equips().length===1?mgKey(equips()[0]):''),cat=x?.cat||'',eq0=eq,hand=!!x;const date=mgInput(x?.date||today(),'date'),amt=mgInput(x?num(x.amount).toLocaleString('ko-KR'):'','text','numeric'),memo=mgInput(x?.memo),due=mgInput(x?.due,'date'),own=mgInput('');due.dataset.clear='1';amt.className='camt';own.placeholder='예: 세차비';own.maxLength=12;const cn=el('p','','mut'),eqs=()=>x?.eq===COM?mgEqs(x):equips().map(mgKey),cw=()=>{cn.hidden=eq!==COM;cn.textContent=eq===COM?mgCutSay(eqs()):''};
- amt.oninput=()=>{const v=amt.value.replace(/\D/g,'');amt.value=v?Number(v).toLocaleString('ko-KR'):''};amt.enterKeyHint=memo.enterKeyHint='done';amt.onkeydown=memo.onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
- const pe=el('div',''),pick=()=>{pe.replaceChildren(mgPickEq(eq,v=>{eq=v;hand=true;cw()},true));cw()};pick();
- const mw=mgField('내용',memo),dw=mgField('보험·세금 만기일 (7일 전부터 알림, 없으면 비움)',due),w=el('div','','pk c3'),slot=el('div',''),hh=el('div','','chh'),dl=mgBtn('',()=>{mgCM=mgCM==='del'?'':'del';mgCA='';show()});hh.append(el('label','무엇에'),dl);
+function mgCostForm(x){if(!x&&mgNoEq())return;const one=equips().length===1&&mgKey(equips()[0]);let eq=x?.eq||mgEq||one||'',eq0=eq,hand=!!x;const date=mgInput(x?.date||today(),'date'),own=mgInput(x?.cat),amt=mgInput(x?num(x.amount).toLocaleString('ko-KR'):'','text','numeric'),memo=mgInput(x?.memo),due=mgInput(x?.due,'date');due.dataset.clear='1';amt.className='camt';own.className='cown';own.maxLength=12;own.placeholder='적거나 아래에서 고르기';own.autocomplete='off';amt.placeholder='0';memo.placeholder='안 적어도 됨';
+ const cn=el('p','','mut'),pe=el('div','','ceq'),w=el('div','','cch'),slot=el('div',''),dt=el('label','','cdt'),ds=el('span',''),eqs=()=>x?.eq===COM?mgEqs(x):equips().map(mgKey);
+ const day=()=>{ds.textContent=date.value?`${date.value.slice(0,4)===today().slice(0,4)?'':date.value.slice(0,4)+'년 '}${+date.value.slice(5,7)}월 ${+date.value.slice(8)}일 ▾`:'날짜 ▾'};date.setAttribute('aria-label','날짜');date.oninput=date.onchange=day;day();dt.append(ds,date);
+ /* 적은 이름을 다듬는다. 부가세는 여러 이름을 하나로 */
+ const C=()=>{const c=own.value.trim().replace(/\s+/g,' ');return/^(낸)?(부가세|부가가치세)(납부)?$/.test(c.replace(/ /g,''))?VATC:c};
+ const pick=()=>{const k=[...new Set([...equips().map(mgKey),...(equips().length>1?[COM]:[]),...(eq?[eq]:[])])],go=v=>{eq=v;hand=true;pick()};pe.replaceChildren(...(one&&eq===one?[]:k.length<5?[mgSeg('k',k.map(v=>[v,mgShort(v)]),eq,go)]:[mgPickEq(eq,go,true)]));cn.hidden=eq!==COM;cn.textContent=eq===COM?mgCutSay(eqs()):''};
  /* 세금이나 선물처럼 장비와 상관없는 것은 공통으로. 장비를 손으로 골랐으면 그대로 둔다 */
- const take=c=>{cat=c;mgCM=mgCA='';if(!hand&&equips().length>1){eq=CATG.includes(c)?COM:eq0;pick()}show();amt.focus()};
+ const auto=()=>{if(hand||equips().length<2)return;const v=CATG.includes(C())?COM:eq0;if(v!==eq){eq=v;pick()}};
+ const line=(t,i,u)=>{const l=el('label','','cfr');l.append(el('span',t),i);if(u)l.append(el('em',u));return l},card=el('div','','ccard'),mw=line('내용',memo),dw=line('만기일',due),vn=el('p','적어 두기만 하고 남은 돈에서는 안 뺍니다. 번 돈이 부가세를 뺀 금액이라서입니다.','mut cnote'),dn=el('p','만기 7일 전부터 알려 줍니다. 없으면 비워 두세요.','mut cnote');card.append(line('항목',own),line('금액',amt,'원'),mw,dw);
+ const top=el('div','','ctop'),dl=mgBtn('',()=>{mgCM=mgCM?'':'del';mgCA='';show()});top.append(el('span',''),dl);
  const ask=()=>{const b=el('div','','cask'),r=el('div','','row'),c=mgCA,has=items.some(i=>i.kind==='cost'&&i.cat===c);b.append(el('b',eul(c)+' 지울까요?'),el('p',has?`전에 적은 ${c} 기록과 금액은 그대로 있습니다.`:'이 항목으로 적은 기록은 없습니다.','mut'));
-  r.append(mgBtn('취소',()=>{mgCA='';show()}),mgBtn('지우기',async()=>{const mine=!CATS.includes(c)&&!has;try{await catPut(mine?catAdd().filter(a=>a!==c):catAdd(),mine?catHid():[...catHid(),c]);if(cat===c&&!x)cat='';mgCA='';show();navSync();say(eul(c)+' 지웠습니다')}catch(e){say('지우지 못했습니다. 다시 눌러 주세요')}},'cdel'));b.append(r);return b};
- const make=async t=>{let c=t.trim().replace(/\s+/g,' ');if(!c){say('항목 이름을 적어 주세요');return}if(/^(낸)?(부가세|부가가치세)(납부)?$/.test(c.replace(/ /g,'')))c=VATC;
-  try{if(!catList().includes(c))await catPut(CATS.includes(c)||catAdd().includes(c)?catAdd():[...catAdd(),c],catHid().filter(h=>h!==c));own.value='';take(c);navSync()}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};
- const chips=(t,l)=>{if(!l.length)return[];const d=el('div','','pk c3');d.append(...l.map(c=>mgBtn(c,()=>make(c))));return[el('label',t),d]};
- const show=()=>{const l=[...new Set([...catList(),...(x&&mgCM!=='del'?[x.cat]:[])])],del=mgCM==='del',nw=mgCM==='new';dl.textContent=del?'그만 지우기':'항목 지우기';dl.hidden=!del&&!catList().length;
-  w.replaceChildren(...l.map(k=>{const on=!nw&&(del?k===mgCA:k===cat),b=mgBtn(k,()=>{if(del){mgCA=k;show()}else take(k)});if(del){b.classList.add('cx');b.classList.toggle('ask',on);b.setAttribute('aria-label',k+' 지우기');b.append(el('i','✕'))}else{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}return b}));
-  if(!del){const n=mgBtn('+ 새 항목',()=>{mgCM=nw?'':'new';show()},nw?'on':'cnew');w.append(n)}
-  ft.hidden=del||nw;ft.lastChild.classList.toggle('wait',!cat);
-  if(del){slot.replaceChildren(...(mgCA?[ask()]:[el('p',l.length?'지울 항목을 누르세요.':'항목을 다 지웠습니다.','mut')]));return}
-  const bx=el('div','','cbox');
-  if(nw){const hid=catHid(),g=mgBtn('넣기',()=>make(own.value),'p');bx.append(el('b','새 항목'),mgField('항목 이름',own),g,...chips('자주 쓰는 것',CATG.filter(c=>!catList().includes(c)&&!hid.includes(c))),...chips('지운 항목 되살리기',hid));slot.replaceChildren(bx);return}
-  if(!cat){slot.replaceChildren(el('p','무엇에 썼는지 누르면 금액 적는 칸이 나옵니다.','mut'));return}
-  mw.hidden=cat==='유류대'&&!memo.value;dw.hidden=cat!=='보험·세금';
-  bx.append(el('b',cat),...(cat===VATC?[el('p','적어 두기만 하고 남은 돈에서는 안 뺍니다. 번 돈이 부가세를 뺀 금액이라서입니다.','mut')]:[]),mgField('금액(원)',amt),mw,dw);slot.replaceChildren(bx)};
- own.enterKeyHint='done';own.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();make(own.value)}};
- const ft=mgFoot(async()=>{if(!date.value||!eq||!cat||!num(amt.value)){say(!eq?'장비를 골라 주세요':!date.value?'날짜를 넣어 주세요':!cat?'무엇에 썼는지 골라 주세요':'금액을 넣어 주세요');return}
-  const d=cat==='보험·세금'?due.value:'';if(d)mgOpen.add('due');mgMon=date.value.slice(0,7);await mgSave({[x?.id||newId('m')]:{kind:'cost',eq,...(eq===COM?{eqs:eqs()}:{}),date:date.value,cat,amount:String(num(amt.value)),memo:memo.value.trim(),...(d?{due:d,...(x?.due===d&&x.dueOk?{dueOk:true}:{})}:{})}},[],d?'저장했습니다. 만기 7일 전부터 앱에서 알려 드립니다':cat===VATC?'부가세를 적어 두었습니다. 남은 돈에서는 안 뺍니다':'저장했습니다')});
- const nodes=[el('h2',x?'쓴 돈 고치기':'쓴 돈 넣기'),mgField('날짜',date),el('label','어느 장비'),pe,cn,hh,w,slot,ft];mgCM=mgCA='';mgForm=mgCF=()=>{show();return nodes};mgUI();scrollTo(0,0)}
+  r.append(mgBtn('취소',()=>{mgCA='';show()}),mgBtn('지우기',async()=>{const mine=!CATS.includes(c)&&!has;try{await catPut(mine?catAdd().filter(a=>a!==c):catAdd(),mine?catHid():[...catHid(),c]);if(C()===c&&!x)own.value='';mgCA='';show();navSync();say(eul(c)+' 지웠습니다')}catch(e){say('지우지 못했습니다. 다시 눌러 주세요')}},'cdel'));b.append(r);return b};
+ /* 항목에 따라 나오는 칸만 바꾼다(글을 적는 동안에도 불린다) */
+ const rows=()=>{const c=C();mw.hidden=!c||c==='유류대'&&!memo.value;dw.hidden=dn.hidden=c!=='보험·세금';vn.hidden=c!==VATC;if(!mgCM)[...w.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===c))};
+ const show=()=>{const l=catList(),del=!!mgCM;top.firstChild.textContent=del?(l.length?'지울 항목을 누르세요':'항목을 다 지웠습니다'):l.length?'누르면 위에 적힘':'';dl.textContent=del?'그만 지우기':'항목 지우기';dl.hidden=!del&&!l.length;
+  w.replaceChildren(...l.map(k=>{const b=mgBtn(k,()=>{if(mgCM){mgCA=k;show();slot.firstChild?.scrollIntoView({block:'nearest'});return}own.value=k;auto();rows();amt.focus()});if(del){b.classList.add('cx');b.classList.toggle('ask',k===mgCA);b.setAttribute('aria-label',k+' 지우기');b.append(el('i','✕'))}return b}));
+  ft.hidden=del;slot.replaceChildren(...(del&&mgCA?[ask()]:[]));rows()};
+ own.oninput=()=>{auto();rows()};own.onfocus=()=>own.select();own.enterKeyHint='next';own.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();amt.focus()}};
+ amt.oninput=()=>{const v=amt.value.replace(/\D/g,'');amt.value=v?Number(v).toLocaleString('ko-KR'):''};amt.enterKeyHint=memo.enterKeyHint='done';amt.onkeydown=memo.onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+ const ft=mgFoot(async()=>{const c=C();if(!date.value||!eq||!c||!num(amt.value)){say(!eq?'장비를 골라 주세요':!date.value?'날짜를 넣어 주세요':!c?'항목을 적거나 골라 주세요':'금액을 넣어 주세요');if(eq&&date.value)(c?amt:own).focus();return}
+  const d=c==='보험·세금'?due.value:'';if(d)mgOpen.add('due');mgMon=date.value.slice(0,7);
+  /* 처음 적은 항목이면 목록에 넣는다. 지웠던 것을 다시 적으면 되살린다. 옛 기록을 고칠 때 이름을 안 바꿨으면 그대로 둔다 */
+  const nw=!catList().includes(c)&&c!==x?.cat?{[catRec().id||'mcat']:{kind:'ccat',add:CATS.includes(c)||catAdd().includes(c)?catAdd():[...catAdd(),c],hid:catHid().filter(h=>h!==c)}}:{};
+  await mgSave({...nw,[x?.id||newId('m')]:{kind:'cost',eq,...(eq===COM?{eqs:eqs()}:{}),date:date.value,cat:c,amount:String(num(amt.value)),memo:memo.value.trim(),...(d?{due:d,...(x?.due===d&&x.dueOk?{dueOk:true}:{})}:{})}},[],d?'저장했습니다. 만기 7일 전부터 앱에서 알려 드립니다':c===VATC?'부가세를 적어 두었습니다. 남은 돈에서는 안 뺍니다':'저장했습니다')});ft.classList.add('cft');
+ const hd=el('div','','chd');hd.append(el('h2',x?'쓴 돈 고치기':'쓴 돈 넣기'),dt);const nodes=[hd,pe,cn,card,vn,dn,top,w,slot,ft];mgCM=mgCA='';pick();mgForm=mgCF=()=>{show();return nodes};mgUI();scrollTo(0,0)}
 
 /* 교환 주기(시간). 장비마다 따로 정한다: e[장비]={품목:시간}. 0이거나 없으면 안 나온다.
    아직 따로 안 정한 장비는 전에 함께 쓰던 값(h)을 물려받는다. LC(궤도식)는 미션오일·파일럿 필터가 없어 처음부터 뺀다 */
@@ -1984,7 +1987,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-30 22:27';
+const VER='2026-12-31 05:45';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
