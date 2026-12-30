@@ -200,10 +200,10 @@ button.lnk{border:0;background:none;color:var(--mut);font-size:16px;font-weight:
 <div class="row"><div><label for="bfrom">시작일</label><input type="date" id="bfrom"></div><div><label for="bto">끝일</label><input type="date" id="bto"></div></div>
 <label id="bpl">보낼 날짜 고르기 (안 고르면 전부)</label><div id="bpick"></div><button type="button" id="bsig" style="margin-top:8px" hidden>서명 있는 날만 고르기</button><button type="button" id="bclr" style="margin-top:8px" hidden>고른 날짜 모두 풀기</button>
 <p id="bcount" class="mut" style="font-size:16px"></p>
-<label>종이 크기</label><div class="row" id="bup" style="margin-bottom:8px"><button type="button" data-n="4">A4에 4개</button><button type="button" data-n="1">A6에 1개</button></div><p id="a6tip" class="mut" style="font-size:15px;margin:0 0 8px" hidden></p>
+<label>종이 크기 (뽑을 때, 보낼 때 모두)</label><div class="row" id="bup" style="margin-bottom:8px"><button type="button" data-n="4">A4에 4개</button><button type="button" data-n="1">A6에 1개</button></div>
 <div id="bsum"></div>
 <h3 class="bgh">내가 종이로 뽑기</h3>
-<div id="bprt"></div>
+<div id="bprt"></div><p id="a6tip" class="mut" style="font-size:15px;margin:8px 2px 0" hidden></p>
 <h3 class="bgh">거래처에 보내기</h3>
 <button type="button" id="bkk" class="p">카톡으로 보내기</button>
 <button type="button" id="bimg" style="margin-top:8px">문자로 보내기</button>
@@ -655,7 +655,7 @@ const ICO={"fuel": "<path d=\"M4 20V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 13 5
 /* 선으로 그린 작은 그림. k는 ICO 이름 */
 const icon=(k,c)=>{const i=el('i','',c===undefined?'ic':c);i.setAttribute('aria-hidden','true');i.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||ICO.part}</svg>`;return i};
 document.querySelectorAll('h2[data-f]').forEach(h=>{const b=el('button','','fh'),box=el('div','','fb'),t=el('b',h.textContent),n=el('span',''),ar=el('span',''),k=h.className;b.type='button';let x=h.nextSibling;while(x&&!(x.nodeName==='H2'||x.classList?.contains('pair'))){const y=x.nextSibling;box.append(x);x=y}
- h.className='fd '+k;box.className='fb '+k;h.replaceChildren(b);h.after(box);n.hidden=true;b.append(icon(h.dataset.f),t,n,ar);const f=folds[h.dataset.f]={sec:h.closest('section').id,get on(){return !box.hidden},open(v){box.hidden=!v;b.setAttribute('aria-expanded',v);f.draw()},note(v){n.textContent=v;n.hidden=!v},draw(){ar.textContent=box.hidden?'▼':'▲';if(h.dataset.f==='fuel'&&!box.hidden&&store)fuelUI()}};b.onclick=()=>f.open(box.hidden);f.open(!FOLD||!!h.dataset.open)});
+ h.className='fd '+k;box.className='fb '+k;h.replaceChildren(b);h.after(box);n.hidden=true;b.append(icon(h.dataset.f),t,n,ar);const f=folds[h.dataset.f]={sec:h.closest('section').id,get on(){return !box.hidden},open(v){const o=v&&FOLD&&folds[{send:'stm',stm:'send'}[h.dataset.f]];if(o?.on)o.open(false);box.hidden=!v;b.setAttribute('aria-expanded',v);f.draw()},note(v){n.textContent=v;n.hidden=!v},draw(){ar.textContent=box.hidden?'▼':'▲';if(h.dataset.f==='fuel'&&!box.hidden&&store)fuelUI()}};b.onclick=()=>f.open(box.hidden);f.open(!FOLD||!!h.dataset.open)});
 /* 여러 줄을 흰 카드 하나로 묶는다 */
 ['fuel,unpaid,sum,list','me,rate,equip,client,ven,back','to'].forEach(g=>{const w=el('div','','cg');g.split(',').forEach((k,i)=>{const h=document.querySelector(`h2[data-f=${k}]`),b=h.nextElementSibling;if(!i)h.before(w);w.append(h,b)})});
 const foldAll=s=>{if(FOLD)Object.values(folds).forEach(f=>{if(f.sec===s)f.open(f===folds.me&&!BIZ)})};
@@ -1838,7 +1838,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-30 10:44';
+const VER='2026-12-30 11:30';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
