@@ -127,6 +127,7 @@ nav{gap:0;background:var(--seg);border-radius:13px;padding:4px}nav button{border
 .sgp .row button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #bsum{background:var(--bg);border-radius:12px;padding:12px 14px;margin:12px 0 4px;line-height:1.45}#bsum b{display:block;font-size:18px}#bsum span{color:var(--mut);font-size:16px}#bsum[hidden]{display:none}.bgh{font-size:15px;color:var(--mut);font-weight:600;margin:16px 2px 7px}#bres{scroll-margin:90px}#bpick{max-height:430px}#bup button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);outline:0}
 button.lnk{border:0;background:none;color:var(--mut);font-size:16px;font-weight:600;padding:14px 0 6px;text-decoration:underline;text-underline-offset:4px}.bhow{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.5}.bhow .mut{font-size:14.5px;word-break:break-all}.bhow ol{margin:4px 0 8px;padding-left:22px}.bhow>div:nth-child(3){margin-top:8px;font-weight:600}.bhow button{margin-top:10px}
+.selw{position:relative;min-width:0;flex:1}.selw select{width:100%;pointer-events:none}.selw>button{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;border-radius:12px}.selw.on select{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}.sug.selb{position:static;margin:8px 0 10px;max-height:min(56vh,460px);box-shadow:0 4px 14px rgba(0,0,0,.14);scroll-margin:90px}.selb .sel{font-weight:700;background:var(--bg)}.selb .sgd.mut{color:var(--mut)}.sug.selb .sgr .sgb{flex:none;width:auto;padding:0 14px;color:var(--mut);font-size:15px;font-weight:600;border-left:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -650,7 +651,7 @@ function dueCard(x){const n=dueLeft(x),c=el('div','','item'),t=el('div',''),b=el
  k.onclick=async()=>{if(k.textContent==='갱신했음'){k.textContent='알림 끄기';return}try{await store.put(x.id,{...mgBody(x),dueOk:true});if(!$('mg').hidden)mgUI();say('알림을 껐습니다. 새 만기일은 쓴 돈 넣기에서 적어 주세요')}catch(e){say('저장하지 못했습니다')}};r.append(k);r.style.marginTop='8px';c.append(t,b,...(n>=0?[dueCal(x)]:[]),r);return c}
 function dueSoon(){const a=dueList().filter(x=>dueLeft(x)<=DUEN);return a.length?[el('h2','보험·세금 만기 알림'),...a.map(dueCard)]:[]}
 /* 장부의 아래 항목들: 제목을 누르면 펴지고 다시 누르면 접힌다. 처음에는 모두 접혀 있다 */
-const FOLD=true,folds={};
+const FOLD=true,folds={};let selShut=null;
 const ICO={"fuel": "<path d=\"M4 20V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 13 5v15M3 20h11M6.5 7h4v4h-4zM13 11h1.5a1.5 1.5 0 0 1 1.5 1.5V16a1.6 1.6 0 0 0 3.2 0V9l-3-3\"/>", "unpaid": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M7.5 9.5 9.6 15 12 9.5 14.4 15l2.1-5.5M7 12h10\"/>", "sum": "<path d=\"M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5zM9 8.5h6M9 12h6\"/>", "list": "<rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16\" rx=\"2\"/><path d=\"M9 3h6v3H9zM8.5 11h7M8.5 15h7\"/>", "send": "<path d=\"M20.5 3.5 10 14M20.5 3.5 14 20.5 10 14 3.5 10z\"/>", "stm": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M4 9.5h16M4 14.8h16M10 9.5V20\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "due": "<path d=\"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4\"/>", "me": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>", "rate": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\"/><path d=\"M6.5 9.5v5M17.5 9.5v5\"/>", "equip": "<rect x=\"3\" y=\"16.5\" width=\"11\" height=\"4\" rx=\"2\"/><path d=\"M4.5 16.5V11h4.2l2.8 3v2.5M10.5 13 14 5l5.5 3.5-1 5.5M20.5 14h-4a2.2 2.2 0 0 0 4 0z\"/>", "client": "<path d=\"M5 20.5v-15L13 3v17.5M13 9h6v11.5M3.5 20.5h17M8 8h2M8 12h2M8 16h2M16 13h.5M16 16.5h.5\"/>", "back": "<path d=\"M7 18.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.6a4 4 0 0 1-.6 7.9M12 20.5v-8M9 15l3-3 3 3\"/>", "to": "<path d=\"M4 6h16v12H4zM4 7l8 6 8-6\"/>", "per": "<circle cx=\"12\" cy=\"13\" r=\"7.5\"/><path d=\"M12 9v4l2.5 2M9.5 2.5h5\"/>", "cat": "<path d=\"M12 3.5v8.5h8.5A8.5 8.5 0 1 1 12 3.5z\"/><path d=\"M15.5 3.8a8.5 8.5 0 0 1 4.7 4.7h-4.7z\"/>", "year": "<path d=\"M4 20.5h16M7 20.5V12M12 20.5V5M17 20.5V9\"/>", "low": "<path d=\"M12 4 2.8 20h18.4zM12 10v4.5M12 17.3v.2\"/>", "last": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7v5l3.5 2\"/>", "ven": "<path d=\"M3.5 7h11v9.5h-11zM14.5 10.5h3.7l2.3 3v3h-6\"/><circle cx=\"7.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "part": "<path d=\"M12 3.5 20 8v8l-8 4.5L4 16V8zM4 8l8 4.5L20 8M12 12.5v8\"/>"};
 /* 선으로 그린 작은 그림. k는 ICO 이름 */
 const icon=(k,c)=>{const i=el('i','',c===undefined?'ic':c);i.setAttribute('aria-hidden','true');i.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||ICO.part}</svg>`;return i};
@@ -1216,7 +1217,7 @@ const navOk=()=>!isReq()&&!document.body.classList.contains('signing');
 /* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
 function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
  if(navTab===1){add(signOn,'sg');add(cellOn(),'cell');add(askOn(),'cella');add($('preview').firstChild,'pv');for(const f in FO)add(FO[f].hand&&FOLD,'w:'+f)}
- if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt');add(xOn,'xg')}
+ if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt');add(xOn,'xg');add(selShut,'sl')}
  if(navTab===3){sec('reg');add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add(folds.rate.on&&rateNew,'rn');add($('reg').querySelector('details[open]'),'adv');add($('bklist').firstChild,'bo')}
  if(navTab===4){add(chosen.size,'ck');add(docOpen,'d');add(docOpen&&docEdit,'de');add(docView,'v')}
  if(navTab===5){add(dTab==='회사별','co');dOpenM.forEach(i=>add(1,'m:'+i));dOpenC.forEach(c=>add(1,'c:'+c));add(dMore,'more')}
@@ -1226,6 +1227,7 @@ function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f 
 function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ)){const h=has('f:'+f);if(folds[f].on&&!h)folds[f].open(false);else if(exact&&h)folds[f].open(true)}},
   set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
  if(navTab===1){if(!has('cell')&&cellOn())cellOff();else if(!has('cella')&&askOn())askOff();if(!has('pv'))$('preview').textContent='';if(signOn&&!has('sg')){if(skSt.length)signDone();else signFold(false)};for(const f in FO)if(FOLD&&FO[f].hand&&!has('w:'+f))foSet(f,false)}
+ if(!has('sl'))selShut?.();
  if(navTab===2){if(!has('xg')&&xOn)xFold(false);if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';render()}
  if(navTab===3){fold('reg');if(!has('bo'))$('bklist').textContent='';if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('rn')&&rateNew){rateNew=false;rateUI()}if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
  if(navTab===4){if(!has('v'))docShut();if(!has('ck')&&chosen.size){chosen.clear();$('dlist').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);docCount()}const o=docOpen,ed=docEdit;if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb&&(o!==docOpen||ed!==docEdit))docFix(o)}
@@ -1771,6 +1773,21 @@ async function a4Pages(a,per,W=1654,ql=.92){const out=[],H=Math.round(W*2339/165
 $('bprt').append(printBtns(async()=>{const a=bset();if(!a.length){say('해당하는 확인서가 없습니다');return[]}return a4Pages(a,bPer)},()=>`작업확인서_${bName()}`,()=>bPer+'|'+bset().map(l=>l.id+l.sign.length+l.place+l.work+l.time1+l.driver).join()));
 $('bsig').onclick=()=>{bpicked.clear();ball().filter(l=>l.sign).forEach(l=>bpicked.add(l.id));bCount()};
 let bPer=getLs('bper')==='1'?1:4;
+/* 84: 회사·작업장소 고르기. 원래 고르는 칸(select)은 값을 담는 그릇으로 그대로 두고 그 위에 단추를 덮어 우리 목록을 연다.
+   지운 것(selhide)은 이 목록에만 안 나온다. 장부 기록, 청구, 미수금은 그대로이고 그 이름으로 일을 새로 적으면 다시 나온다 */
+const selCnt=(k,v)=>logs.filter(l=>(l[k]||'')===v).length,selHid=k=>{const h=lsJ('selhide',{})[k]||{};return v=>v in h&&selCnt(k,v)<=h[v]},selSet=(k,add,del)=>{const a=lsJ('selhide',{}),h={...(a[k]||{})};add.forEach(v=>h[v]=selCnt(k,v));del.forEach(v=>delete h[v]);lsP('selhide',{...a,[k]:h})};
+function selL(id,k,what,after){const q=$(id),w=el('div','','selw'),c=el('button',''),box=el('div','','sug selb');let see=false;q.before(w);w.append(q,c);(after?w.closest(after):w).after(box);box.hidden=true;c.type='button';q.tabIndex=-1;q.setAttribute('aria-hidden','true');c.setAttribute('aria-label',what+' 고르기');c.setAttribute('aria-expanded',false);
+ const B=(t,fn,x)=>{const b=el('button',t,x);b.type='button';b.onclick=fn;return b},shut=()=>{box.hidden=true;see=false;box.textContent='';c.setAttribute('aria-expanded',false);w.classList.remove('on');if(selShut===shut)selShut=null};
+ const choose=v=>{shut();if(q.value!==v){q.value=v;q.dispatchEvent(new Event('change'))}},open_=v=>k==='company'?logs.filter(l=>l.company===v&&status(l)==='open'&&num(l.amount)).length:0;
+ const hide=a=>{selSet(k,a,[]);if(a.includes(q.value)){q.value='';q.dispatchEvent(new Event('change'))}};
+ const row=(v,arm,old)=>{const r=el('div','','sgr'+(arm?' dl':''));if(arm){const n=open_(v);r.append(el('span',v+(n?` (청구 안 한 일 ${n}건 있음)`:'')),B('삭제',()=>{hide([v]);draw(true)}),B('취소',()=>draw(true)));return r}
+  const b=B(v,()=>choose(v),'sgi'+(v===q.value?' sel':''));r.append(b);if(old)r.append(B('되살리기',()=>{selSet(k,[],[v]);draw(true)},'sgb'));else{const d=B('✕',()=>draw(true,v),'sgx');d.setAttribute('aria-label',v+' 목록에서 지우기');r.append(d);hold(b,()=>draw(true,v))}return r};
+ const draw=(keep,arm)=>{const y=keep?box.scrollTop:0,H=selHid(k),o=[...q.options].filter(x=>x.value||id!=='bco'),top=o.filter(x=>!x.value||x.value==='*'),a=o.filter(x=>!top.includes(x)).map(x=>x.value),on=a.filter(v=>!H(v)),off=a.filter(H);if(!off.length)see=false;
+  const all=B('목록 전체 삭제',()=>{if(!all.dataset.ok){all.dataset.ok='1';all.textContent='한 번 더 누르면 모두 지웁니다 (작업 기록은 그대로)';return}hide(on);draw()},'sgd');
+  box.replaceChildren(...top.map(x=>B(x.textContent,()=>choose(x.value),'sgi'+(x.value===q.value?' sel':''))),...on.map(v=>row(v,v===arm)),...(on.length>1?[all]:[]),...(off.length?[B(see?'지운 것 접기 ▲':`지운 것 보기 (${off.length}) ▼`,()=>{see=!see;draw(true)},'sgd mut')]:[]),...(see?off.map(v=>row(v,false,true)):[]));box.hidden=false;box.scrollTop=y};
+ c.onclick=()=>{if(!box.hidden){shut();return}selShut?.();draw();selShut=shut;c.setAttribute('aria-expanded',true);w.classList.add('on');box.scrollIntoView({block:'nearest'})};
+ document.addEventListener('click',e=>{if(!box.hidden&&!w.contains(e.target)&&!e.composedPath().includes(box))shut()},true)}
+selL('bco','company','회사');selL('fc','company','회사','.row');selL('fp','place','현장','.row');
 function bUpUI(){{const a=bset();if($('bco').value)bSum(a,a.some(l=>bpicked.has(l.id)))}$('a6tip').textContent=A6TIP;$('a6tip').hidden=bPer!==1;[...$('bup').children].forEach(b=>{const on=+b.dataset.n===bPer;b.setAttribute('aria-pressed',on);})}
 [...$('bup').children].forEach(b=>b.onclick=()=>{bPer=+b.dataset.n;try{localStorage.setItem('bper',String(bPer))}catch(e){}bUpUI();$('bres').textContent='';bOuts.forEach(o=>o.fresh())});bUpUI();
 const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|#%\s]/g,'');
@@ -1838,7 +1855,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-30 11:30';
+const VER='2026-12-30 12:08';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
