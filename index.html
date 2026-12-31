@@ -146,6 +146,9 @@ button.zz{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;ma
 .ccard{background:var(--card);border-radius:16px;box-shadow:0 1px 4px rgba(20,30,50,.16);padding:0 16px}.cfr{display:flex;align-items:center;min-height:60px;margin:0;border-bottom:1px solid var(--line);font-size:16px;color:var(--mut)}.cfr>span{flex:0 0 58px}.cfr em{font-style:normal}#mg .cfr input{flex:1;min-width:0;width:auto;margin:0;border:0;box-shadow:none;outline:0;background:none;padding:14px 0;border-radius:0;font-size:18px;color:var(--ink)}#mg .cfr .cown,#mg .cfr .camt{font-size:21px;font-weight:700}#mg .cfr input::placeholder{font-size:16.5px;font-weight:400;color:var(--mut);opacity:.75}.ccard:has(input:focus){box-shadow:0 0 0 2px var(--ink)}.ccard .cfr:not(:has(~.cfr:not([hidden]))){border-bottom:0}.cnote{font-size:15px;margin:10px 2px 0;word-break:keep-all}
 .ctop{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 2px;color:var(--mut);font-size:15px}#mg .ctop button{width:auto;margin:0;padding:8px 0 8px 14px;min-height:44px;border:0;background:none;font-size:15px;font-weight:600;color:var(--mut)}.cch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#mg .cch button{width:auto;margin:0;padding:10px 14px;min-height:44px;border-radius:22px;font-size:16px;font-weight:500}#mg .cch [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:700}#mg .cch .cx{padding-right:32px;position:relative}.cx i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:15px;font-weight:700;color:var(--bad)}#mg .cch .ask{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}#mg .cft>:last-child{flex:2}
 .cask{background:var(--card);border:1px solid var(--bad);border-radius:14px;padding:13px}.cask p{margin:4px 0 10px;word-break:keep-all}#mg button.cdel{background:var(--bad);border-color:var(--bad);color:var(--card)}.cvt small{display:block;font-size:14px;font-weight:400}
+#saygo{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;font-weight:700}#saygo[hidden]{display:none}body.saying #f,body.saying #soon,body.saying #bknag,.signing #saybox{display:none!important}
+#saybox textarea{width:100%;min-height:104px;font-size:19px;line-height:1.5;padding:12px;border-radius:13px;margin:4px 0 10px}#saybox .syc{background:var(--card);border-radius:16px;box-shadow:0 1px 4px rgba(20,30,50,.16);padding:16px}#saybox .syc h2{margin:0 0 6px;font-size:21px}#saybox .syc>button{margin-top:10px}#saybox .syh{padding:12px 4px 0;word-break:keep-all}#saybox .syh b{display:block;font-weight:600;color:var(--ink);margin-top:8px}
+.syr{border-bottom:1px solid var(--line);padding:11px 0}.syr>div:first-child{display:flex;gap:10px;align-items:baseline}.syr span{flex:0 0 44px;color:var(--mut);font-size:15.5px}.syr b{flex:1;min-width:0;font-size:18px;line-height:27px;overflow-wrap:anywhere}.syr b.no{font-weight:400;color:var(--mut);font-size:16.5px}.syr em{flex:none;font-style:normal;font-size:14.5px;font-weight:700;color:#1f7d49}.syr em.w{color:var(--bad)}.syr em.g{color:var(--mut);font-weight:400}.syr .chips{margin:9px 0 2px 54px;gap:7px}.syr .chips button{padding:8px 13px;min-height:42px;border-radius:21px;font-size:16px;font-weight:600;margin:0}.syr>input{margin:9px 0 2px 54px;width:calc(100% - 54px)}.syr p{margin:7px 0 0 54px}
 </style>
 </head>
 <body>
@@ -157,9 +160,11 @@ button.zz{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;ma
 
 <div id="bknag" hidden></div>
 <div id="soon"></div>
+<div id="saybox" hidden></div>
 <form id="f">
 <div id="edbar" hidden><button type="button" aria-label="앞 일한 날">◀</button><b></b><button type="button" aria-label="다음 일한 날">▶</button></div>
 <p id="edinv" class="due" style="margin:8px 0 0" hidden>이미 청구한 작업입니다. 여기서 금액을 고쳐도 만들어 둔 청구서 금액은 안 바뀝니다.</p>
+<button type="button" id="saygo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>말로 적기</button>
 <div id="paper"><p class="pt"><b>작업확인서</b></p>
 <div class="prw"><label for="type">차종</label><div class="sgw"><input id="type" autocomplete="off" placeholder="눌러서 적기"></div></div>
 <div class="prw"><label for="num">차량번호</label><div class="sgw"><input id="num" autocomplete="off" placeholder="눌러서 적기"></div></div>
@@ -586,6 +591,123 @@ sugOn('place',()=>logs.map(l=>l.place));sugOn('company',t=>{const c=clients().ma
 /* 장비: 차종이나 차량번호 칸에서 하나 고르면 세 칸이 함께 찬다 */
 const eqName=x=>`${x.type} ${x.num}`.trim(),eqSet=x=>{if(!x)return;$('type').value=x.type;$('num').value=x.num;if(!$('driver').value.trim())$('driver').value=(logs.find(l=>l.driver&&l.type===x.type&&l.num===x.num)||logs.find(l=>l.driver))?.driver||ME.name||'';amtFill();if(!$('mobox').hidden&&!num($('price').value))hcOpen();keep()};
 ['type','num'].forEach(k=>sugOn(k,()=>equips().map(eqName),false,{nodel:true,use:t=>eqSet(equips().find(x=>eqName(x)===t))}));sugOn('driver',()=>[ME.name,...logs.map(l=>l.driver)]);
+
+/* 104: 말로 적기. 자판의 마이크로 말한 글을 규칙으로 칸에 나눈다. 밖으로 보내지 않고 휴대폰 안에서만 하며, 모르는 것은 짐작해서 넣지 않고 묻는다 */
+const syABC=[...'에이,비,씨,디,이,에프,지,에이치,아이,제이,케이,엘,엠,엔,오,피,큐,알,에스,티,유,브이,더블유,엑스,와이,지'.split(',')];
+const syKey=t=>String(t||'').normalize('NFKC').replace(/주식회사|유한회사|\(\s*[주유]\s*\)|㈜/g,'').toUpperCase().replace(/[A-Z]/g,c=>syABC[c.charCodeAt(0)-65]).replace(/[^가-힣0-9]/g,'');
+/* 받침까지 풀어서 견준다. 애·에처럼 말로는 구별이 안 되는 것은 같게 본다 */
+const syJa=k=>[...k].flatMap(c=>{const n=c.charCodeAt(0)-44032;if(n<0||n>11171)return[c];const v=n%588/28|0;return['c'+(n/588|0),'v'+({5:1,7:3,15:11,10:11}[v]??v),...(n%28?['j'+n%28]:[])]});
+const sySim=(a,b)=>{const x=syJa(a),y=syJa(b);if(!x.length||!y.length)return 0;let p=y.map((_,i)=>i+1);p.unshift(0);x.forEach((c,i)=>{const q=[i+1];y.forEach((d,j)=>q.push(Math.min(q[j]+1,p[j+1]+1,p[j]+(c===d?0:1))));p=q});return 1-p[y.length]/Math.max(x.length,y.length)};
+const syEq=(a,b)=>String(syJa(a))===String(syJa(b));
+const SYW=['터파기','되메우기','메우기','타설','상차','하차','평탄','매설','정리','작업','설치','철거','쌓기','굴착','포장','운반','고르기','다지기','깨기','보수','성토','절토','벌목','제거','정비','기초','파기','뜯기','걷기','심기','옮기기','청소','마무리','석축','배수로','수로','관로','옹벽','블럭','블록','흄관','맨홀','집수정','콘크리트','아스콘','법면','다짐','선별','파쇄','준설','도랑','예초','측벽','준비','펴기','모으기','토사','사토','골재','자갈','나무','돌'];
+const SYC=/(건설|산업|개발|중기|토건|건기|조경|기업|상사|환경|이엔지|엔지니어링|종합|농협|사무소|군청|시청|공사|회사|건업|토목|펜션|농원|주택|전기|설비|알엔씨|이앤씨)$/,SYP=/(리|면|읍|군|동|현장|마을|농로|저수지|공장|골프장|농장|펜션|학교|교회|공원|단지|창고|휴게소|논|밭|산소)$/,SYNP=/(정리|마무리|처리|관리|수리|하면|운동|이동|표면|법면|노면)$/;
+const SYF=/^(음+|어+|그+|저+|저기|그리고|그래서|그러고|또|또한|이제|좀|나|내가|나는|우리|갔다|갔다가|왔다|왔어|왔어요|왔습니다|갔어|갔어요|갔습니다|하고|했고|했어|했어요|했습니다|했다|했음|했지|했네|했는데|함|한|하는|하러|해서|일|일을|일하고|일했어|일했어요|일했습니다|일했다|일했음|작업했어|이야|이에요|이고|입니다|이다|다|야|요|끝|끝냈어|적어|적어줘|적어라|적어주세요|기록해|기록해줘|저장해|저장해줘|넣어|넣어줘|줘|주세요|받았어|받기로|받음|받았습니다|받고|해|해줘|에서|에|로|으로|은|는|이|가|을|를|의|도|만|쪽|쪽에서|에게|한테|까지|부터|정도|현장|현장에서|회사|거래처|장소|장소는|내용|내용은|작업내용|작업장소|시간|시간은|작업시간|금액|금액은|날짜|날짜는|총|합쳐서|합계|추가|추가로|추가비용|비용|따로|오전|오후|오전에|오후에|아침|아침에|저녁)$/;
+/* C: {today, cos:[{name,m}], places, works, items, eqs} */
+function sayParse(text,C){const D='일월화수목금토',R={date:C.today,dl:'오늘',ex:[],warn:[]},iso=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===+d?`${x.getFullYear()}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:''},[Y,M,DD]=C.today.split('-').map(Number),W=new Date(C.today+'T00:00:00').getDay();
+ let s=' '+exNorm(String(text||'').replace(/[.!?。~]+(?=\s|$)/g,' , ').replace(/\n/g,' , '))+' ';
+ const cut=(re,fn)=>{const m=re.exec(s);if(!m)return false;if(fn(m)===false)return false;s=s.slice(0,m.index)+' | '+s.slice(m.index+m[0].length);return true};
+ /* 말이 글로 바뀔 때 흔히 틀리는 것 */
+ s=s.replace(/(?<![가-힣])반\s*(?:일|1)\s*(?:대|때)(?=$|[\s,|]|로|를|했|하|만|이|입|다|야|요)|반\s*나절|한\s*나절|반\s*일(?=[\s,|]|했|만)/g,'반일대').replace(/(^|[^\d가-힣])(?:일|1)\s*(?:대|때)(?=$|[\s,|]|로|를|했|하|만|이|입|다|야|요)/g,'$1일대').replace(/하루\s*종일|종일|온종일|하루\s*일대/g,'일대').replace(/(^|\s)하루(?=\s|$)/g,'$1일대');
+ /* 날짜 */
+ const back=n=>{R.date=addDay(C.today,-n)},K={오늘:0,금일:0,어제:1,어저께:1,그제:2,그저께:2,엊그제:2,엊그저께:2,그끄저께:3},E='(?:에는|에|은|는|날)?(?=[\\s,|]|$)',ko=w=>{let v=0,d=0;for(const c of w)if(c==='십'){v+=(d||1)*10;d=0}else d='일이삼사오육칠팔구'.indexOf(c)+1;return v+d};
+ s=s.replace(/(^|\s)((?:[이삼]?십)?[일이삼사오육칠팔구십])월(?=\s*[\d일이삼사오육칠팔구십]+일)/g,(m,a,b)=>`${a}${ko(b)}월`).replace(/(^|\s|월)((?:[이삼]?십)[일이삼사오육칠팔구]?)일(?=\s|,|$|에|날)/g,(m,a,b)=>`${a}${ko(b)}일`);
+ let hit=cut(/(?:^|\s)(\d{1,2}|하루|이틀|사흘|나흘|닷새)\s*일?\s*전(?:에|날)?(?=[\s,|]|$)/,m=>{const n={하루:1,이틀:2,사흘:3,나흘:4,닷새:5}[m[1]]||+m[1];back(n);R.dl=n+'일 전'})
+  ||cut(new RegExp('(?:^|\\s)(?:(\\d{4})년\\s*)?(\\d{1,2})월\\s*(\\d{1,2})일(?:날)?'+E),m=>{let d=iso(m[1]||Y,+m[2],+m[3]);if(!d)return false;if(!m[1]&&d>addDay(C.today,31))d=iso(Y-1,+m[2],+m[3]);R.date=d;R.dl=''})
+  ||cut(new RegExp('(?:^|\\s)(지난|저번|이번)\\s*달\\s*(\\d{1,2})일(?:날)?'+E),m=>{const k=m[1]==='이번'?0:1,d=iso(M-k<1?Y-1:Y,M-k<1?12:M-k,+m[2]);if(!d)return false;R.date=d;R.dl=m[1]+' 달'})
+  ||cut(new RegExp('(?:^|\\s)(\\d{1,2})일(?:날)?'+E),m=>{const n=+m[1];if(!n||n>31)return false;let d=n<=DD?iso(Y,M,n):'';for(let y=Y,k=M-1,i=0;!d&&i<3;i++,k--){if(k<1){k=12;y--}d=iso(y,k,n)}if(!d)return false;R.date=d;R.dl=n>DD?'지난 달':''})
+  ||cut(new RegExp('(?:^|\\s)(?:(지난|저번|이번)\\s*(주)?\\s*)?([일월화수목금토])요일(?:날)?'+E),m=>{const w=D.indexOf(m[3]),a=(W+6)%7,b=(w+6)%7;let n;if(m[2])n=a-b+(m[1]==='이번'?0:7);else{n=(W-w+7)%7;if(m[1]&&m[1]!=='이번'&&!n)n=7}back(n);R.dl=m[1]?m[1]+(m[2]?' 주':'')+' '+m[3]+'요일':''})
+  ||cut(new RegExp('(?:^|\\s)(오늘|금일|어제|어저께|그제|그저께|엊그제|엊그저께|그끄저께)(?:도)?'+E),m=>{back(K[m[1]]);R.dl=m[1]})
+  ||cut(new RegExp('(?:^|\\s)(내일|모레)'+E),m=>{R.date=addDay(C.today,m[1]==='내일'?1:2);R.dl=m[1]});
+ if(!hit)R.nd=1;else cut(new RegExp('(?:^|\\s)(?:오늘|어제|그제|그저께|[일월화수목금토]요일)(?:도)?'+E),()=>{});
+ if(R.date>C.today)R.warn.push('date');
+ /* 추가 비용과 금액 */
+ const A='(\\d[\\d,]*(?:\\.\\d+)?)\\s*만(?:\\s*(\\d)\\s*천)?(?:\\s*원)?|(\\d{1,3}(?:,\\d{3})+|\\d{4,8})\\s*원',AE='(?:에|을|를|이|으로|로|씩)?(?=[\\s,|]|$)',val=(a,b,c)=>{const N=x=>+String(x||0).replace(/,/g,'')||0;return c?N(c):Math.round(N(a)*1e4)+N(b)*1000},esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s*'),H='(?:(\\d+(?:\\.\\d+)?)\\s*시간(\\s*반(?!일))?)?',hv=(a,b)=>a?+a+(b?.5:0):0;
+ const its=[...new Set([...C.items,'회전집게','브레이커','집게','식대','운반비','기름값','크라샤'])].sort((a,b)=>b.length-a.length).map(esc).join('|');
+ while(cut(new RegExp(`(?:^|[\\s,|])(${its})\\s*(?:작업|비용|값|사용)?(?:은|는|으로|로|을|를)?\\s*(?:추가로|추가)?\\s*${H}\\s*(?:에|하고|해서|추가로|추가|은|는)?\\s*(?:${A})${AE}`),m=>{R.ex.push({n:C.items.find(x=>syKey(x)===syKey(m[1]))||m[1],h:hv(m[2],m[3]),a:val(m[4],m[5],m[6])})}));
+ cut(new RegExp(`(일대|금액|일당|단가|총|합쳐서|합계|다\\s*해서)(?:은|는|이|로|에)?\\s*(?:${A})${AE}`),m=>{R.amt=val(m[2],m[3],m[4]);if(m[1]==='일대')R.t0=/반$/.test(s.slice(0,m.index))?'':'일대'});
+ if(R.t0==='')delete R.t0;
+ cut(new RegExp(`반일대(?:은|는|이|로|에)?\\s*(?:${A})${AE}`),m=>{R.amt=val(m[1],m[2],m[3]);R.t0='반일대'});
+ while(cut(new RegExp(`(?:^|[\\s,|])추가(?:로|\\s*비용)?(?:은|는|으로)?\\s*${H}\\s*(?:${A})${AE}`),m=>{R.ex.push({n:'',h:hv(m[1],m[2]),a:val(m[3],m[4],m[5])})}));
+ while(cut(new RegExp(`(?:^|[\\s,|])([가-힣]{2,8})\\s*${H.replace(/\?$/,'')}\\s*(?:에|추가로|추가)?\\s*(?:${A})${AE}`),m=>{if(/^(일대|반일대|작업)$/.test(m[1])||SYF.test(m[1]))return false;R.ex.push({n:m[1],h:hv(m[2],m[3]),a:val(m[4],m[5],m[6])});R.warn.push('ex')}));
+ cut(new RegExp(`(?:^|[\\s,|])(?:${A})${AE}`),m=>{const v=val(m[1],m[2],m[3]);if(R.amt)return false;R.amq=v});
+ /* 시간 */
+ const T='(오전|아침|새벽|낮|오후|저녁|밤)?(?:에)?\\s*(\\d{1,2})\\s*(?:시(?!간)|:)\\s*(반|\\d{1,2})?\\s*분?';
+ cut(new RegExp('(?:^|[\\s,|])'+T+'\\s*(?:부터|에서|~|-|∼)\\s*'+T+'\\s*(?:까지)?'),m=>{const f=(p,h,x)=>{h=+h;if(/오후|저녁|밤|낮/.test(p||'')&&h<12)h+=12;return h*60+(x==='반'?30:+(x||0))};let a=f(m[1],m[2],m[3]),b=f(m[4],m[5],m[6]);if(!m[1]&&a<6*60)a+=720;while(b<=a)b+=720;if(b>1440)return false;const z=v=>`${String(v/60|0).padStart(2,'0')}:${String(v%60).padStart(2,'0')}`;R.time=z(a)+'~'+z(b)});
+ if(R.t0)R.time=R.time||R.t0;const TE='(?:으로|로|를|만|했어요?|했습니다|했다|했음|했고|하고|했지|입니다|이야|이고|다|야|요)?(?=[\\s,|]|$)';
+ if(cut(new RegExp('반일대'+TE),()=>{})){if(R.time&&R.time!=='반일대')R.warn.push('time2');R.time=R.time||'반일대'}
+ if(cut(new RegExp('일대'+TE),()=>{}))R.time=R.time||'일대';
+ cut(new RegExp('(?:^|[\\s,|])(\\d+(?:\\.\\d+)?)\\s*시간(\\s*반(?!일))?(?:동안|정도)?\\s*'+TE),m=>{const h=hv(m[1],m[2]);if(R.time||!h||h>24)return false;R.time=h+'시간'});
+ /* 장비 */
+ const eqk=t=>rk(String(t||'').replace(/공/g,'0').replace(/삼/g,'3').replace(/투|이/g,'2').replace(/육/g,'6').replace(/더블유?|따블유?/g,'W').replace(/엘씨|LC/gi,'LC'));
+ for(const e of C.eqs||[]){const k=eqk(e.type);if(k.length<3)continue;const m=/(?:^|[\s,|])((?:0|공)\s*[\d삼투이육]\s*(?:[A-Za-z]{1,3}|더블유?|따블유?|엘씨))(?:로|으로|를|가|는)?(?=[\s,|]|$)/.exec(s);if(m&&eqk(m[1])===k){R.eq=e;s=s.slice(0,m.index)+' | '+s.slice(m.index+m[0].length);break}}
+ /* 남은 낱말들 */
+ let tk=s.split(/\s+/).flatMap(t=>t===','||t==='|'?['|']:t.split(/(,)/).filter(Boolean).map(x=>x===','?'|':x));
+ const J=/(에서는|에서|에게|한테|이랑|랑|하고|에는|에|의|으로|로|은|는|이|가|을|를|도|꺼|거)$/,bare=t=>[t,...(J.test(t)&&t.replace(J,'').length>1?[t.replace(J,'')]:[])],win=(i,n)=>{const a=tk.slice(i,i+n);return a.length===n&&!a.includes('|')?a:null};
+ const wk=new Set([...C.works.flatMap(w=>w.split(/[\s,]+/)),...C.works].map(syKey).filter(x=>x.length>1)),isW=t=>bare(t).some(x=>wk.has(syKey(x)))||SYW.some(w=>t.includes(w)),pk=new Map(C.places.map(p=>[syKey(p),p]));
+ /* 회사: 똑같은 것 → 앞부분만 말한 것 → 비슷한 것 */
+ const cos=[];C.cos.forEach(c=>{const k=syKey(c.name);if(k&&!cos.some(x=>syEq(x.k,k)))cos.push({...c,k})});
+ const cand=[];for(let i=0;i<tk.length;i++)for(let n=4;n;n--){const w=win(i,n);if(!w)continue;for(const v of bare(w.join(' '))){const k=syKey(v),L=k.length;if(L<2||n===1&&SYF.test(v))continue;
+  cos.forEach(c=>{const pre=c.k.length>L?c.k.slice(0,L):'',z=n===1&&(pk.has(k)||isW(v));let sc=0,kind='';if(syEq(k,c.k)){sc=3;kind='같음'}else if(pre&&syEq(k,pre)){sc=z?.75:2;kind='앞'}else{const f=sySim(k,c.k),p=pre&&L<=4?sySim(k,pre)-.06:0,x=Math.max(f,p);if(x>=.68&&!z&&(L>2||x>=.72)&&!(n===1&&SYP.test(v)&&!SYC.test(v))){sc=x;kind='비슷'}}if(sc)cand.push({c,i,n,sc:sc+L/1000,raw:v,kind,z})})}}
+ cand.sort((a,b)=>b.sc-a.sc);const top=cand[0],take=(i,n)=>tk.splice(i,n,'|'),uniq=a=>[...new Set(a)];
+ if(top){const same=uniq(cand.filter(x=>x.i===top.i&&x.kind===top.kind&&Math.abs(x.sc-top.sc)<(top.kind==='비슷'?.12:.0005)).map(x=>x.c.name)),other=uniq(cand.filter(x=>x.kind!=='비슷'&&(x.i>=top.i+top.n||x.i+x.n<=top.i)&&!x.z&&x.c!==top.c).map(x=>x.c.name));
+  R.heard=top.z?'':top.raw;if(top.sc>=1.5&&same.length===1&&!other.length)R.co=top.c.name;
+  else{R.coq=uniq([...same,...other]).slice(0,4);if(top.kind==='비슷'&&same.length===1&&top.sc>=.84&&!other.length)R.co=top.c.name;if(other.length)R.two=1}
+  const o2=other.length?cand.filter(x=>x.kind!=='비슷'&&other.includes(x.c.name)).sort((a,b)=>b.sc-a.sc)[0]:null;[...(top.z?[]:[top]),...(o2?[o2]:[])].sort((a,b)=>b.i-a.i).forEach(x=>take(x.i,x.n))}
+ else{const i=tk.findIndex(t=>bare(t).some(x=>SYC.test(x)&&!isW(x)&&x.length>2));if(i>=0){R.heard=bare(tk[i]).find(x=>SYC.test(x));const near=cos.map(c=>[sySim(syKey(R.heard),c.k),c.name]).filter(x=>x[0]>=.45).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]);R.coq=near;take(i,1)}}
+ /* 장소 */
+ const clean=a=>a.filter(t=>t!=='|'&&!SYF.test(t)).join(' ');
+ {const i=tk.findIndex(t=>/.{2,}(에서|에서는)$/.test(t)&&!SYF.test(t)&&!isW(t));if(i>=0){let j=i;while(j>0&&tk[j-1]!=='|'&&!SYF.test(tk[j-1])&&!isW(tk[j-1]))j--;const p=[...tk.slice(j,i),tk[i].replace(/(에서는|에서)$/,'')].join(' '),k=syKey(p),q=[...pk.keys()].find(x=>syEq(x,k));R.place=q?pk.get(q):p;if(!q)R.pn=1;take(j,i-j+1)}}
+ if(!R.place)outer:for(let n=5;n;n--)for(let i=0;i<tk.length;i++){const w=win(i,n);if(!w)continue;for(const v of bare(w.join(' '))){const k=syKey(v),p=k.length>1&&[...pk.keys()].find(x=>syEq(x,k));if(p){R.place=pk.get(p);take(i,n);break outer}}}
+ if(!R.place){let i=tk.findIndex(t=>/.{2,}(에서|에서는)$/.test(t)&&!SYF.test(t)),m='';if(i<0)i=tk.findIndex(t=>bare(t).some(x=>SYP.test(x)&&!SYNP.test(x)&&x.length>1&&!SYF.test(x)&&!wk.has(syKey(x))));
+  if(i>=0){let j=i;while(j>0&&tk[j-1]!=='|'&&!SYF.test(tk[j-1])&&!isW(tk[j-1]))j--;const l=tk[i].replace(/(에서는|에서|에는|에|은|는|으로|로)$/,'')||tk[i];R.place=[...tk.slice(j,i),l].join(' ');let e=i;while(!/(에서|에서는)$/.test(tk[i])&&e+1<tk.length&&tk[e+1]!=='|'&&bare(tk[e+1]).some(x=>SYP.test(x)&&!SYNP.test(x)&&x.length>1&&!wk.has(syKey(x)))&&!SYF.test(tk[e+1])){e++;R.place=[...tk.slice(j,e),tk[e].replace(/(에서는|에서|에는|에|은|는|으로|로)$/,'')||tk[e]].join(' ')}take(j,e-j+1);R.pn=1}}
+ if(R.place==='')delete R.place;const V=/(을|를)?\s*(했습니다|했어요|했어|했다|했음|했고|했지|했네|하고|하러|함|하는|해서|합니다|하였음|하였습니다)$/;
+ tk=tk.map(t=>t==='|'?t:t.replace(V,'')||'|').filter(t=>t==='|'||!SYF.test(t));
+ if(!R.place){const i=tk.findIndex(t=>t!=='|'),b=tk.findIndex(t=>t!=='|'&&isW(t));if(i>=0&&!isW(tk[i])){let j=i;while(j<tk.length&&tk[j]!=='|'&&!isW(tk[j]))j++;if(b>=0||tk.slice(j).some(t=>t!=='|')||tk.length){R.place=tk.slice(i,j).join(' ').replace(/(에|은|는|으로|로|을|를)$/,'');take(i,j-i);R.warn.push('place');R.pn=1;if(!tk.some(t=>t!=='|'))R.lone=1}}}
+ /* 내용 */
+ const g=[[]];tk.forEach(t=>t==='|'?g.push([]):g.at(-1).push(t));const ws=g.map(a=>a.join(' ').replace(/(을|를|까지)$/,'').trim()).filter(x=>x.length>1);
+ if(ws.length){const t=ws.join(', '),k=syKey(t);R.work=C.works.find(w=>syEq(syKey(w),k))||t}
+ return R}
+/* 말로 적기 화면: 글 → 나눈 것 보기 → 작성 칸에 넣기. 저장은 늘 사장님이 [저장]으로 한다 */
+let sayOn=false,sayR=null,sayQ=null;
+const sayCtx=()=>{const cn=new Map();clients().forEach(c=>cn.set(c.name,{name:c.name,r:1}));coSome().forEach(c=>cn.has(c.name)||cn.set(c.name,{name:c.name}));logs.forEach(l=>l.company&&!cn.has(l.company)&&cn.set(l.company,{name:l.company}));const U=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];return{today:today(),cos:[...cn.values()],places:U(logs.map(l=>l.place)),works:U(logs.map(l=>l.work)),items:U([...exNames(),...logs.flatMap(l=>exNm(l.time2))]),eqs:equips()}};
+function sayUI(){document.body.classList.toggle('saying',sayOn);const x=$('saybox');x.hidden=!sayOn||navTab!==1;if(!sayOn){x.textContent='';return}x.replaceChildren(...(sayR?sayView():sayText()))}
+const sayB=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b};
+function sayOpen(quiet){sayOn=true;sayR=null;sayUI();if(!quiet){scrollTo(0,0);$('saytx').focus()}}
+function sayOff(){if(!sayOn)return;sayOn=false;sayR=null;sayUI()}
+function sayBack(){sayR=null;sayUI()}
+$('saygo').onclick=()=>sayOpen();
+function sayText(){const c=el('div','','syc'),t=el('textarea',''),h=el('div','','syh mut'),l=logs.find(x=>x.company&&x.place&&x.work),k=n=>String(n||'').replace(/^\((주|유)\)\s*/,'');t.id='saytx';t.rows=3;t.autocomplete='off';t.setAttribute('aria-label','말로 적기');t.placeholder='자판의 마이크를 누르고 말하세요';t.value=getLs('wsay')||'';t.oninput=()=>{try{t.value.trim()?localStorage.setItem('wsay',t.value):localStorage.removeItem('wsay')}catch(e){}};
+ const rm=sayB('지우고 다시 말하기',()=>{t.value='';t.oninput();t.focus()});
+ c.append(el('h2','말로 적기'),t,sayB('칸에 나누기',sayDo,'p'),rm);
+ h.append('한 번에 죽 말하면 됩니다. 순서는 상관없습니다.',el('b',`“오늘 ${l?k(l.company):'가나건설'} ${l?l.place:'율곡리'}에서 ${l?l.work.split(/[,\n]/)[0]:'배수로 터파기'} 일대”`),el('b','“어제 '+(l?k(l.company):'가나건설')+' 반일대, 브레이커 두 시간 십만 원”'));return[c,h]}
+function sayDo(){const t=$('saytx').value.trim();if(!t){say('먼저 말하거나 적어 주세요');$('saytx').focus();return}$('saytx').blur();const R=sayParse(t,sayCtx());sayR=R;const co=R.co||'';sayQ={date:R.date,co,place:R.place||'',work:R.work||'',time:R.time||'',ex:R.ex.map(x=>({...x})),amt:R.amt||0,eq:R.eq||null,pick:{},free:{}};sayUI();scrollTo(0,0)}
+const sayEx=q=>q.ex.map(x=>`${x.n||'추가 비용'}${x.h?` ${x.h}시간`:''} ${x.a%1000?x.a.toLocaleString('ko-KR')+'원':x.a/1e4+'만원'}`).join(', ');
+const sayAmt=q=>{const type=q.eq?.type||seedOf(q.date,true).type,o={type,time1:q.time,time2:sayEx(q)};const g=hrsG(hrsOf(o));return g&&!amtWait(o)?[rateAt(type,g),g]:[0,g]};
+function sayView(){const R=sayR,q=sayQ,c=el('div','','syc'),re=()=>{const y=scrollY;sayUI();scrollTo(0,y)},rec=(k,n)=>[...new Set(logs.filter(l=>l.company===q.co&&l[k]).map(l=>l[k].trim()))].slice(0,n),same=(a,b)=>syKey(a)===syKey(b);
+ /* 한 줄: 이름, 값, 꼬리말(w 봐 주세요, g 흐리게), 고를 것들 */
+ const row=(n,v,tag,tc,ch,key,note)=>{const r=el('div','','syr'),a=el('div','');a.append(el('span',n),el('b',v||'못 들었습니다',v?'':'no'),...(tag?[el('em',tag,tc||'')]:[]));r.append(a);r.dataset.k=n;
+  if(ch?.length){const h=el('div','','chips');ch.forEach(([t,fn,on])=>{const b=sayB(t,()=>{fn();if(key)q.free[key]=t==='직접 적기';re()});b.setAttribute('aria-pressed',!!on);h.append(b)});r.append(h)}
+  if(key&&q.free[key]){const i=el('input','');i.value=q[key]||'';i.autocomplete='off';i.enterKeyHint='done';i.setAttribute('aria-label',n+' 직접 적기');i.oninput=()=>{q[key]=i.value.trim();a.children[1].textContent=i.value.trim()||'못 들었습니다'};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();i.blur()}};r.append(i);if(q.free[key]!=='on'){q.free[key]='on';setTimeout(()=>i.focus(),0)}}
+  if(note)r.append(el('p',note,'due'));return r};
+ const pick=(key,vals)=>[...vals.map(v=>[v,()=>{q[key]=v;q.pick[key]=1},q[key]===v]),['직접 적기',()=>{q.pick[key]=1},!!q.free[key]]],d=new Date(q.date+'T00:00:00'),on=logs.filter(l=>l.date===q.date);
+ c.append(el('h2','이렇게 적을까요?'));
+ c.append(row('날짜',`${q.date.slice(0,4)===today().slice(0,4)?'':q.date.slice(0,4)+'년 '}${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`,R.warn.includes('date')?'앞날입니다':R.nd?'오늘':R.dl,R.warn.includes('date')?'w':'',null,'',on.length?`이날 적은 일보가 이미 있습니다 (${[...new Set(on.map(l=>l.company))].join(', ')}). 넣으면 한 건 더 적는 것입니다.`:''));
+ {const reg=sayCtx().cos.find(x=>x.name===q.co),near=!!R.coq,need=near||!R.co,base=R.coq?.length?R.coq:[...new Set(logs.map(l=>l.company).filter(Boolean))].slice(0,4),vals=[...new Set([...(R.co?[R.co]:[]),...base])],isNew=R.heard&&!R.two&&!vals.some(v=>same(v,R.heard)),ok=q.pick.co;
+  const ch=need?[...vals.map(v=>[v,()=>{q.co=v;q.pick.co=1},q.co===v]),...(isNew?[[`새 회사 ‘${R.heard}’`,()=>{q.co=R.heard;q.pick.co=1},q.co===R.heard]]:[]),['직접 적기',()=>{q.pick.co=1},!!q.free.co]]:null;
+  c.append(row('회사',q.co||(R.heard&&!R.two?`‘${R.heard}’?`:''),need&&!ok?(R.co?'맞습니까?':'골라 주세요'):q.co?(reg?.r?'거래처':reg?'전에 간 곳':'새 회사'):'',need&&!ok?'w':'',ch,'co',R.two?'회사가 두 곳 나왔습니다. 한 번에 한 곳씩 적습니다. 나머지는 저장한 뒤 다시 말해 주세요.':''))}
+ if(R.lone&&!q.pick.lone)c.append(row('장소',`‘${q.place}’?`,'어디에 넣을까요?','w',[['장소로',()=>{q.pick.lone=1},false],['내용으로',()=>{q.pick.lone=1;q.work=q.place;q.place=''},false]]));
+ else c.append(row('장소',q.place,!q.place?'':R.pn&&q.place===R.place?(R.warn.includes('place')?'맞습니까?':'새 장소'):'',R.warn.includes('place')&&q.place===R.place?'w':'g',R.place&&!R.warn.includes('place')?null:pick('place',[...new Set([...(R.place?[R.place]:[]),...rec('place',3)])]),'place'));
+ c.append(row('내용',q.work,'','',R.work?null:pick('work',rec('work',3)),'work'));
+ c.append(row('시간',q.time,!R.time&&!q.pick.time?'골라 주세요':'','w',R.time?null:pick('time',['일대','반일대']),'time'));
+ q.ex.forEach(x=>{const no=sayB('빼기',()=>{q.ex=q.ex.filter(y=>y!==x);re()}),r=row('추가',`${x.n||'추가 비용'} ${x.h?x.h+'시간 ':''}${won(x.a)}`,R.warn.includes('ex')?'맞습니까?':'','w');const h=el('div','','chips');h.append(no);if(R.warn.includes('ex'))r.append(h);c.append(r)});
+ if(R.amq&&!q.pick.amt)c.append(row('금액',won(R.amq),'어디에 넣을까요?','w',[['작업 금액',()=>{q.pick.amt=1;q.amt=R.amq},false],['추가 비용',()=>{q.pick.amt=1;q.ex.push({n:'',h:0,a:R.amq})},false],['빼기',()=>{q.pick.amt=1},false]]));
+ else{const[a,g]=sayAmt(q);if(q.amt)c.append(row('금액',won(q.amt),'말한 금액'));else if(a)c.append(row('금액',won(a),{1:'일대 금액',.5:'반일대 금액'}[g]||'정해 둔 금액'))}
+ if(q.eq)c.append(row('차종',eqName(q.eq)));
+ c.append(sayB('맞습니다, 칸에 넣기',sayPut,'p'),sayB('다시 말하기',()=>{sayR=null;sayUI();const t=$('saytx');t.focus();t.setSelectionRange(t.value.length,t.value.length)}));
+ return[c,el('div','아직 저장된 것이 아닙니다. 칸에 넣은 뒤 보시고 [저장]을 눌러야 장부에 들어갑니다.','syh mut')]}
+function sayPut(){const q=sayQ,R=sayR;if(R.lone&&!q.pick.lone||R.amq&&!q.pick.amt){const r=[...$('saybox').querySelectorAll('.syr')].find(x=>x.textContent.includes('어디에 넣을까요?'));r?.scrollIntoView({block:'center'});say('‘어디에 넣을까요?’를 먼저 골라 주세요');return}
+ if(!wipeOk())return;dfDel();blank(q.date,true);if(q.eq)eqSet(q.eq);const F=(k,v)=>{if(v){$(k).value=v;carried.delete(k)}};F('company',q.co);if(q.co)$('company').dispatchEvent(new Event('change',{bubbles:true}));F('place',q.place);F('work',q.work);F('time1',q.time);F('time2',sayEx(q));
+ $('amount').value='';amtAuto='';amtBy=false;if(q.amt)$('amount').value=String(q.amt);else amtFill();timeG=hrsG(hrsOf(read()));sayOn=false;sayR=null;try{localStorage.removeItem('wsay')}catch(e){}sayUI();keep();sugRest.forEach(f=>f());scrollTo(0,0);say(q.co?'칸에 넣었습니다. 보시고 [저장]을 누르세요':'회사 칸은 비워 두었습니다. 적고 [저장]을 누르세요')}
 
 let saving=false,noArch=false;
 $('f').onsubmit=async e=>{e.preventDefault();backAll();const skipArch=noArch;noArch=false;if(!store||saving)return;if(!$('f').reportValidity())return;timeSet();const mr=$('time2').value.trim();if(!skipArch&&mr!==missOk&&exParse(mr).miss.length){missOk=mr;document.activeElement?.blur?.();exUI();$('exsay').scrollIntoView({block:'center'});say('추가 비용 금액을 못 읽었습니다. 그대로 저장하려면 [저장]을 한 번 더 누르세요');return}saving=true;
@@ -1014,7 +1136,7 @@ addEventListener('beforeprint',outGo);
 /* 65: 하던 일이 있으면 그 이름을 돌려준다. 등록 탭은 지금 눈에 보이고 손으로 누른 칸만 친다 (접혀 있는 칸이나 휴대폰이 저절로 채운 칸은 아니다) */
 const seen=e=>!!e&&e.getClientRects().length>0,hand=new Set();
 document.addEventListener('focusin',e=>{if(e.target.id)hand.add(e.target.id)});
-function busy(){if(isReq()||signOn||saving||$('dpick')||$('edask'))return'-';
+function busy(){if(isReq()||signOn||saving||sayOn&&(sayR||$('saytx')?.value.trim())||$('dpick')||$('edask'))return'-';
  if(navTab===1&&unsaved())return'저장 안 한 일보';
  if(navTab===3){if(rateNew&&seen($('ratebox')))return'적던 장비 이름';if(regEdit&&['elist','clist','vlist'].some(k=>seen($(k))))return'고치던 등록';if((BG.i>=0||BG.f)&&seen($('bkg')))return'하던 백업';if(coMove&&seen($('cswat')))return'고르던 색';if($('ghset').open&&seen($('ghset'))&&!bkReady())return'토큰 넣던 칸';
   if(['etype','enum','cname','cphone','vname','vwho','vtel'].some(k=>hand.has(k)&&seen($(k))&&$(k).value.trim()))return'적던 칸'}
@@ -1046,7 +1168,7 @@ function swipe(e0,fn,when){let s=null,hit=0;e0.addEventListener('touchstart',e=>
 function pickAt(type,v,fn){const i=el('input','');i.type='month';if(type==='year')i.dataset.year='1';i.value=type==='year'?v+'-01':v;i.addEventListener('change',()=>fn(type==='year'?i.value.slice(0,4):i.value));pickDate(i)}
 /* 수정 중일 때 위에 나오는 줄: 앞·다음 일한 날로 바로 넘어간다 */
 const edList=()=>[...logs].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
-function edBar(){const b=$('edbar'),a=editId?edList():[],i=a.findIndex(l=>l.id===editId),v=i>=0&&a[i].inv&&invOf(a[i]);b.hidden=i<0;$('edinv').hidden=!v||!!v.direct;$('edout').hidden=!edFrom||i<0;$('edout').textContent=edFrom===2?'장부로':'수정 끝';delete b.dataset.go;if(i<0)return;const[p,t,n]=b.children,d=a[i].date;t.textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일 수정 중`;p.disabled=!i;n.disabled=i===a.length-1}
+function edBar(){const b=$('edbar'),a=editId?edList():[],i=a.findIndex(l=>l.id===editId),v=i>=0&&a[i].inv&&invOf(a[i]);b.hidden=i<0;$('saygo').hidden=!!edFrom||isReq();$('edinv').hidden=!v||!!v.direct;$('edout').hidden=!edFrom||i<0;$('edout').textContent=edFrom===2?'장부로':'수정 끝';delete b.dataset.go;if(i<0)return;const[p,t,n]=b.children,d=a[i].date;t.textContent=`${+d.slice(5,7)}월 ${+d.slice(8)}일 수정 중`;p.disabled=!i;n.disabled=i===a.length-1}
 function edGo(k){const b=$('edbar'),a=edList(),l=a[a.findIndex(x=>x.id===editId)+k];if(!l)return;if(unsaved()&&b.dataset.go!==String(k)){b.dataset.go=k;b.children[1].textContent='저장 안 했습니다. 넘어가려면 한 번 더';return}openLog(l)}
 $('edbar').firstChild.onclick=()=>edGo(-1);$('edbar').lastChild.onclick=()=>edGo(1);
 /* 날짜·월 고르기: 누르면 바로 정해지고 닫힌다 (휴대폰 기본 창은 [설정]을 한 번 더 눌러야 해서 쓰지 않는다) */
@@ -1361,7 +1483,7 @@ let navLock=false,navSkip=false,navIn=false,navY=0,navTab=1;
 const navOk=()=>!isReq()&&!document.body.classList.contains('signing');
 /* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
 function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
- if(navTab===1){add(signOn,'sg');add(cellOn(),'cell');add(askOn(),'cella');add($('preview').firstChild,'pv');for(const f in FO)add(FO[f].hand&&FOLD,'w:'+f)}
+ if(navTab===1){add(sayOn,'sy');add(sayOn&&sayR,'syr');add(signOn,'sg');add(cellOn(),'cell');add(askOn(),'cella');add($('preview').firstChild,'pv');for(const f in FO)add(FO[f].hand&&FOLD,'w:'+f)}
  if(navTab===2){sec('book');if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt');add(xOn,'xg');add(selShut,'sl');if(folds.list.on){add(lcOn!==null,'lc:'+lcOn);add(lcMore,'lcm')}}
  if(navTab===3){sec('reg');add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add(tidyMore,'ct');scrOp.forEach(k=>add(1,'sc:'+k));add(folds.rate.on&&rateNew,'rn');add($('reg').querySelector('details[open]'),'adv');add($('bklist').firstChild,'bo');if(folds.back.on){add(BG.g,'bg');add(BG.f,'bf');add(BG.done,'bd');for(let i=0;i<=BG.i;i++)add(1,'bs'+i)}}
  if(navTab===4){add(chosen.size,'ck');add(docOpen,'d');add(docOpen&&docEdit,'de');add(docView,'v')}
@@ -1371,7 +1493,7 @@ function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f 
 /* 이름표대로 맞춘다. exact가 아니면 닫기만 한다 */
 function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ)){const h=has('f:'+f);if(folds[f].on&&!h)folds[f].open(false);else if(exact&&h)folds[f].open(true)}},
   set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
- if(navTab===1){if(!has('cell')&&cellOn())cellOff();else if(!has('cella')&&askOn())askOff();if(!has('pv'))$('preview').textContent='';if(signOn&&!has('sg')){if(skSt.length)signDone();else signFold(false)};for(const f in FO)if(FOLD&&FO[f].hand&&!has('w:'+f))foSet(f,false)}
+ if(navTab===1){if(!has('syr')&&sayR)sayBack();if(!has('sy')&&sayOn)sayOff();else if(exact&&has('sy')&&!sayOn)sayOpen(true);if(!has('cell')&&cellOn())cellOff();else if(!has('cella')&&askOn())askOff();if(!has('pv'))$('preview').textContent='';if(signOn&&!has('sg')){if(skSt.length)signDone();else signFold(false)};for(const f in FO)if(FOLD&&FO[f].hand&&!has('w:'+f))foSet(f,false)}
  if(!has('sl'))selShut?.();
  if(navTab===2){if(!has('xg')&&xOn)xFold(false);if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';if(!has('lcm'))lcMore=false;else if(exact)lcMore=true;if(lcOn!==null&&!has('lc:'+lcOn))lcOn=null;if(exact){const c=want.find(x=>x.startsWith('lc:'));if(c!==undefined){lcOn=c.slice(3);lcMon=$('month').value}}render()}
  if(navTab===3){fold('reg');if(!has('bo'))$('bklist').textContent='';{const o=JSON.stringify([BG.i,BG.f,BG.g,BG.done]);while(BG.i>=0&&!has('bs'+BG.i))BG.i--;if(!has('bf'))BG.f=false;if(!has('bd'))BG.done=false;if(!has('bg'))BG.g=false;if(exact){BG.g=BG.g||has('bg');BG.f=BG.f||has('bf')}if(o!==JSON.stringify([BG.i,BG.f,BG.g,BG.done])){BG.err=null;guideUI()}}if(!has('ct'))tidyMore=false;set(scrOp,'sc:');scrUI();if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('rn')&&rateNew){rateNew=false;rateUI()}if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
@@ -1425,7 +1547,7 @@ addEventListener('click',()=>{const a=rAt;rAt=null;if(!a)return;let c=0;const go
  const y=scrollY+b.getBoundingClientRect().top;if(a.on||!rType(b)){const w=Math.max(0,y-a.top);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w);return}
  const w=Math.max(0,Math.round(y-8));rFit(w);if(Math.abs(w-scrollY)<2)return;rGo=performance.now()+900;scrollTo({top:w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};requestAnimationFrame(go)});
 function tab(n){n=n===true?1:n;rpad.style.height='0';rGo=0;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
-function tab_(n){if(n!==1&&edFrom&&!unsaved())endEdit();if(n===1){dayTurn();dfTell()}['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;$('bknag').hidden=true;$('verline').hidden=n!==3;$('awbox')?.remove();if(n===1)paper();if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
+function tab_(n){if(n!==1)sayOff();$('saybox').hidden=n!==1||!sayOn;if(n!==1&&edFrom&&!unsaved())endEdit();if(n===1){dayTurn();dfTell()}['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;$('bknag').hidden=true;$('verline').hidden=n!==3;$('awbox')?.remove();if(n===1)paper();if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
 $('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>stayAt('#ylab',()=>{dyear--;daysUI()});$('ynext').onclick=()=>stayAt('#ylab',()=>{dyear++;daysUI()});$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>{stmtReset();foldAll('book');$('bco').value='';bpicked.clear();bRange();bCount();tab(2)};$('t3').onclick=()=>{foldAll('reg');tab(3)};$('t4').onclick=()=>tab(4);
 const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
@@ -2149,7 +2271,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 12:55';
+const VER='2026-12-31 13:18';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
