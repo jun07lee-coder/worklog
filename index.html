@@ -694,7 +694,7 @@ function icsFile(text,d,t,alarms,wk){const z=v=>v.toISOString().replace(/[-:]|\.
 function gCal(text,d,t,wk){const z=v=>v.toISOString().replace(/[-:]|\.\d+/g,''),st=new Date(`${d}T${t||'00:00'}:00+09:00`),a=document.createElement('a');
  a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+(t?`${z(st)}/${z(new Date(+st+36e5/2))}`:`${d.replace(/-/g,'')}/${addDay(d).replace(/-/g,'')}`)+'&ctz=Asia/Seoul'+(wk?'&recur=RRULE:FREQ%3DWEEKLY':'');a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
 /* 캘린더 단추 두 개 */
-function calRow(text,d,t,alarms,wk){const r=el('div','','row'),g=el('button','구글 캘린더에 넣기'),s=el('button','삼성 캘린더에 넣기');g.type=s.type='button';g.onclick=()=>gCal(text,d,t,wk);s.onclick=()=>icsFile(text,d,t,alarms,wk);r.append(g,s);return r}
+function calRow(text,d,t,alarms){const r=el('div','','row'),g=el('button','구글 캘린더에 넣기'),s=el('button','삼성 캘린더에 넣기');g.type=s.type='button';g.onclick=()=>gCal(text,d,t);s.onclick=()=>icsFile(text,d,t,alarms);r.append(g,s);return r}
 function planCard(x){const d=el('div','','item');d.append(el('b',`${Number(x.date.slice(5,7))}월 ${Number(x.date.slice(8))}일 ${x.time}`),el('div',x.text));
  const r=el('div','','row'),del=el('button','삭제');del.type='button';
  del.onclick=()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}store.del(x.id).catch(()=>say('삭제하지 못했습니다'))};r.append(del);d.append(calRow(x.text,x.date,x.time,x.time?[1440,60]:[900]),r);r.style.marginTop='8px';return d}
@@ -1066,7 +1066,10 @@ const dayWork=(v,w)=>{const cal=()=>{box.back=null;h.hidden=false;g.className='d
  const draw=()=>{lab.textContent=yr?'연도 고르기':mon||ym?`${y}년`:`${y}년 ${m}월 ▾`;lab.disabled=mon||ym;pv.style.visibility=nx.style.visibility=yr?'hidden':'';if(yr){g.replaceChildren(...years().map(v=>cell(v+'년',String(v))));return}if(ym){g.replaceChildren(...Array.from({length:12},(_,i)=>{const v=`${y}-${p2(i+1)}`,b=btn(`${i+1}월`,()=>{m=i+1;navBack();outYm()},[v===(cur||'').slice(0,7)?'sel':'',v===now.slice(0,7)?'now':''].join(' ').trim());return b}));return}if(mon){g.replaceChildren(...Array.from({length:12},(_,i)=>cell(`${i+1}월`,`${y}-${p2(i+1)}`)));return}
   g.replaceChildren(...'일월화수목금토'.split('').map(t=>el('span',t)),...Array.from({length:new Date(y,m-1,1).getDay()},()=>el('i','')),...Array.from({length:new Date(y,m,0).getDate()},(_,i)=>cell(String(i+1),`${y}-${p2(m)}-${p2(i+1)}`)))};
  const mv=n=>{if(yr)return;if(mon||ym)y+=n;else{const d=new Date(y,m-1+n,1);y=d.getFullYear();m=d.getMonth()+1}draw()},pv=btn('◀',()=>mv(-1)),nx=btn('▶',()=>mv(1)),h=el('div','','dh'),r=el('div','','row');pv.setAttribute('aria-label','이전');nx.setAttribute('aria-label','다음');
- h.append(pv,lab,nx);const foot=[btn(yr?'올해':mon?'이번 달':'오늘',()=>set(yr?now.slice(0,4):mon?now.slice(0,7):now)),...(inp.dataset.clear&&cur?[btn('지우기',()=>set(''))]:[]),btn('닫기',close)];r.append(...foot);card.append(h,g,r);box.append(card);box.id='dpick';box.setAttribute('role','dialog');box.onclick=e=>{if(e.target===box)close()};draw();swipe(card,mv,()=>!h.hidden);document.body.append(box);box.shut=shut;navPop()}
+ h.append(pv,lab,nx);const foot=[btn(yr?'올해':mon?'이번 달':'오늘',()=>set(yr?now.slice(0,4):mon?now.slice(0,7):now)),...(inp.dataset.clear&&cur?[btn('지우기',()=>set(''))]:[]),btn('닫기',close)];r.append(...foot);card.append(h,g,r);box.append(card);box.id='dpick';box.setAttribute('role','dialog');box.onclick=e=>{if(e.target===box)close()};draw();swipe(card,mv,()=>!h.hidden);document.body.append(box);
+ /* 108: 여섯 줄짜리 달을 놓을 자리에 맞춰 위쪽을 붙들어 둔다. 줄 수가 달라지면 아래로만 늘고 준다 */
+ {const b=g.querySelector('button'),n=Math.ceil(g.children.length/7)-1,full=card.offsetHeight+(!mon&&b?Math.max(0,6-n)*(b.offsetHeight+3):0),t=Math.max(6,Math.floor((innerHeight-full)/2));box.style.alignItems='flex-start';box.style.paddingTop=t+'px';card.style.maxHeight=`calc(100vh - ${t+6}px)`}
+ box.shut=shut;navPop()}
 document.addEventListener('click',e=>{const i=e.target;if(i instanceof HTMLInputElement&&(i.type==='date'||i.type==='month')&&!i.disabled){e.preventDefault();i.readOnly=true;i.blur();pickDate(i)}},true);
 
 /* 장비 관리: cost 쓴 돈, swap 교환 기록, part 부속 재고. 모두 장부와 한곳에 저장되어 백업에 함께 들어간다 */
@@ -1140,7 +1143,7 @@ function mgYear(yr,all){const ms=[];let ce=0,cu=0;for(let i=1;i<13;i++){const mm
  if(Math.max(ce,cu)>=1e8)out.forEach(x=>x.classList.contains('t4')&&x.classList.add('sm'));
  const ya=all.filter(x=>x.date.startsWith(yr));if(ya.length)out.push(el('h3',`${yr}년 쓴 돈 종류별 (번 돈의 몇 %)`),...mgCats(ya,ce));return out}
 function mgCost(){const all=mgOf('cost'),m=all.filter(x=>x.date.startsWith(mgMon));
- const mv=mgMove;
+ const mv=n=>stayAt('#mg .ymb',()=>mgMove(n));
  const nav=el('div','','row'),lab=mgBtn(`${mgMon.slice(0,4)}년 ${+mgMon.slice(5)}월 ▾`,()=>pickAt('month',mgMon,v=>{mgMon=v;mgItem='';mgUI()}),'ymb'),p=mgBtn('◀',()=>mv(-1)),n=mgBtn('▶',()=>mv(1));p.setAttribute('aria-label','지난달');n.setAttribute('aria-label','다음 달');nav.append(p,lab,n);nav.style.marginBottom='10px';
  const yr=mgMon.slice(0,4),mn=mgNet(mgMon,mgEq),cats=()=>{const cu=mgCC,a=cu?all.filter(mgUpto(yr,mgMon.slice(5))):m;let e=mn.e;if(cu){e=0;for(let i=1;i<=+mgMon.slice(5);i++)e+=mgNet(`${yr}-${String(i).padStart(2,'0')}`,mgEq).e}return[mgSeg('k',[[false,'이 달'],[true,'1월부터 누적']],cu,v=>{mgCC=v;mgUI()}),...mgCats(a,e)]};
  return[nav,mgCard(mgMon),mgBtn('+ 쓴 돈 넣기',()=>mgCostForm(),'p'),Object.assign(el('div',''),{style:'height:10px'}),
@@ -1402,25 +1405,28 @@ addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(n
 /* 무엇을 눌러 펴거나 접었든 여기서 한꺼번에 기록한다 */
 window.addEventListener('click',()=>{navY=scrollY},true);window.addEventListener('click',()=>navSync());window.addEventListener('toggle',()=>navSync(),true);
 /* 85: 펴지는 단추는 모두 aria-expanded를 달고 있어 여기서 한꺼번에 다룬다(고급 설정 같은 details도).
-   펴면 그 단추가 화면 맨 위로 올라오고, 접으면 누른 단추가 화면의 그 자리에 그대로 있다.
+   107: 보는 것은 누른 단추가 화면의 그 자리에 그대로 있고 밑으로만 펴진다(접을 때도 같다). 글을 적는 것만 자판에 안 가리게 맨 위로 올라온다.
    맨 아래 것은 올라올 만큼 길이가 모자라서 끝에 빈자리(rpad)를 잠깐 두었다가 화면을 밀면 도로 없앤다 */
 const rpad=el('div','');rpad.id='rpad';document.body.append(rpad);let rGo=0,rAt=null;
 const rBody=()=>rpad.getBoundingClientRect().top+scrollY,rFit=y=>{rpad.style.height=Math.max(0,Math.min(innerHeight,Math.ceil(y+innerHeight-rBody())))+'px'};
 addEventListener('scroll',()=>{if(performance.now()<rGo||!rpad.offsetHeight)return;const n=Math.ceil(scrollY+innerHeight-rBody());if(n<rpad.offsetHeight)rpad.style.height=Math.max(0,n)+'px'},{passive:true});
 addEventListener('scrollend',()=>{rGo=0});addEventListener('touchstart',()=>{rGo=0},{passive:true});
+/* 108: 달이나 해를 넘겨 길이가 바뀌어도 화살표가 화면의 그 자리에 있게 한다 */
+function stayAt(q,fn){const a=document.querySelector(q)?.getBoundingClientRect().top;fn();const b=document.querySelector(q);if(a===undefined||!b)return;const w=Math.max(0,scrollY+b.getBoundingClientRect().top-a);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w)}
 const rName=b=>b.className.replace(/\b(op|on|sel)\b/g,'').trim()+'|'+(b.querySelector('b,span')||b).textContent.replace(/[▲▼▴▾]/g,'').trim(),rAll=(sec,k)=>[...$(sec).querySelectorAll('[aria-expanded],summary')].filter(x=>rName(x)===k);
 addEventListener('click',e=>{rAt=null;const b=e.target.closest?.('[aria-expanded],summary'),q=b?.closest('#book,#reg,#docs,#days,#mg');if(!q||b.closest('.selw'))return;const k=rName(b);rAt={b,k,sec:q.id,n:rAll(q.id,k).indexOf(b),on:rOn(b),top:b.getBoundingClientRect().top,t:navTab}},true);
+const RTYPE=['fuel','me','rate','equip','client','ven','send','stm'],rType=b=>b.nodeName==='SUMMARY'||b.id==='popen'||b.id==='xgo'||b.classList.contains('regname')||RTYPE.includes(b.closest('h2[data-f]')?.dataset.f);
 const rOn=b=>b.nodeName==='SUMMARY'?b.parentNode.open:b.getAttribute('aria-expanded')==='true';
 addEventListener('click',()=>{const a=rAt;rAt=null;if(!a)return;let c=0;const go=()=>{if(navTab!==a.t)return;const b=a.b.isConnected?a.b:rAll(a.sec,a.k)[a.n];if(!b||rOn(b)===a.on){if(c++<20)requestAnimationFrame(go);return}
- const y=scrollY+b.getBoundingClientRect().top;if(a.on){const w=Math.max(0,y-a.top);rFit(w);scrollTo(0,w);return}
+ const y=scrollY+b.getBoundingClientRect().top;if(a.on||!rType(b)){const w=Math.max(0,y-a.top);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w);return}
  const w=Math.max(0,Math.round(y-8));rFit(w);if(Math.abs(w-scrollY)<2)return;rGo=performance.now()+900;scrollTo({top:w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};requestAnimationFrame(go)});
 function tab(n){n=n===true?1:n;rpad.style.height='0';rGo=0;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
 function tab_(n){if(n!==1&&edFrom&&!unsaved())endEdit();if(n===1){dayTurn();dfTell()}['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;$('bknag').hidden=true;$('verline').hidden=n!==3;$('awbox')?.remove();if(n===1)paper();if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
-$('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>{dyear--;daysUI()};$('ynext').onclick=()=>{dyear++;daysUI()};$('dco').onchange=daysUI;
+$('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>stayAt('#ylab',()=>{dyear--;daysUI()});$('ynext').onclick=()=>stayAt('#ylab',()=>{dyear++;daysUI()});$('dco').onchange=daysUI;
 $('t1').onclick=()=>tab(1);$('t2').onclick=()=>{stmtReset();foldAll('book');$('bco').value='';bpicked.clear();bRange();bCount();tab(2)};$('t3').onclick=()=>{foldAll('reg');tab(3)};$('t4').onclick=()=>tab(4);
 const moveMonth=n=>{const[y,m]=($('month').value||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;$('month').onchange()};
-swipe($('cal'),moveMonth);swipe($('days'),n=>{dyear+=n;daysUI()});swipe($('mg'),n=>mgMove(n),()=>mgTab==='쓴 돈'&&!mgForm);
-$('mprev').onclick=()=>moveMonth(-1);$('mnext').onclick=()=>moveMonth(1);
+swipe($('cal'),n=>stayAt('#mprev',()=>moveMonth(n)));swipe($('days'),n=>stayAt('#ylab',()=>{dyear+=n;daysUI()}));swipe($('mg'),n=>stayAt('#mg .ymb',()=>mgMove(n)),()=>mgTab==='쓴 돈'&&!mgForm);
+$('mprev').onclick=()=>stayAt('#mprev',()=>moveMonth(-1));$('mnext').onclick=()=>stayAt('#mprev',()=>moveMonth(1));
 $('month').value=today().slice(0,7);$('month').onchange=()=>{skipped.clear();extras=[];day='';$('fc').value='';$('fp').value='';$('stmt').textContent='';render();bpicked.clear();bundleUI();if($('bco').value){bRange();bCount()}};
 $('copy').onclick=async()=>{const m=ofMonth().slice().sort((a,b)=>a.company.localeCompare(b.company)||a.date.localeCompare(b.date));
  if(!m.length){say('이 달 기록이 없습니다');return}
@@ -1719,9 +1725,10 @@ function bgGo(m,i=0){Object.assign(BG,{m,i,f:false,done:false,err:null,ask:null,
 /* 다른 화면에서 백업 안내로 */
 function bgOpen(fn){foldAll('reg');folds.back.open(true);fn();tab(3);$('bkg').scrollIntoView({block:'start'})}
 const bgHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return t.length+'.'+h};
-/* 파일로: 다운로드 폴더에 저장하고, 이어서 구글 드라이브로 보낸다 */
-let bkFT='';const bkFN=()=>`작업기록백업_${today()}`;
-function bkFile(){bkFT=backup();saveFile(new Blob([bkFT],{type:'application/json'}),bkFN()+'.json');Object.assign(BG,{f:true,i:-1,done:false,no:false});guideUI();navSync()}
+/* 105: 파일로 두기. 다운로드 창을 거치지 않고 보내는 창을 바로 띄운다. 막힌 휴대폰에서만 저장한 뒤 [내 파일]에서 보낸다 */
+let bkFT='';const bkFN=()=>`작업기록백업_${today()}`,bkSave=()=>saveFile(new Blob([backup()],{type:'application/json'}),bkFN()+'.json');
+const DRV=['맨 아랫줄을 왼쪽으로 끝까지 밀고 *점 세 개*를 누릅니다','*Drive*(세모 모양)를 누릅니다. OneDrive가 아닙니다','오른쪽 위 *업로드*를 누릅니다'],DRW='윗줄에 나오는 대화방은 누르지 마세요. 거래처와 금액이 다 들어 있습니다.';
+function bkFile(){bkFT=backup();Object.assign(BG,{f:true,i:-1,done:false,no:false});bkSend();guideUI();navSync();if(navTab===3)$('bkg').scrollIntoView({block:'start'})}
 async function bkSend(){const f=new File([bkFT],bkFN()+'.txt',{type:'text/plain'});let ok=false;try{ok=!!navigator.canShare?.({files:[f]});if(ok)await navigator.share({files:[f],title:bkFN()})}catch(e){ok=e.name==='AbortError'}if(!ok){BG.no=true;guideUI()}}
 function bkFiled(){ls('bkfat',String(Date.now()));ls('bkfn',String(logs.length));ls('bkfh',bgHash(getLs('worklogs')));ls('bknag','');BG.f=false;bkUI();navSync();say('백업했습니다. 일주일 뒤에 다시 알려 드립니다')}
 /* 단계마다 나오는 화면 */
@@ -1764,24 +1771,27 @@ function guideUI(){const w=$('bkg');if(!w)return;const on=bkOn(),out=[],left=tok
  else if(BG.done){const c=el('div','','item bk-c');c.append(el('h3','자동 백업이 켜졌습니다'),...BG.log.map(t=>el('p','✓ '+t,'bk-ok')),el('p','이제 일보를 적으면 저절로 백업됩니다. 휴대폰을 바꿔도 그대로 가져올 수 있습니다.','mut'),bgB('확인',()=>{BG.done=false;BG.g=false;guideUI();navSync()},'p'));out.push(c)}
  else if(BG.f)out.push(fileCard());
  else{if(on){const b=bgB('',()=>{BG.g=!BG.g;guideUI();navSync()},'bk-fold');b.setAttribute('aria-expanded',BG.g);b.append(el('b','켜는 방법과 알림 다시 보기'),el('span',BG.g?'▲':'▼'));out.push(b)}
-  if(!on||BG.g){const c=el('div','','item bk-c'),k=(t,m,b,cl)=>{const d=el('div','',cl);d.append(el('b',t),el('p',m,'mut'),b);return d},W=bgW();
-   c.append(el('h3','어떻게 백업할까요?'),k('자동으로 하기','처음 한 번만 켜면 저절로 올라갑니다. 10분쯤 걸리고 이메일이 있어야 합니다. 돈은 안 듭니다.',bgB(W.s&&!bkReady()?'이어서 켜기':'차례차례 켜기',()=>{const S=[1,2,3],n=W.s&&!bkReady()?S.indexOf(W.s):0;bgGo(n?W.m||'new':'new',Math.max(0,W.m==='res'&&n?n-1:n))},'p'),'bk-k on'),k('구글 드라이브에 저장하기','쉽습니다. 대신 일주일마다 직접 눌러야 합니다.'+(+ls('bkfat')?` 마지막으로 한 날은 ${bkTime(ls('bkfat')).replace(/ [\d:]+$/,'')}입니다.`:''),bgB('지금 저장하기',bkFile),'bk-k'));out.push(c,alarmCard())}}
+  if(!on||BG.g){const c=el('div','','item bk-c'),k=(t,m,b,cl,x=[])=>{const d=el('div','',cl);d.append(el('b',t),el('p',m,'mut'),...x,b);return d},W=bgW();
+   c.append(el('h3','어떻게 백업할까요?'),k('자동으로 하기','처음 한 번만 켜면 저절로 올라갑니다. 10분쯤 걸리고 이메일이 있어야 합니다. 돈은 안 듭니다.',bgB(W.s&&!bkReady()?'이어서 켜기':'차례차례 켜기',()=>{const S=[1,2,3],n=W.s&&!bkReady()?S.indexOf(W.s):0;bgGo(n?W.m||'new':'new',Math.max(0,W.m==='res'&&n?n-1:n))},'p'),'bk-k on'),k('구글 드라이브에 저장하기','쉽습니다. 대신 일주일마다 직접 눌러야 합니다. 단추를 누르면 보낼 곳을 고르는 창이 뜹니다.'+(+ls('bkfat')?` 마지막으로 한 날은 ${bkTime(ls('bkfat')).replace(/ [\d:]+$/,'')}입니다.`:''),bgB('지금 저장하기',bkFile),'bk-k',[bgOl(DRV),el('p',DRW,'due bk-n')]));out.push(c,alarmCard())}}
  const a=document.activeElement?.id,v=a&&/^bkg(id|re|tk)$/.test(a)&&$(a)?.value;w.replaceChildren(...out);w.classList.toggle('live',live);if(v&&$(a)&&!$(a).value)$(a).value=v}
 function tokCard(){const l=tokLeft(),bad=ls('ghbad')||l<=0,c=el('div','','item bk-c '+(bad?'bk-bad':'bk-warn'));c.append(el('b',bad?'백업 토큰의 기한이 끝났습니다':`백업 토큰이 ${l}일 뒤에 끝납니다`),el('p',bad?'그 뒤로 적은 일보는 백업이 안 되고 있습니다. 기록은 휴대폰에 그대로 있습니다.':'1년에 한 번 새로 만들어야 백업이 안 끊깁니다. 기록은 그대로입니다.','mut'),bgB('토큰 새로 만들기',()=>bgGo('ren'),'p'));return c}
-function fileCard(){const c=el('div','','item bk-c');c.append(el('h3','백업 파일을 만들었습니다'),el('p','✓ 다운로드 폴더에 저장됨','bk-ok'),el('b','드라이브에도 넣어야 안전합니다'));
- if(BG.no)c.append(el('p','이 휴대폰은 여기서 바로 못 보냅니다. 이렇게 해 주세요.','mut'),bgOl(['휴대폰의 *내 파일*을 열고 *다운로드*를 누릅니다','*'+bkFN()+'*을 길게 누르고 *공유*를 누릅니다','*드라이브*를 고르고 *저장*을 누릅니다']));
- else c.append(bgOl(['아래 단추를 누릅니다','보낼 곳에서 *드라이브*를 고릅니다','*저장*을 누릅니다']),bgB('드라이브로 보내기',bkSend,'p'));
- c.append(bgB('드라이브에 저장했습니다',bkFiled,BG.no?'p':''),el('p','다른 사람에게는 보내지 마세요. 거래처와 금액이 다 들어 있습니다.','due bk-n'),bgB('그만두기',()=>{BG.f=false;guideUI();navSync()},'bk-x'));return c}
+function fileCard(){const c=el('div','','item bk-c'),done=k=>bgB('Drive에 올렸습니다',bkFiled,k);
+ if(BG.no)c.append(el('h3','내 파일에서 보내 주세요'),el('p','이 휴대폰은 여기서 바로 못 보냅니다. 먼저 아래 단추로 저장해 주세요.','mut'),bgB('휴대폰에 저장하기',bkSave,'p'),bgOl(['휴대폰의 *내 파일*을 열고 *다운로드*를 누릅니다','*'+bkFN()+'*을 길게 누르고 *공유*를 누릅니다',...DRV]),el('p',DRW,'due bk-n'),done(''));
+ else c.append(el('h3','Drive에 올리셨습니까?'),bgOl(DRV),el('p',DRW,'due bk-n'),done('p'),bgB('다시 보내기',bkSend),bgB('휴대폰에도 저장',bkSave,'bk-x'));
+ c.append(bgB('그만두기',()=>{BG.f=false;guideUI();navSync()},'bk-x'));return c}
 /* 음성은 앱이 열려 있을 때만 나온다. 닫아 두었을 때는 휴대폰 캘린더가 알린다 */
 const VOT='작업일보 백업하세요',voLv=()=>ls('bkvo')===''?2:+ls('bkvo');
 function voSay(l){try{const S=window.speechSynthesis,u=new SpeechSynthesisUtterance(VOT),k=S.getVoices().find(x=>/^ko/i.test(x.lang));u.lang='ko-KR';if(k)u.voice=k;u.volume=l>1?1:.3;u.rate=.95;S.cancel();S.speak(u);return true}catch(e){return false}}
 let alD=5,alH=19;const alHour=h=>h<12?`아침 ${h}시`:h===12?'낮 12시':h<18?`오후 ${h-12}시`:`저녁 ${h-12}시`;
-function alarmCard(){const c=el('div','','item bk-c'),lv=voLv(),g=el('div','','bk-7'),sl=el('select',''),D='일월화수목금토',m=/^(\d)-(\d+)$/.exec(ls('bkcal'));
- c.append(el('h3','백업 알림'),el('p','일주일 동안 백업이 없을 때, 앱을 열면 나오는 음성','mut'),mgSeg('k',[[2,'크게'],[1,'작게'],[0,'끄기']],lv,v=>{ls('bkvo',String(v));guideUI();if(v)voSay(v)}));
- if(lv)c.append(bgB('들어 보기',()=>{if(!voSay(voLv()))say('이 휴대폰에서는 음성이 안 나옵니다')}),el('p','소리가 작으면 휴대폰의 미디어 소리를 키워 주세요.','mut'));
- [1,2,3,4,5,6,0].forEach(d=>{const b=bgB(D[d],()=>{alD=d;guideUI()});b.setAttribute('aria-pressed',d===alD);g.append(b)});for(let h=6;h<=22;h++)sl.append(new Option(alHour(h),h));sl.value=alH;sl.setAttribute('aria-label','시간');sl.onchange=()=>{alH=+sl.value;guideUI()};
- const t=today(),n=(alD-new Date(t+'T00:00:00').getDay()+7)%7||(new Date().getHours()>=alH?7:0),r=calRow(VOT,addDay(t,n),String(alH).padStart(2,'0')+':00',[0],true);r.addEventListener('click',e=>{if(e.target.closest('button')){ls('bkcal',alD+'-'+alH);setTimeout(guideUI,0)}});
- c.append(el('p','앱을 닫아 두었을 때는 휴대폰 캘린더가 매주 알려 줍니다. 말은 안 하고 소리만 납니다.','mut bk-t'),g,sl,r,el('p',m?`매주 ${D[m[1]]}요일 ${alHour(+m[2])}로 캘린더를 열었습니다. 캘린더에서 [저장]을 누르셔야 끝납니다. 바꿀 때는 캘린더에 있는 앞의 것을 먼저 지우세요.`:'처음 한 번만 넣으면 됩니다.','mut'));return c}
+function alarmCard(){const c=el('div','','item bk-c'),g=el('div','','bk-7'),sl=el('select',''),D='일월화수목금토',note=el('p','','mut'),row=el('div','','row'),
+ sg=mgSeg('k',[[2,'크게'],[1,'작게'],[0,'끄기']],voLv(),v=>{ls('bkvo',String(v));vo();if(v)voSay(v)}),try_=bgB('들어 보기',()=>{if(!voSay(voLv()))say('이 휴대폰에서는 음성이 안 나옵니다')}),tn=el('p','','mut');
+ /* 끄면 [들어 보기]는 못 누르게만 하고 자리는 그대로 둔다 */
+ const vo=()=>{const l=voLv();[...sg.children].forEach((b,i)=>b.setAttribute('aria-pressed',l===2-i));try_.disabled=!l;tn.textContent=l?'소리가 작으면 휴대폰의 미디어 소리를 키워 주세요.':'음성을 껐습니다. 알림 글은 그대로 나옵니다.'},
+  wd=()=>[...g.children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===alD)),nt=()=>{const m=/^(\d)-(\d+)$/.exec(ls('bkcal'));note.textContent=m?`매주 ${D[m[1]]}요일 ${alHour(+m[2])}로 캘린더를 열었습니다. 캘린더에서 [저장]을 누르셔야 끝납니다. 바꿀 때는 캘린더에 있는 앞의 것을 먼저 지우세요.`:'처음 한 번만 넣으면 됩니다.'},
+  cal=fn=>()=>{const t=today(),n=(alD-new Date(t+'T00:00:00').getDay()+7)%7||(new Date().getHours()>=alH?7:0);fn(addDay(t,n),String(alH).padStart(2,'0')+':00');ls('bkcal',alD+'-'+alH);nt()};
+ [1,2,3,4,5,6,0].forEach(d=>{const b=bgB(D[d],()=>{alD=d;wd()});b.dataset.d=d;g.append(b)});for(let h=6;h<=22;h++)sl.append(new Option(alHour(h),h));sl.value=alH;sl.setAttribute('aria-label','시간');sl.onchange=()=>{alH=+sl.value};
+ row.append(bgB('구글 캘린더에 넣기',cal((d,t)=>gCal(VOT,d,t,true))),bgB('삼성 캘린더에 넣기',cal((d,t)=>icsFile(VOT,d,t,[0],true))));vo();wd();nt();
+ c.append(el('h3','백업 알림'),el('p','일주일 동안 백업이 없을 때, 앱을 열면 나오는 음성','mut'),sg,try_,tn,el('p','앱을 닫아 두었을 때는 휴대폰 캘린더가 매주 알려 줍니다. 말은 안 하고 소리만 납니다.','mut bk-t'),g,sl,row,note);return c}
 /* 장부 맨 위 알림: 새 휴대폰, 켜다 만 백업, 끝나 가는 토큰, 일주일 넘은 백업 */
 let nagK='';
 function nagWhat(){if(isReq()||!store)return null;const W=bgW();if(!logs.length&&!items.length)return ls('bknew')?null:{k:'new'};if(ls('bknag')>today())return null;const l=tokLeft();
@@ -2118,7 +2128,7 @@ function restoreInfo(i){let n=0;if((ME.biz||ME.tel)&&ME.biz!==i.me?.biz)return 0
  if(!getLs('stamp')&&/^data:image\/png;base64,/.test(i.stamp||'')){localStorage.setItem('stamp',i.stamp);stampUI();n++}
  if(i.cocolor&&(!getLs('cocolor')||!logs.length))try{const m=JSON.parse(i.cocolor);coSave(i.cv===2?m:coOld(m))}catch(e){}
  return n}
-$('bout').onclick=()=>{if(bkOn())saveFile(new Blob([backup()],{type:'application/json'}),`작업기록백업_${today()}.json`);else{bkFile();$('bkg').scrollIntoView({block:'start',behavior:'smooth'})}};
+$('bout').onclick=()=>bkSave();
 async function importBook(n,onlyNew){const info=n._info;delete n._info;
 if(!Object.values(n).every(o=>o&&(o.kind||typeof o.date==='string'&&typeof o.company==='string')))throw 0;
  const got=info?restoreInfo(info):0;
@@ -2135,7 +2145,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 11:18';
+const VER='2026-12-31 12:21';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
