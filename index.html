@@ -341,7 +341,7 @@ let logs=[], editId=null, signature='', store=null, downloads=null, timer;
 const num=v=>Number(String(v||'').replace(/[^\d.]/g,''))||0;
 const won=n=>n.toLocaleString('ko-KR')+'원';
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,3500)}
+function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{const y=scrollY,k=rpad.offsetHeight;$('msg').hidden=true;if(k)rFit(y)},3500)}
 
 /* 서명: 확인 칸을 누르면 화면 가득 서명판이 나온다. 적은 선만 남겨 두었다가 [다 됐음]에서 600x220 그림으로 줄인다 */
 const pad=$('sign');let signOn=false,skSt=[],skOld=null,skDown=false;
@@ -1399,9 +1399,9 @@ addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(n
  if(navTab===1&&edFrom&&!navPage(navView(),h.v)&&unsaved()){navSkip=true;history.go(1);edAsk(()=>history.back());return}
  /* 같은 화면이면 펴 놓은 것만 닫고, 다른 화면이면 그 화면을 보던 대로 되살린다. 닫을 것이 없으면 한 번 더 뒤로 간다 */
  if(h.i>0&&({4:'docs',5:'days',6:'mg'})[h.v?.t]&&!scrOn({4:'docs',5:'days',6:'mg'}[h.v.t])){history.back();return}
- const was=navView(),same=navPage(was,h.v);navLock=true;rGo=0;try{if(same)navSet(h.v.k,false);else{if(h.v.t===6)mgTab=h.v.g||mgTab;if(h.v.t===4&&h.v.g?.[0]==='q'&&h.v.g.slice(1)!==docEq){docEq=h.v.g.slice(1);docOpen='';docEdit=false;chosen.clear()}tab(h.v.t);navSet(h.v.k,true)}
+ const was=navView(),same=navPage(was,h.v),b4=navTab===2&&b4On();navLock=true;rGo=0;try{if(same)navSet(h.v.k,false);else{if(h.v.t===6)mgTab=h.v.g||mgTab;if(h.v.t===4&&h.v.g?.[0]==='q'&&h.v.g.slice(1)!==docEq){docEq=h.v.g.slice(1);docOpen='';docEdit=false;chosen.clear()}tab(h.v.t);navSet(h.v.k,true)}
   const now=navView();if(navSame(was,now)&&(h.i>0||h.g)){history.back();return}
-  history.replaceState({...h,v:now},'');if(same)rFit(h.y||0);scrollTo(0,h.y||0)}finally{navLock=false}});
+  history.replaceState({...h,v:now},'');if(same&&b4&&!b4On())b4Back();else{if(same)rFit(h.y||0);scrollTo(0,h.y||0)}}finally{navLock=false}});
 /* 무엇을 눌러 펴거나 접었든 여기서 한꺼번에 기록한다 */
 window.addEventListener('click',()=>{navY=scrollY},true);window.addEventListener('click',()=>navSync());window.addEventListener('toggle',()=>navSync(),true);
 /* 85: 펴지는 단추는 모두 aria-expanded를 달고 있어 여기서 한꺼번에 다룬다(고급 설정 같은 details도).
@@ -1414,10 +1414,14 @@ addEventListener('scrollend',()=>{rGo=0});addEventListener('touchstart',()=>{rGo
 /* 108: 달이나 해를 넘겨 길이가 바뀌어도 화살표가 화면의 그 자리에 있게 한다 */
 function stayAt(q,fn){const a=document.querySelector(q)?.getBoundingClientRect().top;fn();const b=document.querySelector(q);if(a===undefined||!b)return;const w=Math.max(0,scrollY+b.getBoundingClientRect().top-a);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w)}
 const rName=b=>b.className.replace(/\b(op|on|sel)\b/g,'').trim()+'|'+(b.querySelector('b,span')||b).textContent.replace(/[▲▼▴▾]/g,'').trim(),rAll=(sec,k)=>[...$(sec).querySelectorAll('[aria-expanded],summary')].filter(x=>rName(x)===k);
-addEventListener('click',e=>{rAt=null;const b=e.target.closest?.('[aria-expanded],summary'),q=b?.closest('#book,#reg,#docs,#days,#mg');if(!q||b.closest('.selw'))return;const k=rName(b);rAt={b,k,sec:q.id,n:rAll(q.id,k).indexOf(b),on:rOn(b),top:b.getBoundingClientRect().top,t:navTab}},true);
-const RTYPE=['fuel','me','rate','equip','client','ven','send','stm'],rType=b=>b.nodeName==='SUMMARY'||b.id==='popen'||b.id==='xgo'||b.classList.contains('regname')||RTYPE.includes(b.closest('h2[data-f]')?.dataset.f);
+addEventListener('click',e=>{rAt=null;const b=e.target.closest?.('[aria-expanded],summary'),q=b?.closest('#book,#reg,#docs,#days,#mg');if(!q||b.closest('.selw'))return;if(b4Of(b)&&!b4On())b4Y=scrollY;const k=rName(b);rAt={b,k,sec:q.id,n:rAll(q.id,k).indexOf(b),on:rOn(b),top:b.getBoundingClientRect().top,t:navTab}},true);
+/* 110: 장부의 네 칸(기름 넣기~이 달 합계)은 열면 맨 위로 올라오고, 다 닫으면 처음 누르기 전에 보던 자리(달력)로 돌아간다 */
+const B4=['fuel','unpaid','sum','list'],b4On=()=>B4.some(f=>folds[f].on),b4Of=b=>navTab===2&&B4.includes(b.closest('h2[data-f]')?.dataset.f);let b4Y=0;
+const b4Back=()=>{rGo=0;rpad.style.height='0';scrollTo(0,Math.max(0,Math.min(b4Y,Math.floor(rBody())-innerHeight)))};
+const RTYPE=[...B4,'me','rate','equip','client','ven','send','stm'],rType=b=>b.nodeName==='SUMMARY'||b.id==='popen'||b.id==='xgo'||b.classList.contains('regname')||RTYPE.includes(b.closest('h2[data-f]')?.dataset.f);
 const rOn=b=>b.nodeName==='SUMMARY'?b.parentNode.open:b.getAttribute('aria-expanded')==='true';
 addEventListener('click',()=>{const a=rAt;rAt=null;if(!a)return;let c=0;const go=()=>{if(navTab!==a.t)return;const b=a.b.isConnected?a.b:rAll(a.sec,a.k)[a.n];if(!b||rOn(b)===a.on){if(c++<20)requestAnimationFrame(go);return}
+ if(a.on&&b4Of(b)&&!b4On()){b4Back();return}
  const y=scrollY+b.getBoundingClientRect().top;if(a.on||!rType(b)){const w=Math.max(0,y-a.top);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w);return}
  const w=Math.max(0,Math.round(y-8));rFit(w);if(Math.abs(w-scrollY)<2)return;rGo=performance.now()+900;scrollTo({top:w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};requestAnimationFrame(go)});
 function tab(n){n=n===true?1:n;rpad.style.height='0';rGo=0;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
@@ -1727,7 +1731,7 @@ function bgOpen(fn){foldAll('reg');folds.back.open(true);fn();tab(3);$('bkg').sc
 const bgHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return t.length+'.'+h};
 /* 105: 파일로 두기. 다운로드 창을 거치지 않고 보내는 창을 바로 띄운다. 막힌 휴대폰에서만 저장한 뒤 [내 파일]에서 보낸다 */
 let bkFT='';const bkFN=()=>`작업기록백업_${today()}`,bkSave=()=>saveFile(new Blob([backup()],{type:'application/json'}),bkFN()+'.json');
-const DRV=['맨 아랫줄을 왼쪽으로 끝까지 밀고 *점 세 개*를 누릅니다','*Drive*(세모 모양)를 누릅니다. OneDrive가 아닙니다','오른쪽 위 *업로드*를 누릅니다'],DRW='윗줄에 나오는 대화방은 누르지 마세요. 거래처와 금액이 다 들어 있습니다.';
+const DRV=['맨 아랫줄에서 *Drive*(세모 모양)를 누릅니다. OneDrive가 아닙니다. 안 보이면 왼쪽으로 끝까지 밀고 *점 세 개*를 누르면 있습니다','오른쪽 위 *업로드*를 누릅니다'],DRW='윗줄에 나오는 대화방은 누르지 마세요. 거래처와 금액이 다 들어 있습니다.';
 function bkFile(){bkFT=backup();Object.assign(BG,{f:true,i:-1,done:false,no:false});bkSend();guideUI();navSync();if(navTab===3)$('bkg').scrollIntoView({block:'start'})}
 async function bkSend(){const f=new File([bkFT],bkFN()+'.txt',{type:'text/plain'});let ok=false;try{ok=!!navigator.canShare?.({files:[f]});if(ok)await navigator.share({files:[f],title:bkFN()})}catch(e){ok=e.name==='AbortError'}if(!ok){BG.no=true;guideUI()}}
 function bkFiled(){ls('bkfat',String(Date.now()));ls('bkfn',String(logs.length));ls('bkfh',bgHash(getLs('worklogs')));ls('bknag','');BG.f=false;bkUI();navSync();say('백업했습니다. 일주일 뒤에 다시 알려 드립니다')}
@@ -2145,7 +2149,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 12:21';
+const VER='2026-12-31 12:55';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
