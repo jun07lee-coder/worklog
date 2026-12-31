@@ -153,6 +153,7 @@ button.zz{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;ma
 body.gated main,body.gated #rpad{display:none!important}body.gated #msg{position:fixed;left:16px;right:16px;bottom:24px;z-index:6}#pmgate{display:none}body.gated #pmgate{display:block;max-width:640px;margin:0 auto;padding:28px 14px}#pmgate .item{padding:18px 16px;margin:0 0 14px}.pmn{font-size:34px;font-weight:800;letter-spacing:3px;text-align:center;background:var(--bg);border-radius:12px;padding:12px 0;margin:6px 0 2px;font-variant-numeric:tabular-nums}.pmc{text-align:center}#pmgate textarea,#pmnag textarea{width:100%;font-size:17px;padding:12px;border-radius:12px}
 #pmnag .item{margin:0 0 12px}.pmk{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}.pmk.bk-warn{border-left:5px solid #e0a100}#pm>button{margin:0 0 12px}.pmx{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15.5px;line-height:1.5;margin-top:10px;user-select:text;-webkit-user-select:text}.pmg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:6px}.pmg button{margin:0;padding:11px 0;font-size:16px}.pmg .w{grid-column:span 4}.pmg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pmr{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.pmr:last-child{border:0}.pmr>div{display:flex;gap:7px;flex:none}.pmr>div button{width:auto;margin:0;padding:9px 13px;font-size:15.5px}.pmr .pma{flex:1;min-width:0;margin:0;padding:4px 0;border:0;background:none;text-align:left;color:var(--ink)}.pma b{display:block;font-size:17.5px}.pma small{font-size:14.5px;font-weight:400;color:var(--mut)}.pma small.due{color:var(--bad)}.pmr .pmb{color:var(--bad)}
+#bizpick p{margin:7px 0 0;word-break:keep-all}
 </style>
 </head>
 <body>
@@ -938,7 +939,7 @@ $('sdate').onchange=()=>{sdMine=!!$('sdate').value;autoDate();redo()};
 function redo(){const b=$('stmt');if(b.querySelector('img')){const y=scrollY;b.style.minHeight=b.offsetHeight+'px';$('mk').onclick();scrollTo(0,y);setTimeout(()=>b.style.minHeight='',500)}}
 function pickList(){autoDate();bizUI();const list=$('fc').value?picked().slice().sort((a,b)=>a.date.localeCompare(b.date)):[];
  $('spick').replaceChildren(...(list.length?list.map(l=>{const lab=el('label',''),c=el('input','');c.type='checkbox';c.checked=!skipped.has(l.id);
-  c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent='';autoDate()};
+  c.onchange=()=>{c.checked?skipped.delete(l.id):skipped.add(l.id);$('stmt').textContent='';autoDate();bizUI()};
   lab.append(c,el('span',[l.date.slice(5),l.type,l.place,won(num(l.amount)),...(l.ex||[]).map(x=>`${x.n} ${won(x.a)}`),invOf(l)?'이미 청구됨':''].filter(Boolean).join(' · ')));return lab}):[]));
  $('xlist').replaceChildren(...extras.map((x,i)=>exLine([x.date&&`${+x.date.slice(5,7)}월 ${+x.date.slice(8)}일`,x.n,x.type,x.memo].filter(Boolean).join(' · '),x,()=>{extras.splice(i,1);$('stmt').textContent='';pickList()})));
  const t=$('xtype'),cur=t.value;t.replaceChildren(new Option('없음',''),...[...new Set([...equips().map(e=>e.type),...list.map(l=>l.type),cur])].filter(Boolean).map(v=>new Option(v,v)));t.value=cur}
@@ -957,13 +958,27 @@ function stampUI(n=''){const v=getLs('stamp'+n);$('stbox'+n).hidden=$('stdel'+n)
 /* 사업자 둘: 첫째는 내 정보(ME), 둘째는 B2(localStorage biz2). 거래처마다 지난번에 고른 쪽을 bizco에 적어 둔다 */
 const B2K=['biz','name','tel','fax','sno','saddr'],B2={};
 const b2Load=()=>{const v=lsJ('biz2',{});B2K.forEach(k=>{B2[k]=typeof v[k]==='string'?v[k]:'';$('b2'+k).value=B2[k]});b2UI()},bizTwo=()=>!!B2.biz;
-const bizFor=c=>bizTwo()&&lsJ('bizco',{})[c]===2?2:1,bizNo=()=>bizFor($('fc').value),bizName=n=>n===2?B2.biz:ME.biz;
-const bizNow=()=>bizNo()===2?{...B2,img:stampImgs[2]}:{biz:BIZ.replace(K0.b.slice(K0.b.indexOf('(')),''),name:ME.name,tel:TEL,fax:ME.fax,sno:$('sno').value,saddr:$('saddr').value,img:stampImgs['']};
+const bizFor=c=>bizTwo()&&lsJ('bizco',{})[c]===2?2:1,bizName=n=>n===2?B2.biz:ME.biz;
+/* 118: 고른 날이 모두 이미 청구한 것이고 사업자가 하나면 그 청구서들을 돌려준다. 섞였으면 손으로 고르게 비워 둔다 */
+function bizWas(){if(!$('fc').value)return null;const a=picked().filter(l=>!skipped.has(l.id)),v=a.map(invOf);if(!v.length||v.some(i=>!i))return null;const I=[...new Set(v)].sort((x,y)=>String(y.created||'').localeCompare(String(x.created||''))),n=I[0].b===2?2:1;return I.every(i=>(i.b===2?2:1)===n)?{n,i:I[0],all:I}:null}
+const bizNo=()=>bizWas()?.n||bizFor($('fc').value);
+/* 120: 청구할 때의 상호·성명·전화·팩스·등록번호·주소·도장. 도장 그림은 같은 것이면 한 번만 둔다(kind 'stp') */
+const bizCur=n=>n===2?Object.fromEntries(B2K.map(k=>[k,B2[k]||''])):{biz:BIZ.replace(K0.b.slice(K0.b.indexOf('(')),''),name:ME.name||'',tel:TEL||'',fax:ME.fax||'',sno:$('sno').value,saddr:$('saddr').value};
+const stpId=v=>{let h=5381,g=0;for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);h=(h*33^c)|0;g=(g*31+c)|0}return'stp'+(h>>>0).toString(36)+(g>>>0).toString(36)};
+function bizSnap(n,put){const o=bizCur(n),v=getLs(n===2?'stamp2':'stamp');if(v){const id=stpId(v);o.st=id;if(!items.some(i=>i.id===id))put[id]={kind:'stp',img:v}}return o}
+const stpImgs=new Map();function stpLoad(){items.forEach(i=>{if(i.kind==='stp'&&i.img&&!stpImgs.has(i.id)){const m=new Image();stpImgs.set(i.id,m);m.src=i.img}})}
+/* 예전에 청구한 것에는 정보가 없으니 처음 한 번 지금 것으로 채워 둔다 */
+let bizFilling=false;async function bizFill(){if(bizFilling||!store?.many||isReq()||!BIZ)return;const a=invs().filter(i=>!i.sp);if(!a.length)return;bizFilling=true;try{const put={};a.forEach(i=>{const{id,...o}=i;put[id]={...o,sp:bizSnap(i.b===2&&B2.biz?2:1,put)}});await store.many(put,[])}catch(e){}bizFilling=false}
+/* 청구서의 사업자를 바꾼다. 앞의 정보는 so에 두었다가 도로 바꾸면 그대로 돌려준다 */
+async function bizSwap(w,n){const put={};w.all.forEach(i=>{const{id,b,...o}=i,so={...(o.so||{}),[w.n]:o.sp};put[id]={...o,sp:so[n]||bizSnap(n,put),so,...(n===2?{b:2}:{})}});await putMany(put,[])}
+const bizNow=()=>{const w=bizWas(),n=w?.n||bizFor($('fc').value),c=bizCur(n),p=w?.i.sp;if(p)Object.keys(c).forEach(k=>c[k]=p[k]||c[k]);const m=p?.st&&stpImgs.get(p.st);return{...c,img:m?.complete&&m.naturalWidth?m:stampImgs[n===2?2:'']}};
+/* 보낼 때 제목에 넣는 상호 */
+const bizTitle=()=>{const p=bizWas(),c=p?.i.sp;return c?.biz&&c.biz!==bizCur(p.n).biz?c.biz:bizNo()===2?B2.biz||c?.biz||'':BIZ};
 function b2UI(){$('biz2box').firstElementChild.textContent=bizTwo()?`사업자 2 · ${B2.biz}`:'+ 사업자 하나 더 넣기'}
-function stUse(){const v=getLs(bizNo()===2?'stamp2':'stamp');$('stuse').hidden=!v;$('stgo').hidden=!!v}
-function bizUI(){const c=$('fc').value;$('bizpick').hidden=!bizTwo()||!c;stUse();if($('bizpick').hidden)return;$('bizpick').lastElementChild.replaceChildren(...[1,2].map(n=>{const b=el('button',bizName(n)||'사업자 1');b.type='button';b.setAttribute('aria-pressed',bizNo()===n);b.onclick=()=>{const m=lsJ('bizco',{});if(n===2)m[c]=2;else delete m[c];lsP('bizco',m);bizUI();redo();bkSoon()};return b}))}
+function stUse(){const v=getLs(bizNo()===2?'stamp2':'stamp')||bizWas()?.i.sp?.st;$('stuse').hidden=!v;$('stgo').hidden=!!v}
+function bizUI(){const c=$('fc').value,was=bizWas();$('bizpick').querySelector('p')?.remove();$('bizpick').hidden=!bizTwo()||!c;stUse();if($('bizpick').hidden)return;if(was)$('bizpick').append(el('p','이미 이 사업자로 청구한 것이라 저절로 골랐습니다. 다르면 다른 쪽을 누르세요.','mut'));$('bizpick').querySelector('.row').replaceChildren(...[1,2].map(n=>{const b=el('button',bizName(n)||'사업자 1');b.type='button';b.setAttribute('aria-pressed',bizNo()===n);b.onclick=()=>{const w=bizWas();if(w){if(w.n!==n)bizSwap(w,n).then(()=>{bizUI();redo();say(`청구서의 사업자를 ${bizName(n)}(으)로 바꿨습니다`)}).catch(()=>say('바꾸지 못했습니다. 다시 눌러 주세요'));return}const m=lsJ('bizco',{});if(n===2)m[c]=2;else delete m[c];lsP('bizco',m);bizUI();redo();bkSoon()};return b}))}
 /* 청구서에 어느 사업자인지 (둘일 때만) */
-const bizTag=i=>bizTwo()?[el('div','사업자: '+bizName(i.b),'mut')]:[];
+const bizTag=i=>bizTwo()?[el('div','사업자: '+(i.sp?.biz||bizName(i.b)),'mut')]:[];
 function cutStamp(img){const k=Math.min(1,900/Math.max(img.width,img.height)),W=Math.max(1,Math.round(img.width*k)),H=Math.max(1,Math.round(img.height*k)),c=document.createElement('canvas');c.width=W;c.height=H;
  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,W,H);const D=g.getImageData(0,0,W,H),d=D.data,N=W*H;let clear=0,red=0;
  for(let i=0;i<N*4;i+=4)if(d[i+3]<20)clear++;
@@ -1019,7 +1034,7 @@ function statement(list,company,pr){
 const putMany=async(put,del)=>{if(store.many)return store.many(put,del);for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)};
 const billSum=list=>{const sum=list.reduce((t,l)=>t+amtOf(l),0)+extras.reduce((t,x)=>t+x.a,0),tax=$('vat').checked?list.reduce((t,l)=>t+vatOf(l),0)+extras.reduce((t,x)=>t+(x.x?0:vat10(x.a)),0):0;return{supply:sum,tax,total:sum+tax}};
 /* 고른 작업을 한 건으로 청구 확정한다. noDoc은 거래명세표 없이 청구한 것 */
-async function bill(company,list,noDoc){const id=newId('i'),put={[id]:{kind:'inv',company,month:$('month').value,logIds:list.map(l=>l.id),extra:extras.length>0||list.some(l=>l.ex?.length),xs:extras.reduce((t,x)=>t+x.a,0),...billSum(list),...(bizFor(company)===2?{b:2}:{}),paid:false,created:today()+'T'+Date.now(),...(noDoc?{noDoc:true}:{})}};
+async function bill(company,list,noDoc){const id=newId('i'),put={};Object.assign(put,{[id]:{sp:bizSnap(bizFor(company),put),kind:'inv',company,month:$('month').value,logIds:list.map(l=>l.id),extra:extras.length>0||list.some(l=>l.ex?.length),xs:extras.reduce((t,x)=>t+x.a,0),...billSum(list),...(bizFor(company)===2?{b:2}:{}),paid:false,created:today()+'T'+Date.now(),...(noDoc?{noDoc:true}:{})}});
  for(const l of list){const{id:lid,...o}=l;put[lid]={...o,inv:id}}await putMany(put,[]);return id}
 async function unbill(id){const put={};logs.filter(x=>x.inv===id).forEach(x=>{const{id:lid,inv,...o}=x;put[lid]=o});await putMany(put,[id])}
 const noBillList=()=>$('fc').value?picked().filter(l=>!skipped.has(l.id)&&status(l)==='open'&&num(l.amount)):[];
@@ -1031,7 +1046,7 @@ $('mk').onclick=()=>{if($('fc').value&&xForm.has()){xTold=true;xForm.go(true)}co
  if(!company){say('거래명세표 아래 회사 칸에서 회사를 골라 주세요');return}
  const list=picked().filter(l=>!skipped.has(l.id)).sort((a,b)=>a.date.localeCompare(b.date));if(!list.length){say('넣을 날짜를 체크해 주세요');return}
  const c=statement(list,company),img=new Image();img.src=c.toDataURL('image/png');img.alt='거래명세표';box.append(img);
- let sent,autoKeep;shareButton(box,c,`거래명세표_${$('month').value}.png`,telOf(company),`거래명세표 ${+$('month').value.slice(5)}월분 - ${bizNo()===2?B2.biz:BIZ}`,()=>{autoKeep();sent()});
+ let sent,autoKeep;shareButton(box,c,`거래명세표_${$('month').value}.png`,telOf(company),`거래명세표 ${+$('month').value.slice(5)}월분 - ${bizTitle()}`,()=>{autoKeep();sent()});
  box.append(printBtns(async()=>[await blobOf(statement(list,company,true))],`거래명세표_${$('month').value}_${fsafe(company)}`,null,()=>ghBill()));
  let billId='';const pay=el('button','','p');pay.type='button';pay.style.marginTop='8px';
  const left=()=>list.map(l=>logs.find(x=>x.id===l.id)).filter(l=>l&&status(l)==='open'),show=()=>{delete pay.dataset.ok;const n=left().length;if(!invs().some(i=>i.id===billId))billId='';pay.className=billId?'':'p';pay.disabled=!billId&&!n;pay.textContent=billId?'청구 확정됨 — 되돌리기':n?`이 명세표 청구 확정 (${n}건${n<list.length?`, 이미 청구·입금된 ${list.length-n}건 제외`:''})`:'이미 청구한 명세표입니다'};
@@ -1040,7 +1055,7 @@ $('mk').onclick=()=>{if($('fc').value&&xForm.has()){xTold=true;xForm.go(true)}co
   try{if(billId){await unbill(billId);show();say('청구를 취소했습니다. 미청구로 돌아갔습니다')}else await confirm()}catch(e){show();say('처리하지 못했습니다. 다시 눌러 주세요')}};
  sent=async()=>{if(list.some(l=>!num(l.amount))){say('금액이 빈 날이 있어 청구 확정은 하지 않았습니다');return}try{const n=await confirm();if(n)say(`${n}건 청구 확정했습니다. 미수금 목록에 올렸습니다`)}catch(e){say('청구 확정을 하지 못했습니다. [청구 확정]을 눌러 주세요')}};
  /* 보내거나 인쇄하거나 저장하거나 청구 확정하면 깃허브에도 한 부: 거래명세표/연-월/ */
- const two=bizNo()===2?'_'+fsafe(B2.biz):'';let up=false;const ghBill=()=>{if(up||!$('autogh').checked||!bkReady())return;up=true;const mo=$('month').value,d=list.map(l=>l.date.slice(8));ghPut(`거래명세표/${mo}/${mo}_${fsafe(company)}_${d[0]}일-${d[d.length-1]}일_${list.length}건${two}.png`,c.toDataURL('image/png').split(',')[1],`거래명세표 ${mo} ${company}`).then(()=>{$('archmsg').textContent='최근 보관: 거래명세표 깃허브 올림'}).catch(e=>{up=false;$('archmsg').textContent='거래명세표를 깃허브에 올리지 못했습니다: '+(e.message||'네트워크 확인')})};
+ const two=bizNo()===2?'_'+fsafe(bizNow().biz):'';let up=false;const ghBill=()=>{if(up||!$('autogh').checked||!bkReady())return;up=true;const mo=$('month').value,d=list.map(l=>l.date.slice(8));ghPut(`거래명세표/${mo}/${mo}_${fsafe(company)}_${d[0]}일-${d[d.length-1]}일_${list.length}건${two}.png`,c.toDataURL('image/png').split(',')[1],`거래명세표 ${mo} ${company}`).then(()=>{$('archmsg').textContent='최근 보관: 거래명세표 깃허브 올림'}).catch(e=>{up=false;$('archmsg').textContent='거래명세표를 깃허브에 올리지 못했습니다: '+(e.message||'네트워크 확인')})};
  show();box.append(pay);
  const none=list.filter(l=>!num(l.amount)).length;if(none)box.append(el('p',`금액이 빈 기록이 ${none}건 있습니다.`,'due'));
  /* 보낸 명세표는 휴대폰에도 한 부 저장한다. 문자 앱에서 돌아온 뒤에 저장해야 막히지 않는다 */
@@ -1059,7 +1074,7 @@ const status=l=>{const i=invOf(l);return i?(i.paid?'paid':'billed'):(l.paid?'pai
 const directDay=i=>{const l=logs.find(x=>i.logIds.includes(x.id));return l?`${Number(l.date.slice(5,7))}월 ${Number(l.date.slice(8))}일 작업`:'작업 1건'};
 function payRow(l){const i=invOf(l),st=status(l),body=x=>{const{id,...o}=x;return o},run=(p,t)=>p.then(()=>say(t)).catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요')),many=async(put,del)=>{if(store.many)return store.many(put,del);for(const k in put)await store.put(k,put[k]);for(const k of del)await store.del(k)};
  const b=(t,fn,c)=>{const x=el('button',t,c);x.type='button';x.onclick=fn;return x},r=el('div','','row');r.style.marginTop='8px';
- if(st==='open'){if(!num(l.amount))return null;r.append(b('돈 받았음',()=>run(store.put(l.id,{...body(l),paid:true,cash:true,paidAt:today()}),'받은 것으로 표시했습니다')),b('청구 확정',()=>{const a=amtOf(l),v=vatOf(l),go=tax=>{const iid=newId('i');run(many({[iid]:{kind:'inv',direct:true,company:l.company||'',month:l.date.slice(0,7),logIds:[l.id],extra:false,supply:a,tax,total:a+tax,...(bizFor(l.company)===2?{b:2}:{}),paid:false,created:today()+'T'+Date.now()},[l.id]:{...body(l),inv:iid}},[]),'미수금 목록에 올렸습니다')};if(l.company==='개인'||!l.company)go(0);else r.replaceChildren(b(`부가세 포함 ${won(a+v)}`,()=>go(v)),b(`부가세 없이 ${won(a)}`,()=>go(0)))}))}
+ if(st==='open'){if(!num(l.amount))return null;r.append(b('돈 받았음',()=>run(store.put(l.id,{...body(l),paid:true,cash:true,paidAt:today()}),'받은 것으로 표시했습니다')))}
  else if(l.cash&&!i)r.append(b('받음 취소',()=>{const{cash,paidAt,...o}=body(l);run(store.put(l.id,{...o,paid:false}),'미청구로 되돌렸습니다')}));
  else if(i?.direct){const undo=b(i.paid?'입금 취소':'청구 취소',()=>{if(i.paid){run(store.put(i.id,{...body(i),paid:false}),'미수금으로 되돌렸습니다');return}const{inv,...o}=body(l);run(many({[l.id]:o},[i.id]),'미청구로 되돌렸습니다')});r.append(...(i.paid?[]:[b('돈 받았음',()=>run(store.put(i.id,{...body(i),paid:true,paidAt:today()}),'받은 것으로 표시했습니다'),'p')]),undo)}
  else if(i){/* 거래명세표로 청구한 것: 입금 취소 → 청구 취소 차례로 되돌린다 */
@@ -1104,7 +1119,7 @@ function unpaidList(){const amt=num($('dep').value),list=invs().filter(i=>!i.pai
   b.onclick=()=>{if(b.textContent==='입금 확인'){b.textContent=i.direct?'돈 받은 것이 맞으면 한 번 더':`${Number(i.month.slice(5))}월분 입금 맞으면 한 번 더`;return}
    const{id,...o}=i;store.put(id,{...o,paid:true,paidAt:today()}).then(()=>{$('dep').value='';unpaidList();say('입금 처리했습니다')}).catch(()=>say('반영하지 못했습니다. 다시 눌러 주세요'))};
   d.append(br);return d};
- const late=unbilled(),head=!list.length&&late.length&&!amt?'':!list.length?'받을 돈이 없습니다. 거래명세표에서 청구 확정을 누르거나, 달력에서 날짜를 눌러 [청구 확정]을 누르면 여기에 올라옵니다.':!amt?`입금 기다리는 돈 ${won(list.reduce((t,i)=>t+i.total,0))} (${list.length}건)`:!hit.length?'금액이 똑같은 청구서가 없습니다.':hit.length>1?`같은 금액이 ${hit.length}건입니다. 월을 확인하고 고르세요.`:'금액이 같은 청구서를 찾았습니다.';
+ const late=unbilled(),head=!list.length&&late.length&&!amt?'':!list.length?'받을 돈이 없습니다. 거래명세표를 보내거나 청구 확정을 누르면 여기에 올라옵니다.':!amt?`입금 기다리는 돈 ${won(list.reduce((t,i)=>t+i.total,0))} (${list.length}건)`:!hit.length?'금액이 똑같은 청구서가 없습니다.':hit.length>1?`같은 금액이 ${hit.length}건입니다. 월을 확인하고 고르세요.`:'금액이 같은 청구서를 찾았습니다.';
  const top=head?[el('p',head,amt&&hit.length!==1?'due':'mut')]:[];if(bizTwo()&&list.length&&!amt)top.push(el('p',[1,2].map(n=>`${bizName(n)} ${won(list.filter(i=>(i.b===2?2:1)===n).reduce((t,i)=>t+i.total,0))}`).join(' · '),'mut'));
  if(amt){$('unpaid').replaceChildren(...top,...[...hit,...list.filter(i=>!hit.includes(i))].map(card));return}
  /* 달마다 한 줄로 접어 두고, 누르면 그 달의 회사가 펴진다. 한 달에 한 회사는 한 건으로 센다 */
@@ -1731,8 +1746,8 @@ $('eadd').onclick=()=>{const t=$('etype').value.trim(),n=$('enum').value.trim();
 $('vadd').onclick=()=>{const n=$('vname').value.trim();if(!n){say('회사 이름을 넣어 주세요');return}tryAdd(()=>venPut('',n,$('vwho').value.trim(),$('vtel').value.trim()),['vname','vwho','vtel'])};
 $('cadd').onclick=()=>{const n=$('cname').value.trim();if(!n){say('회사명을 넣어 주세요');return}if(addCol!==null){const m=coMap();m[n]=addCol;coSave(m);addCol=null}tryAdd(()=>saveClient(n,$('cphone').value.trim(),true),['cname','cphone']);render();registry()};
 $('addday').onclick=()=>{if(!wipeOk())return;newKeep(day);tab(1);scrollTo(0,0)};
-function update(all){items=all.filter(x=>x.kind);const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));registry();render();bundleUI();if(!$('days').hidden)daysUI();if(!$('mg').hidden&&!mgForm)mgUI();
- if(!rateNew&&!rateTouch){rateEd=null;rateUI()}setTimeout(rateMove,0);
+function update(all){items=all.filter(x=>x.kind);stpLoad();const list=all.filter(x=>!x.kind);logs=list.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));registry();render();bundleUI();if(!$('days').hidden)daysUI();if(!$('mg').hidden&&!mgForm)mgUI();
+ if(!rateNew&&!rateTouch){rateEd=null;rateUI()}setTimeout(rateMove,0);setTimeout(bizFill,0);
  if(dfOn)seedFix();else{blank();dfLoad()}
  if(pendingSig&&store){const h=pendingSig;pendingSig=null;applySig(h)}}
 function ready(note){$('state').textContent=note;$('state').hidden=!note;$('save').disabled=false}
@@ -2055,7 +2070,7 @@ async function bkMore(){const box=$('bklist'),wait=el('p','불러오는 중입�
 async function bkSee(ref,when){const box=$('bklist');box.replaceChildren(el('p','불러오는 중입니다…','mut'));
  try{const n=JSON.parse(await bkApi(bkUrl+'?ref='+ref,{raw:true}));delete n._info;if(!Object.keys(n).length||!Object.values(n).every(o=>o&&(o.kind||typeof o.date==='string'&&typeof o.company==='string')))throw new Error('백업 내용을 읽지 못했습니다');
   const J=JSON.stringify,cmp=()=>{const m=JSON.parse(getLs('worklogs')||'{}');return{m,gone:Object.keys(m).filter(k=>!(k in n)),back:Object.keys(n).filter(k=>!(k in m)),chg:Object.keys(n).filter(k=>k in m&&J(m[k])!==J(n[k]))}},c=cmp(),
-   name=o=>o.date&&!o.kind?`${+o.date.slice(5,7)}월 ${+o.date.slice(8)}일 ${o.company||''}`.trim():({inv:'청구서',co:'거래처',eq:'장비',plan:'약속',rate:'일대표'})[o.kind]||'장비 기록',
+   name=o=>o.date&&!o.kind?`${+o.date.slice(5,7)}월 ${+o.date.slice(8)}일 ${o.company||''}`.trim():({inv:'청구서',co:'거래처',eq:'장비',plan:'약속',rate:'일대표',stp:'도장'})[o.kind]||'장비 기록',
    line=(t,ks,S)=>{const d=el('div','','item');d.append(el('b',`${t} ${ks.length}건`),el('div',ks.slice(0,6).map(k=>name(S[k])).join(', ')+(ks.length>6?' …':''),'mut'));return ks.length?[d]:[]};
   const no=el('button','그만두기'),go=el('button','그때로 되돌리기','p'),r=el('div','','row'),same=!c.gone.length&&!c.back.length&&!c.chg.length;no.type=go.type='button';no.onclick=()=>{box.textContent=''};r.append(no,...(same?[]:[go]));
   go.onclick=async()=>{go.disabled=no.disabled=true;go.textContent='되돌리는 중…';const w=await bkRun();
@@ -2383,7 +2398,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 17:51';
+const VER='2026-12-31 19:01';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
