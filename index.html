@@ -1968,7 +1968,7 @@ function alarmCard(){const c=el('div','','item bk-c'),g=el('div','','bk-7'),sl=e
 let nagK='';
 /* 102: 허락받은 휴대폰만 쓰기. 허락 번호 = 번호표 + 끝나는 날 + 주인 열쇠로 찍은 표시(ECDSA P-256).
    열쇠의 비밀 쪽은 주인 휴대폰(pmkey)과 주인의 백업에만 있고, 여기 PMP에는 견주어 보는 공개 쪽만 넣는다. PMP가 비어 있으면 잠금은 꺼져 있다 */
-const PMP='';
+const PMP='uJXaiuPazTEthAx8tImAWYycNk9is27uKiSVsusV4OkZV1S4kYsmShTztQoL38b8g5pkBG-avWckWg-zBT5EyI';
 const PMA='0123456789ABCDEFGHJKMNPQRSTVWXYZ',pmChk=s=>PMA[[...s].reduce((t,c,i)=>t+PMA.indexOf(c)*(i+1),0)%31],pmOkT=t=>/^[0-9A-HJKMNP-TV-Z]{8}$/.test(t||'')&&pmChk(t.slice(0,7))===t[7],pmFmt=t=>t.slice(0,4)+'-'+t.slice(4);
 /* 이 휴대폰의 번호표. 한 번 만들면 그대로 쓴다. 맨 끝 글자는 잘못 옮겨 적은 것을 알아내는 데 쓴다 */
 function pmTag(){let t=getLs('pmid');if(!pmOkT(t)){t=[...crypto.getRandomValues(new Uint8Array(7))].map(x=>PMA[x&31]).join('');t+=pmChk(t);ls('pmid',t)}return t}
@@ -2386,7 +2386,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 15:17';
+const VER='2026-12-31 15:45';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
