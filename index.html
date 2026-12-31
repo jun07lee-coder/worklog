@@ -737,7 +737,7 @@ function sayPut(){if(document.activeElement?.id==='saytx')$('saytx').blur();sayR
  $('amount').value='';amtAuto='';amtBy=false;if(q.amt)$('amount').value=String(q.amt);else amtFill();timeG=hrsG(hrsOf(read()));try{localStorage.removeItem('wsay')}catch(e){}sayOff();keep();sugRest.forEach(f=>f());scrollTo(0,0);say(q.co?'칸에 넣었습니다. 보시고 [저장]을 누르세요':'회사 칸은 비워 두었습니다. 적고 [저장]을 누르세요')}
 
 let saving=false,noArch=false;
-$('f').onsubmit=async e=>{e.preventDefault();backAll();const skipArch=noArch;noArch=false;if(!store||saving)return;if(pmStop()&&!logs.some(l=>l.id===curId())){say(pmState().k==='end'?'허락 기한이 끝나 새 일보는 못 적습니다. 맨 위 알림을 봐 주세요':'이 휴대폰은 새로 적는 것이 막혔습니다');scrollTo(0,0);return}if(!$('f').reportValidity())return;timeSet();const mr=$('time2').value.trim();if(!skipArch&&mr!==missOk&&exParse(mr).miss.length){missOk=mr;document.activeElement?.blur?.();exUI();$('exsay').scrollIntoView({block:'center'});say('추가 비용 금액을 못 읽었습니다. 그대로 저장하려면 [저장]을 한 번 더 누르세요');return}saving=true;
+$('f').onsubmit=async e=>{e.preventDefault();backAll();const skipArch=noArch;noArch=false;if(!store||saving)return;if(pmStop()&&!logs.some(l=>l.id===curId())){say(pmState().k==='need-stop'?'허락 번호를 받아야 새 일보를 적을 수 있습니다. 맨 위 알림을 봐 주세요':pmState().k==='end'?'허락 기한이 끝나 새 일보는 못 적습니다. 맨 위 알림을 봐 주세요':'이 휴대폰은 새로 적는 것이 막혔습니다');scrollTo(0,0);return}if(!$('f').reportValidity())return;timeSet();const mr=$('time2').value.trim();if(!skipArch&&mr!==missOk&&exParse(mr).miss.length){missOk=mr;document.activeElement?.blur?.();exUI();$('exsay').scrollIntoView({block:'center'});say('추가 비용 금액을 못 읽었습니다. 그대로 저장하려면 [저장]을 한 번 더 누르세요');return}saving=true;
  const id=curId(), old=logs.find(l=>l.id===id);
  $('save').disabled=true;
  try{const o=read(),sx=!!old?.sign&&o.sign===old.sign&&(!!old.sx||['date','type','num','driver','company','place','work','time1','time2'].some(k=>(old[k]||'')!==(o[k]||'')));await store.put(id,{...o,paid:!!old?.paid,...(old?.cash?{cash:true,paidAt:old.paidAt}:{}),...(old?.inv?{inv:old.inv}:{}),...(old?.old?{old:true}:{}),...(old&&old.ag!==undefined&&['amount','time1','time2','hours','qty','work'].every(k=>(old[k]||'')===(o[k]||''))?{ag:old.ag}:{}),...(old?.dr&&old.type===o.type?{dr:old.dr}:{}),...(sx?{sx:1}:{})});$('signwarn').hidden=!sx;{const i=old&&invOf(old);if(i?.direct&&(amtOf(o)!==i.supply||o.company!==i.company||o.date.slice(0,7)!==i.month)){const{id:iid,...v}=i;await store.put(iid,{...v,company:o.company,month:o.date.slice(0,7),supply:amtOf(o),tax:i.tax?vatOf(o):0,total:amtOf(o)+(i.tax?vatOf(o):0)})}}saveEquip(o.type,o.num).catch(()=>{});saveClient(o.company,o.phone).catch(()=>{});sugShow(o,old);if(!editId)dfDel();editId=id;pendingId='';$('save').textContent='수정 저장';edBar();signFold(false);if(!skipArch&&cellOn()){cellOff();navSync()}say('저장했습니다');if(!skipArch)archive(id,o)}
@@ -1987,8 +1987,8 @@ const pmAdd=(d,n)=>{const[y,m,a]=d.split('-').map(Number),x=new Date(y,m-1+n,1),
 const PMR=/J([0-9A-HJKMNP-TV-Z]{8})(\d{6})\.([\w-]{86})/,pmCode=()=>{const m=PMR.exec(getLs('pmc'));return m&&m[1]===pmTag()?{e:m[2],s:m[3]}:null},pmMsg=(t,e)=>new TextEncoder().encode(`worklog|${t}|${e}`),PMQ={name:'ECDSA',namedCurve:'P-256'},PMS={name:'ECDSA',hash:'SHA-256'};
 async function pmVer(t,e,s){try{const k=await crypto.subtle.importKey('raw',Uint8Array.of(4,...b64d(PMP.slice(0,43)),...b64d(PMP.slice(43))),PMQ,false,['verify']);return await crypto.subtle.verify(PMS,k,b64d(s),pmMsg(t,e))}catch(x){return false}}
 /* 지금 이 휴대폰: ok 씀, soon 곧 끝남, end 끝남, block 막힘, gate 아직 허락 없음 */
-function pmState(){if(!PMP||isReq()||window.claude||pmOwn())return{k:'ok'};const c=pmCode(),old=getLs('pmold')==='1';if(!c&&!old)return{k:'gate'};if(getLs('pmb')==='1')return{k:'block'};if(!c)return{k:'ok'};const n=pmLeft(c.e);return{k:n<0?'end':n<=7?'soon':'ok',n,e:c.e}}
-const pmStop=()=>/end|block/.test(pmState().k);
+function pmState(){if(!PMP||isReq()||window.claude||pmOwn())return{k:'ok'};const c=pmCode(),old=getLs('pmold')==='1';if(!c&&!old)return{k:'gate'};if(getLs('pmb')==='1')return{k:'block'};if(!c){let t=getLs('pmsee');if(!/^\d{4}-\d\d-\d\d$/.test(t||''))t='';if(!t||t>today()){t=today();ls('pmsee',t)}const x=new Date(t+'T00:00:00');x.setDate(x.getDate()+7);const e=pmE(`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`),n=pmLeft(e);return{k:n<0?'need-stop':'need',n,e}}const n=pmLeft(c.e);return{k:n<0?'end':n<=7?'soon':'ok',n,e:c.e}}
+const pmStop=()=>/end|block|stop/.test(pmState().k);
 /* 처음 잠글 때 이미 기록이 있는 휴대폰은 묻지 않고 그대로 연다. 그 뒤로 새로 여는 휴대폰만 번호표를 보여 준다 */
 function pmStart(){if(!PMP||isReq()||window.claude)return;if(!getLs('pmold')&&!getLs('pmgate')&&!getLs('pmc'))ls(Object.keys(lsJ('worklogs',{})).length?'pmold':'pmgate','1');
  const g=pmState().k==='gate';document.body.classList.toggle('gated',g);if(g){const W=bgW();pmGate();if(W.s&&W.m==='res'&&Date.now()-W.t<2592e5)pmBack(W.s===3?1:0)}const c=pmCode();if(c&&window.crypto?.subtle)pmVer(pmTag(),c.e,c.s).then(ok=>{if(!ok){ls('pmc','');location.reload()}});pmLook()}
@@ -2014,9 +2014,11 @@ function pmGate(){let g=$('pmgate');if(!g){g=el('div','');g.id='pmgate';document
  g.replaceChildren(c(el('h3','작업일보'),el('p','허락받은 휴대폰에서만 쓸 수 있습니다. 아래 번호표를 알려 주신 분께 보내세요.','mut'),el('p','이 휴대폰 번호표','mut'),n,bgB('번호표 보내기',pmSend,'p')),
   c(el('h3','허락 번호를 받으셨으면'),el('p','받은 글을 길게 눌러 복사한 뒤 누르세요.','mut'),pmPaste(()=>{location.reload()})),el('p','지금은 기록이 하나도 안 만들어집니다.','mut pmc'),c(el('h3','앱 주인이십니까?'),el('p','휴대폰을 바꾸셨거나 기록이 지워졌으면 백업에서 되살릴 수 있습니다.','mut'),bgB('깃허브 백업에서 가져오기',()=>pmBack()),bgB('백업 파일에서 가져오기',()=>f.click()),m,f),$('msg'))}
 /* 장부 맨 위 알림: 끝나기 7일 전부터, 끝난 뒤, 막혔을 때 */
-function pmUI(){const w=$('pmnag');if(!w)return;const s=pmState(),on=!!PMP&&(navTab===2&&/soon|end|block/.test(s.k)||navTab===1&&/end|block/.test(s.k)&&!edFrom);w.hidden=!on;if(!on){w.textContent='';w.dataset.k='';return}const key=[s.k,s.e,s.n].join();if(w.dataset.k===key&&w.firstChild)return;w.dataset.k=key;const d=el('div','','item bk-c '+(s.k==='soon'?'bk-warn':'bk-bad')),sd=bgB('번호표 보내기',pmSend);
+function pmUI(){const w=$('pmnag');if(!w)return;const s=pmState(),on=!!PMP&&(navTab===2&&/soon|end|block|need/.test(s.k)||navTab===1&&/end|block|need/.test(s.k)&&!edFrom);w.hidden=!on;if(!on){w.textContent='';w.dataset.k='';return}const key=[s.k,s.e,s.n].join();if(w.dataset.k===key&&w.firstChild)return;w.dataset.k=key;const d=el('div','','item bk-c '+(s.k==='soon'?'bk-warn':'bk-bad')),sd=bgB('번호표 보내기',pmSend);
  const keep='지난 기록 보기, 확인서 보내기, 백업은 그대로 됩니다.',ps=()=>pmPaste(e=>{say(e==='000000'?'이제 계속 쓸 수 있습니다':`${pmSayD(e)} 쓸 수 있습니다`);pmUI()});
  if(s.k==='soon')d.append(el('b',s.n?`허락 기한이 ${s.n}일 남았습니다`:'허락 기한이 오늘까지입니다'),el('p',`${pmSayD(s.e)} 쓸 수 있습니다. 더 쓰시려면 번호표를 보내 새 허락 번호를 받으세요.`,'mut'),sd,ps());
+ else if(s.k==='need'){d.className='item bk-c bk-warn';d.append(el('b',`${pmSayD(s.e).slice(6)} 허락 번호를 받아 주세요`),el('p',`아래 [번호표 보내기]를 눌러 앱을 알려 주신 분께 보내면 허락 번호를 보내 드립니다. 한 번만 하면 됩니다. ${s.n?s.n+'일 남았습니다.':'오늘까지입니다.'}`,'mut'),sd,ps())}
+ else if(s.k==='need-stop')d.append(el('b','허락 번호가 있어야 새 일보를 적습니다'),el('p','번호표를 보내 허락 번호를 받으세요. '+keep,'mut'),sd,ps());
  else if(s.k==='end')d.append(el('b','허락 기한이 끝났습니다'),el('p','새 일보는 못 적습니다. '+keep,'mut'),sd,ps());
  else d.append(el('b','이 휴대폰은 새로 적는 것이 막혔습니다'),el('p','앱을 알려 주신 분께 물어보세요. '+keep,'mut'),sd);w.replaceChildren(d)}
 /* ---- 주인 휴대폰: 열쇠 만들기, 허락해 주기, 명단 ---- */
@@ -2042,7 +2044,7 @@ function pmList(){const box=$('pm'),K=pmKey();if(!box||!K||!folds.pm?.on)return;
  const rows=K.l.map(x=>{const r=el('div','','pmr'),l=pmLeft(x.e),a=el('button','','pma'),bs=el('div',''),st=x.off?`막음 · ${+x.off.slice(5,7)}월 ${+x.off.slice(8)}일`:l<0?`기한 끝남 · ${pmSayD(x.e).replace('까지','')}`:l<=7?`${l?l+'일 남음':'오늘까지'} · ${pmSayD(x.e)}`:pmSayD(x.e);a.type='button';a.append(el('b',x.n),el('small',st,x.off||l<=7?'due':''));a.setAttribute('aria-label',x.n+' 허락 번호 보기');a.onclick=()=>{PM.c=x;pmGo('code')};
   const set=v=>{const K=pmKey();pmSave({...K,l:K.l.map(y=>y.t===x.t?{...y,off:v}:y)});PM.x='';pmNet=null;pmList()};
   if(x.off)bs.append(bgB('풀기',()=>set('')));else{if(x.e!=='000000')bs.append(bgB('늘리기',()=>{Object.assign(PM,{t:pmFmt(x.t),n:x.n,m:null,b:l>0?pmDay(x.e):''});pmGo('form')}));const k=PM.x===x.t;bs.append(bgB(k?'정말 막기':'막기',()=>{if(k)set(today());else{PM.x=x.t;pmList()}},'pmb'))}r.append(a,bs);return r});
- const list=c(el('h3',live.length?`허락해 준 휴대폰 ${live.length}대`:'허락해 준 휴대폰'),...(rows.length?rows:[el('p','아직 없습니다. 이미 쓰던 동생분들 휴대폰은 허락 없이 그대로 열립니다.','mut')]));
+ const list=c(el('h3',live.length?`허락해 준 휴대폰 ${live.length}대`:'허락해 준 휴대폰'),...(rows.length?rows:[el('p','아직 없습니다. 전부터 쓰던 분들도 7일 안에 허락 번호를 받아야 합니다.','mut')]));
  const off=pmOff(),need=pmNet&&String(pmNet)!==String(off)?[c(el('b','막은 목록을 아직 안 올리셨습니다'),el('p','아래 파일(block.txt)을 받아서, index.html 올리듯이 깃허브에 올려야 그 휴대폰이 막히거나 풀립니다. 그 휴대폰이 인터넷에 이어질 때 바뀝니다.','mut'),bgB('막은 목록 파일 받기',()=>saveFile(new Blob([(off.length?off.join('\n'):'-')+'\n'],{type:'text/plain'}),'block.txt'),'p'))]:[];need[0]?.classList.add('bk-warn');
  box.replaceChildren(bgB('+ 휴대폰 허락해 주기',()=>{Object.assign(PM,{t:'',n:'',m:null,b:''});pmGo('form')},'p'),...need,list,safe);
  if(!pmNet&&(off.length||K.l.some(x=>'off'in x))&&navigator.onLine)pmGet().then(a=>{pmNet=a.sort();if(PM.v==='')pmList()}).catch(()=>{})}
@@ -2398,7 +2400,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 19:01';
+const VER='2027-01-01 08:10';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
