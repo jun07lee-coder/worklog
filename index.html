@@ -217,7 +217,6 @@ body.gated main,body.gated #rpad{display:none!important}#pmgate{display:none}bod
 <h2 data-f="sum" class="k2">이 달 청구 목록</h2>
 <div id="sum"></div>
 <div id="sumopen"></div>
-<div id="sumbill"></div>
 <div id="sumpaid"></div>
 <h2 data-f="list" class="k5">이 달 합계</h2>
 <div id="msum"></div>
@@ -906,7 +905,7 @@ const foldAll=s=>{if(s==='reg'){scrOp.clear();bgReset()}if(s==='book'){lcOn=null
 let planDay='';const planOpen=v=>{$('pform').hidden=!v;$('popen').setAttribute('aria-expanded',v);$('popen').replaceChildren(icon('due',''),el('b',v?'약속 닫기':'약속 넣기'))};
 $('popen').onclick=()=>planOpen($('pform').hidden);
 function foldNotes(){const u=invs().filter(i=>!i.paid),m=ofMonth();
- const b=unbilled().length;folds.unpaid.note([u.length?`미입금 ${u.length}건 · ${won(u.reduce((t,i)=>t+i.total,0))}`:'',b?`미청구 ${b}건`:''].filter(Boolean).join('\n')||'없음');const k=invs().filter(i=>i.month===$('month').value).length;{const w=invs().filter(i=>i.month===$('month').value&&!i.paid).length;folds.sum.note(w?`못 받은 ${w}건`:k?'받을 돈 없음':'')};folds.list.note(m.length?won(m.reduce((t,l)=>t+amtOf(l),0)):'');fuelUI()}
+ const b=unbilled().length;folds.unpaid.note([u.length?`미입금 ${u.length}건 · ${won(u.reduce((t,i)=>t+i.total,0))}`:'',b?`미청구 ${b}건`:''].filter(Boolean).join('\n')||'없음');const k=invs().filter(i=>i.month===$('month').value).length;{const w=invs().filter(i=>i.month===$('month').value&&!i.paid).length;folds.sum.note(w?`못 받은 ${w}건`:k?'다 받음':'청구한 것 없음')};folds.list.note(m.length?won(m.reduce((t,l)=>t+amtOf(l),0)):'');fuelUI()}
 function planUI(){$('planbox').hidden=$('dhead').hidden=$('duo').hidden=!day;if(day)$('dhead').textContent=`${+day.slice(5,7)}월 ${+day.slice(8)}일 ${'일월화수목금토'[new Date(day+'T00:00:00').getDay()]}요일`;foldNotes();
  if(day){if(planDay!==day){planDay=day;planOpen(!FOLD)}$('ptitle').hidden=!plans().some(x=>x.date===day);$('ptitle').textContent=`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 약속`;$('pday').replaceChildren(...plans().filter(x=>x.date===day).map(planCard))}
  const t=today(),near=plans().filter(x=>x.date===t||x.date===addDay(t));
@@ -1078,14 +1077,13 @@ function unbilledCard(g){const d=el('div','','item'),r=el('div','','row'),none=g
  r.append(b('달력 보기',()=>{goMonth(g.month);day=g.logs[0].date;render();$('daylist').scrollIntoView({block:'center'})}));d.append(r);return d}
 /* 모든 달의 입금 안 된 청구서. 입금액과 같은 것을 위로 올려 표시한다 */
 const unOpen=new Map();
-/* 114: 이 달 청구 목록 안에서 밑으로 열리는 칸들. sOn: open 아직 청구 안 한 작업, bill 이 달 청구 내역(못 받은 것만), paid 입금 받은 청구서. sCo: 그 안에서 편 회사 */
+/* 114: 이 달 청구 목록 안에서 밑으로 열리는 칸들. sOn: open 아직 청구 안 한 작업, paid 입금 받은 청구서. sCo: 그 안에서 편 회사 */
 let sOn='',sCo=null;
 const stmGo=(m,co)=>{goMonth(m);$('fc').value=co;$('fc').onchange();folds.stm.open(true);document.querySelector('[data-f=stm]').scrollIntoView()};
 const wTell=(t,ok)=>navigator.clipboard?.writeText(t).then(()=>say(ok)).catch(()=>say('복사하지 못했습니다. 글을 길게 눌러 복사해 주세요'))||say('복사하지 못했습니다. 글을 길게 눌러 복사해 주세요');
 const wLine=l=>`${l.date.slice(5)} ${[l.place,l.work].filter(Boolean).join(' ')} ${won(num(l.amount))}${(l.ex||[]).map(x=>` + ${x.n} ${won(x.a)}`).join('')}`.replace(/  +/g,' ');
 const wEnd=()=>TEL?`\n\n문의 ${TEL}`:'';
-function winBill(list){const m=+$('month').value.slice(5);let t=`${[...new Set(list.map(i=>bizName(i.b)))].filter(Boolean).join(', ')} ${m}월 청구 내역`.trim();list.forEach(i=>{const a=logs.filter(l=>i.logIds.includes(l.id)).sort((x,y)=>x.date.localeCompare(y.date)),rest=num(i.supply)-a.reduce((s,l)=>s+amtOf(l),0);t+=`\n\n[${i.company}]`+a.map(l=>'\n'+wLine(l)).join('')+(rest?`\n추가 금액 ${won(rest)}`:'')+(i.tax?`\n부가세 ${won(i.tax)}`:'')+`\n합계 ${won(i.total)}`});return t+wEnd()}
-function sumUI(iDone,iCard){const mon=$('month').value,m=+mon.slice(5),open=ofMonth().filter(l=>status(l)==='open').sort((x,y)=>x.date.localeCompare(y.date)||x.id.localeCompare(y.id)),bills=invs().filter(i=>i.month===mon&&!i.paid),gong=new Map(gongRows(ofMonth()).map(x=>[x.l,x.g])),
+function sumUI(iDone,iCard){const mon=$('month').value,m=+mon.slice(5),open=ofMonth().filter(l=>status(l)==='open').sort((x,y)=>x.date.localeCompare(y.date)||x.id.localeCompare(y.id)),gong=new Map(gongRows(ofMonth()).map(x=>[x.l,x.g])),
   B=(t,fn,c)=>{const b=el('button',t,c);b.type='button';b.onclick=fn;return b},redo=()=>{render();navSync()},S=a=>a.reduce((t,l)=>t+amtOf(l),0),G=a=>dG(a.reduce((t,l)=>t+(gong.get(l)||0),0));
  /* 이 달 합계의 회사별과 같은 모양의 한 줄. 누르면 밑으로 일한 날이 열린다 */
  const row=(co,a,amt,right,more,btns)=>{const on=sCo===co,r=el('div','','lcr'),b=B('',()=>{sCo=on?null:co;redo()},'lcb'),x=el('span','','lcl'),z=el('span','','lcl'),n=el('b',dName(co)),v=el('div','');r.style.setProperty('--cc',coColor(co));b.setAttribute('aria-expanded',on);n.append(el('i',on?'▲':'▼'));x.append(n,el('b',won(amt)));z.append(el('span',G(a)),el('span',right));b.append(x,z);v.append(b);
@@ -1094,9 +1092,6 @@ function sumUI(iDone,iCard){const mon=$('month').value,m=+mon.slice(5),open=ofMo
  if(open.length)fold('sumopen','open','아직 청구 안 한 작업',open.length+'건',true,()=>{const g=new Map();open.forEach(l=>{const k=l.company||'';if(!g.has(k))g.set(k,[]);g.get(k).push(l)});const sum=el('div','','wsum');sum.append(el('span','합계'),el('span',won(S(open))));
   return[...[...g].sort((x,y)=>S(y[1])-S(x[1])).map(([k,a])=>row(k,a,S(a),k&&k!=='개인'?`부가세 포함 ${won(S(a)+a.reduce((t,l)=>t+vatOf(l),0))}`:'',[],()=>[B('글로 복사',()=>wTell(`${BIZ} ${m}월 작업 내역\n\n[${dName(k)}]${a.map(l=>'\n'+wLine(l)).join('')}\n합계 ${won(S(a))}${wEnd()}`,'복사했습니다. 카톡이나 문자에 붙여 넣으세요')),...(k&&scrOn('stm')?[B('명세표 만들기',()=>stmGo(mon,k),'p')]:[])])),sum]});
  else{$('sumopen').textContent='';if(sOn==='open'){sOn='';sCo=null}}
- {const g=new Map();bills.forEach(i=>{const k=i.company||'';if(!g.has(k))g.set(k,[]);g.get(k).push(i)});const T=a=>a.reduce((t,i)=>t+i.total,0);
-  fold('sumbill','bill','이 달 청구 내역 복사',g.size?g.size+'곳':'',false,()=>g.size?[...g].sort((x,y)=>T(y[1])-T(x[1])).map(([k,a])=>{const ls_=logs.filter(l=>a.some(i=>i.logIds.includes(l.id))).sort((x,y)=>x.date.localeCompare(y.date)),tax=a.reduce((t,i)=>t+num(i.tax),0),rest=a.reduce((t,i)=>t+num(i.supply),0)-S(ls_);
-   return row(k,ls_,T(a),'입금 대기',[...(rest?[['추가 금액',rest]]:[]),...(tax?[['부가세',tax]]:[])],()=>[B('글로 복사',()=>wTell(winBill(a),'복사했습니다. 카톡이나 문자에 붙여 넣으세요')),B('보내기',()=>talkOpen(winBill(a)),'p')])}):[el('p','돈을 아직 못 받은 청구서가 없습니다. 청구 안 한 작업은 위의 [아직 청구 안 한 작업]에서 복사하세요.','mut')])}
  if(iDone.length){const on=sOn==='paid',b=B('',()=>{sOn=on?'':'paid';sCo=null;redo()},'sgp');b.setAttribute('aria-expanded',on);b.append(el('b','입금 받은 청구서'),el('span',`${iDone.length}건 ${on?'▲':'▼'}`));$('sumpaid').replaceChildren(b,...(on?iDone.map(iCard):[]))}else{$('sumpaid').textContent='';if(sOn==='paid')sOn=''}}
 function unpaidList(){const amt=num($('dep').value),list=invs().filter(i=>!i.paid).sort((a,b)=>a.month.localeCompare(b.month)||a.company.localeCompare(b.company)||a.created.localeCompare(b.created));
  const hit=amt?list.filter(i=>i.total===amt):[];
@@ -2384,7 +2379,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2026-12-31 16:35';
+const VER='2026-12-31 17:32';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
