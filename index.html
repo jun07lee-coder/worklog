@@ -163,6 +163,7 @@ body.gated main,body.gated #rpad{display:none!important}body.gated #msg{position
 .bk-al{border-top:1.5px solid var(--line);margin-top:18px;padding-top:14px}.bk-al>b{font-size:17.5px}.bk-al>p+p{margin-top:14px}#bkg a.bk-see{display:block;box-sizing:border-box;width:100%;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-weight:700;margin-top:12px}.bk-al .row button{font-size:14.5px;padding-left:2px;padding-right:2px;letter-spacing:-.4px;white-space:nowrap}
 .eh{margin:14px 2px 6px;font-weight:700}#ecarp{margin:8px 2px}#mg .t4.cr{grid-template-columns:1fr auto}#mg .item>.big.mgr:first-child{border-top:0;padding-top:0;margin-top:0}#mg .seg.e.e3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}#mg .seg.e.e3 button{white-space:nowrap;letter-spacing:-.4px}#mg .ceq .pk button{overflow:hidden;text-overflow:ellipsis}.fu .eq button{overflow:hidden;text-overflow:ellipsis}#ecarp{word-break:keep-all}
 #mg .ins{padding:0 14px}#mg .inh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:13px 0;border:0;background:none;text-align:left;font-weight:400;color:inherit}#mg .inh span{min-width:0}#mg .inh span b{display:block;font-size:17.5px;overflow-wrap:anywhere}#mg .inh small{display:block;font-size:15px;color:var(--mut);margin-top:3px}#mg .inh>b{font-size:17px;white-space:nowrap;flex:none}#mg .inh>.ing{font-size:16px;padding:7px 16px;border:1px solid var(--line);border-radius:10px}#mg .ins .row{padding-bottom:12px}#mg .ins .row+.row{margin-top:-4px}#mg .ins p{margin:0 0 8px}#mg .insc .cfr>span:first-child{min-width:62px}#mg .seg.k .insr{position:relative}#mg .seg.k .insr:after{content:'';position:absolute;top:5px;right:8px;width:9px;height:9px;border-radius:9px;background:#d8392b}
+#pmme{text-align:center;font-size:15px;margin:14px 0 0}
 </style>
 </head>
 <body>
@@ -325,6 +326,7 @@ body.gated main,body.gated #rpad{display:none!important}body.gated #msg{position
 <button type="button" id="bout">백업 파일 저장</button>
 <label class="btn">백업 파일 불러오기<input id="bin" type="file" hidden></label>
 </section>
+<p id="pmme" class="mut" hidden></p>
 <p id="verline" class="mut" hidden></p>
 <section id="days" hidden>
 <div class="row"><button type="button" id="yprev" aria-label="전년">◀</button><button type="button" id="ylab" class="ymb"></button><button type="button" id="ynext" aria-label="다음해">▶</button></div>
@@ -2013,7 +2015,7 @@ async function bgFin(got){ls('bkon','1');if(!got){const w=await bkRun();if(w===u
 function bgFail(e){const[r,t,x,o,b]=bgOld;const m=e.status===401?'토큰이 맞지 않습니다. 끝까지 다 복사했는지 보고 다시 해 주세요':e.status===404?'저장소를 찾지 못했습니다. 아이디와 저장소 이름이 맞는지, 토큰을 만들 때 그 저장소를 골랐는지 봐 주세요':e.status===403?'토큰에 넣을 권한이 없습니다. 토큰을 다시 만들어 주세요':/[가-힣]/.test(e.message||'')?e.message.replace(/^백업하지 못했습니다: /,''):'인터넷을 확인하고 다시 해 주세요';
  bgSet(r,t);ls('ghexp',x);ls('bkon',o);ls('ghbad',b);Object.assign(BG,{wait:false,err:m,ask:null});bkUI()}
 /* 두 길 고르기, 파일 안내, 알림 정하기 */
-function guideUI(){const w=$('bkg');if(!w)return;if(pmIn()&&BG.i<0){if(BG.done){const c=el('div','','item bk-c');c.append(...BG.log.map(t=>el('p','✓ '+t,'bk-ok')),el('p','앱을 여는 중입니다…','mut'));w.replaceChildren(c)}else{w.textContent='';if(pmR){pmR=false;pmGate()}}return}const on=bkOn(),out=[],left=tokLeft(),live=BG.i>=0||BG.f||BG.done;
+function guideUI(){const w=$('bkg');if(!w)return;if(pmIn()&&BG.i<0){if(BG.done){const c=el('div','','item bk-c');c.append(...BG.log.map(t=>el('p','✓ '+t,'bk-ok')),el('p','앱을 여는 중입니다…','mut'));w.replaceChildren(c)}else{w.textContent='';if(pmR){pmR=false;if(pmHalf())bgKeep({s:0});pmGate()}}return}const on=bkOn(),out=[],left=tokLeft(),live=BG.i>=0||BG.f||BG.done;
  if(bkReady()&&BG.i<0&&!BG.done&&(ls('ghbad')||left!==null&&left<=30))out.push(tokCard());
  if(BG.i>=0)out.push(bgStep());
  else if(BG.done){const c=el('div','','item bk-c');c.append(el('h3','자동 백업이 켜졌습니다'),...BG.log.map(t=>el('p','✓ '+t,'bk-ok')),el('p','이제 일보를 적으면 저절로 백업됩니다. 휴대폰을 바꿔도 그대로 가져올 수 있습니다.','mut'),...bgSee(),bgB('확인',()=>{BG.done=false;BG.g=false;guideUI();navSync()},'p'));out.push(c)}
@@ -2059,9 +2061,9 @@ function pmState(){if(!PMP||isReq()||window.claude||pmOwn())return{k:'ok'};const
 const pmStop=()=>/end|block|stop/.test(pmState().k);
 /* 처음 잠글 때 이미 기록이 있는 휴대폰은 묻지 않고 그대로 연다. 그 뒤로 새로 여는 휴대폰만 번호표를 보여 준다 */
 function pmStart(){if(!PMP||isReq()||window.claude)return;if(!getLs('pmold')&&!getLs('pmgate')&&!getLs('pmc'))ls(Object.keys(lsJ('worklogs',{})).length?'pmold':'pmgate','1');
- const g=pmState().k==='gate';document.body.classList.toggle('gated',g);if(g){const W=bgW();pmGate();if(W.s&&W.m==='res'&&Date.now()-W.t<2592e5)pmBack(W.s===3?1:0)}const c=pmCode();if(c&&window.crypto?.subtle)pmVer(pmTag(),c.e,c.s).then(ok=>{if(!ok){ls('pmc','');location.reload()}});pmLook()}
+ const g=pmState().k==='gate';document.body.classList.toggle('gated',g);if(g)pmGate();const c=pmCode();if(c&&window.crypto?.subtle)pmVer(pmTag(),c.e,c.s).then(ok=>{if(!ok){ls('pmc','');location.reload()}});pmLook()}
 /* 막은 번호표 목록(block.txt). 인터넷이 될 때만 보고, 안 되면 마지막으로 본 대로 */
-let pmR=false,pmBk=null;const pmIn=()=>document.body.classList.contains('gated');
+let pmR=false,pmBk=null;const pmIn=()=>document.body.classList.contains('gated'),pmHalf=()=>{const W=bgW();return W.s&&W.m==='res'&&Date.now()-W.t<2592e5?W.s:0};
 let pmAt=0;const pmGet=async()=>{const r=await fetch('block.txt?'+Date.now(),{cache:'no-store'});if(r.status===404)return[];if(!r.ok)throw 0;return(await r.text()).split(/\s+/).filter(pmOkT)};
 async function pmLook(){if(!PMP||isReq()||window.claude||pmOwn()||!navigator.onLine||Date.now()-pmAt<6e5)return;pmAt=Date.now();try{const b=(await pmGet()).includes(pmTag())?'1':'';if(b!==getLs('pmb')){ls('pmb',b);pmUI()}}catch(e){}}
 addEventListener('online',()=>{pmAt=0;pmLook()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)pmLook()});
@@ -2080,9 +2082,9 @@ function pmGate(){let g=$('pmgate');if(!g){g=el('div','');g.id='pmgate';document
  if(pmR){g.replaceChildren(pmBk,$('msg'));return}
  const n=el('div',pmFmt(pmTag()),'pmn'),f=el('input','');f.type='file';f.id='pmfile';f.hidden=true;f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text()),k=j._info?.pm;if(k?.p!==PMP||!k.k?.d){m.textContent='이 파일에는 허락 열쇠가 없습니다. 주인 휴대폰에서 만든 백업 파일을 골라 주세요';m.hidden=false;return}lsP('pmkey',k);await importBook(j);setTimeout(()=>location.reload(),300)}catch(e){m.textContent='백업 파일이 아닙니다';m.hidden=false}f.value=''};const m=el('p','','due');m.hidden=true;
  g.replaceChildren(c(el('h3','작업일보'),el('p','허락받은 휴대폰에서만 쓸 수 있습니다. 아래 번호표를 알려 주신 분께 보내세요.','mut'),el('p','이 휴대폰 번호표','mut'),n,bgB('1. 번호표 보내기',pmSend,'p')),
-  c(el('h3','허락 번호를 받으셨으면'),el('p','받은 글을 길게 눌러 복사한 뒤 누르세요.','mut'),pmPaste(()=>{location.reload()})),el('p','지금은 기록이 하나도 안 만들어집니다.','mut pmc'),c(el('h3','앱 주인이십니까?'),el('p','휴대폰을 바꾸셨거나 기록이 지워졌으면 백업에서 되살릴 수 있습니다.','mut'),bgB('깃허브 백업에서 가져오기',()=>pmBack()),bgB('백업 파일에서 가져오기',()=>f.click()),m,f),$('msg'))}
+  c(el('h3','허락 번호를 받으셨으면'),el('p','받은 글을 길게 눌러 복사한 뒤 누르세요.','mut'),pmPaste(()=>{location.reload()})),el('p','지금은 기록이 하나도 안 만들어집니다.','mut pmc'),c(el('h3','앱 주인이십니까?'),el('p','휴대폰을 바꾸셨거나 기록이 지워졌으면 백업에서 되살릴 수 있습니다.','mut'),bgB(pmHalf()?'깃허브에서 가져오던 것 이어서 하기':'깃허브 백업에서 가져오기',()=>pmBack(pmHalf()===3?1:0),pmHalf()?'p':''),bgB('백업 파일에서 가져오기',()=>f.click()),m,f),$('msg'))}
 /* 장부 맨 위 알림: 끝나기 7일 전부터, 끝난 뒤, 막혔을 때 */
-function pmUI(){const w=$('pmnag');if(!w)return;const s=pmState(),on=!!PMP&&(navTab===2&&/soon|end|block|need/.test(s.k)||navTab===1&&/end|block|need/.test(s.k)&&!edFrom);w.hidden=!on;if(!on){w.textContent='';w.dataset.k='';return}const key=[s.k,s.e,s.n].join();if(w.dataset.k===key&&w.firstChild)return;w.dataset.k=key;const d=el('div','','item bk-c '+(s.k==='soon'?'bk-warn':'bk-bad')),sd=bgB(s.k==='block'?'번호표 보내기':'1. 번호표 보내기',pmSend),my=()=>[el('p','이 휴대폰 번호표','mut'),el('div',pmFmt(pmTag()),'pmn')];
+function pmUI(){const w=$('pmnag');if(!w)return;const s=pmState(),me=$('pmme'),mc=pmCode(),on=!!PMP&&((navTab===2||navTab===3)&&/soon|end|block|need/.test(s.k)||navTab===1&&/end|block|need/.test(s.k)&&!edFrom);me.hidden=!(PMP&&navTab===3&&s.k==='ok'&&mc&&!pmOwn());me.textContent=me.hidden?'':`이 휴대폰 번호표 ${pmFmt(pmTag())} · 허락받음 (${pmSayD(mc.e)})`;w.hidden=!on;if(!on){w.textContent='';w.dataset.k='';return}const key=[s.k,s.e,s.n].join();if(w.dataset.k===key&&w.firstChild)return;w.dataset.k=key;const d=el('div','','item bk-c '+(s.k==='soon'?'bk-warn':'bk-bad')),sd=bgB(s.k==='block'?'번호표 보내기':'1. 번호표 보내기',pmSend),my=()=>[el('p','이 휴대폰 번호표','mut'),el('div',pmFmt(pmTag()),'pmn')];
  const keep='지난 기록 보기, 확인서 보내기, 백업은 그대로 됩니다.',ps=()=>pmPaste(e=>{say(e==='000000'?'이제 계속 쓸 수 있습니다':`${pmSayD(e)} 쓸 수 있습니다`);pmUI()});
  if(s.k==='soon')d.append(el('b',s.n?`허락 기한이 ${s.n}일 남았습니다`:'허락 기한이 오늘까지입니다'),el('p',`${pmSayD(s.e)} 쓸 수 있습니다. 더 쓰시려면 번호표를 보내 새 허락 번호를 받으세요.`,'mut'),...my(),sd,ps());
  else if(s.k==='need'){d.className='item bk-c bk-warn';d.append(el('b',`${pmSayD(s.e).slice(6)} 허락 번호를 받아 주세요`),el('p',`번호표를 앱을 알려 주신 분께 보내면, 허락 번호를 답으로 보내 드립니다. 그것을 복사해서 넣으면 끝입니다. 한 번만 하면 됩니다. ${s.n?s.n+'일 남았습니다.':'오늘까지입니다.'}`,'mut'),...my(),sd,ps())}
@@ -2468,7 +2470,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2027-01-01 17:24';
+const VER='2027-01-01 17:49';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
@@ -2477,7 +2479,7 @@ $('newver').lastChild.onclick=e=>{const b=e.currentTarget;if(unsaved()&&!b.datas
 setTimeout(verCheck,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 /* 저장공간이 모자랄 때 브라우저가 장부를 정리하지 못하게 부탁한다 */
 const verLine=()=>{$('verline').textContent=`이 앱은 ${verText(VER)} 것입니다`+(verSafe?' · 장부 보호 켜짐':'')};let verSafe=false;verLine();
-$('verline').onclick=()=>{let b=$('awbox');if(b){b.remove();return}b=el('div','');b.append(el('p',['(나갔다 온 기록)',...lsJ('awlog',[]).slice().reverse()].join('\n'),'mut'));b.id='awbox';b.firstChild.style.cssText='white-space:pre-line;font-size:14px;text-align:center';if(PMP&&!pmOwn()){const c=pmCode();b.prepend(el('p',`이 휴대폰 번호표 ${pmFmt(pmTag())} · ${c?pmSayD(c.e):'계속'}`,'mut pmc'))}if(!PMP&&!pmKey()&&window.crypto?.subtle){const k=bgB('허락 열쇠 만들기',()=>pmMake(k));b.append(el('p','앱 주인만 누르세요. 허락받은 휴대폰만 쓰게 하는 열쇠를 이 휴대폰에 만듭니다.','mut pmc'),k)}$('verline').after(b)};
+$('verline').onclick=()=>{let b=$('awbox');if(b){b.remove();return}b=el('div','');b.append(el('p',['(나갔다 온 기록)',...lsJ('awlog',[]).slice().reverse()].join('\n'),'mut'));b.id='awbox';b.firstChild.style.cssText='white-space:pre-line;font-size:14px;text-align:center';if(PMP&&!pmOwn()){const c=pmCode();b.prepend(el('p',`이 휴대폰 번호표 ${pmFmt(pmTag())} · ${c?pmSayD(c.e):/^need|gate/.test(pmState().k)?'허락 번호를 아직 안 넣었습니다':'계속'}`,'mut pmc'))}if(!PMP&&!pmKey()&&window.crypto?.subtle){const k=bgB('허락 열쇠 만들기',()=>pmMake(k));b.append(el('p','앱 주인만 누르세요. 허락받은 휴대폰만 쓰게 하는 열쇠를 이 휴대폰에 만듭니다.','mut pmc'),k)}$('verline').after(b)};
 async function keepSafe(){const s=navigator.storage;if(verSafe||!s?.persist||!logs.length||!navOk())return;try{verSafe=await s.persisted()||await s.persist();verLine()}catch(e){}}
 setTimeout(keepSafe,1500);window.addEventListener('click',()=>{if(!verSafe)keepSafe()},{once:true});
 /* 앱을 열면 달력이 있는 장부부터 */
