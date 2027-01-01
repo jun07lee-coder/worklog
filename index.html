@@ -1222,12 +1222,15 @@ function busy(){if(isReq()||signOn||saving||sayOn&&(sayR||$('saytx')?.value.trim
 const awLog=t=>{const d=new Date(),p=n=>String(n).padStart(2,'0');lsP('awlog',[...lsJ('awlog',[]),`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${t}`].slice(-14))};
 let gone=0,backAt=0,sawHid=false,calDay=today();
 /* 88: 다시 열면 장부는 이번 달로, 펴 놓은 날짜는 닫고 맨 위부터. 확인서·명세표에서 고르던 것이나 적던 약속이 있으면 보던 달 그대로 */
-function bookBusy(){return $('bco').value||$('fc').value||$('fp').value||skipped.size||extras.length||$('stmt').querySelector('img')?'고르던 확인서나 명세표가':day&&!$('pform').hidden?'적던 약속이':day&&memOn?'적던 메모가':''}
+function bookBusy(){return $('bco').value||$('fc').value||$('fp').value||skipped.size||extras.length||$('stmt').querySelector('img')?'고르던 확인서나 명세표가':day&&!$('pform').hidden?'적던 약속이':day&&memOn?'적던 메모가':folds.fuel.on&&fuT?'적던 기름이':''}
+/* 135: 보기만 하던 목록은 닫는다. 적던 것이 펴져 있으면(day의 약속·메모, 기름, 확인서·명세표) 건드리지 않는다. 닫은 것이 있으면 true */
+function bookShut(){if(!mgForm&&!mgOpen.has('per')&&!mgOpen.has('oil')){mgOpen.clear();mgItem='';mgYM=0}
+ if(navTab!==2||folds.send.on||folds.stm.on||xOn||!b4On()||day&&(!$('pform').hidden||memOn)||folds.fuel.on&&fuT)return false;navSet(navKeys().filter(k=>/^(day|stmt|sl)$/.test(k)),false);rpad.style.height='0';rGo=0;return true}
 function bookNow(){const n=today(),m=n.slice(0,7);if(!mgForm)mgMon=m;dyear=+n.slice(0,4);if($('month').value===m&&!day&&calDay===n)return false;calDay=n;goMonth(m);return true}
 function leave(at,why){if(gone)return;gone=outAt&&at-outAt<6e4?2:1;outAt=0;if(why)awLog(why)}
 function comeBack(why){if(!gone)return;const h=gone;gone=0;backAt=Date.now();const from=navTab,b=h===2?'앱이 내보낸 것':navTab===2?'이미 장부':busy();awLog(`${why} · ${b?'그대로('+(b==='-'?'창이 열림':b)+')':'장부로'} · 화면 ${from}`);
  if(b){if(h===1&&navTab!==2&&b!=='-')say(`${b}이 있어 이 화면 그대로 두었습니다`.replace(/일보이/,'일보가').replace(/서류이/,'서류가'));
-  if(h===1&&navTab===2&&busy()!=='-'){const k=bookBusy(),v=$('month').value;if(k){if(v!==today().slice(0,7))say(`${k} 있어 ${+v.slice(5)}월 그대로 두었습니다`)}else if(bookNow()){document.activeElement?.blur?.();navSync();scrollTo(0,0)}}return}document.activeElement?.blur?.();bookNow();$('t2').onclick();scrollTo(0,0)}
+  if(h===1&&navTab===2&&busy()!=='-'){const k=bookBusy(),v=$('month').value;if(k){if(v!==today().slice(0,7))say(`${k} 있어 ${+v.slice(5)}월 그대로 두었습니다`);if(bookShut()){navSync();scrollTo(0,0)}}else if([bookShut(),bookNow()].some(Boolean)){document.activeElement?.blur?.();navSync();scrollTo(0,0)}}return}document.activeElement?.blur?.();bookShut();bookNow();$('t2').onclick();scrollTo(0,0)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){sawHid=true;leave(Date.now(),'숨김')}else comeBack('보임')});
 {let bl=0,lf=0,gap=0,pick=false,on=false;const fr=()=>{const n=Date.now();gap=Math.max(gap,n-lf);lf=n;if(bl)requestAnimationFrame(fr);else on=false};
  addEventListener('blur',()=>{bl=lf=Date.now();gap=0;pick=/^(SELECT|IFRAME)$/.test(document.activeElement?.nodeName||'');if(!on){on=true;requestAnimationFrame(fr)}});
@@ -1443,7 +1446,9 @@ function mgSwapForm(x){if(!x&&mgNoEq())return;let eq=x?.eq||mgEq||(equips().leng
   const used={},put={};if(use.checked)need().forEach(([p])=>{const q=Math.min(num(qty[p.id]),had(p));if(q>0)used[p.id]=q});mgStock(put,x?.used,used);put[x?.id||newId('m')]={kind:'swap',dv:1,eq,date:date.value,hour:num(hour.value)?String(num(hour.value)):'',items:[...SW1,...SW2,...on].filter((i,n,z)=>z.indexOf(i)===n&&on.has(i)),memo:memo.value.trim(),used};await mgSave(put,[],'저장했습니다')})])}
 
 /* 67: 장부에서 바로 기름 넣기. 장비 탭의 쓴 돈(유류대)과 같은 기록이다. 날짜는 달력에서 누른 날, 없으면 오늘 */
-let fuV='',fuEq='',fuId='',fuOn='';
+let fuV='',fuEq='',fuId='',fuOn='',fuT=false;
+/* fuT: 기름 넣기에서 무엇이든 눌렀나(화면을 민 것은 아니다). 저장하거나 지우거나 그만두면 도로 끈다 */
+$('fuel').addEventListener('click',()=>{fuT=true},true);
 const fuDay=()=>fuId?items.find(i=>i.id===fuId)?.date||today():day||today(),fuWon=()=>{const v=+fuV||0;return Math.round(v>=1000?v:v*1e4)};
 function fuelUI(){const m=$('month').value,ls=items.filter(i=>i.kind==='cost'&&i.cat==='유류대'&&(i.date||'').startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));folds.fuel.note(ls.length?`${+m.slice(5)}월 ${won(mgSum(ls))}`:'');if(!folds.fuel.on)return;
  const ks=eqAll().map(mgKey),box=$('fuel');if(items.find(i=>i.id===fuId)?.eq===COM)ks.push(COM);if(!ks.length){box.replaceChildren(el('p','등록 탭에서 내 장비를 먼저 넣어 주세요.','mut'));return}
@@ -1454,9 +1459,9 @@ function fuelUI(){const m=$('month').value,ls=items.filter(i=>i.kind==='cost'&&i
  const key=k=>{if(k==='⌫')fuV=fuV.slice(0,-1);else if(k==='.'){if(!fuV.includes('.'))fuV=(fuV||'0')+'.'}else if(fuV.replace('.','').length<7)fuV=(fuV==='0'?'':fuV)+k;see()};
  ['1','2','3','4','5','6','7','8','9','.','0','⌫'].forEach(k=>{const b=mgBtn(k,()=>key(k));if(k==='⌫')b.setAttribute('aria-label','지우기');pad.append(b)});
  const sv=mgBtn(fuId?'고쳐 저장':'저장',async()=>{const v=fuWon();if(!fuEq){say(pickSay());return}if(!v){say('금액을 눌러 주세요');return}if(v>5e6){say('금액이 너무 큽니다. 다시 봐 주세요');return}sv.disabled=true;const x=items.find(i=>i.id===fuId),k=fuEq;
-  try{const o=x?mgBody(x):{memo:''};if(k!==COM)delete o.eqs;await store.put(fuId||newId('m'),{...o,kind:'cost',eq:k,date:d,cat:'유류대',amount:String(v)});fuV='';fuId='';fuOn='';fuEq='';fuelUI();say(`${mgShort(k)} 기름 ${won(v)} 넣었습니다`)}catch(e){sv.disabled=false;say('저장하지 못했습니다. 다시 눌러 주세요')}},'p');
- const row=x=>{const b=mgBtn('',()=>{fuOn=fuOn===x.id?'':x.id;fuelUI()},'ln');b.append(el('span',`${+x.date.slice(5,7)}월 ${+x.date.slice(8)}일 · ${mgShort(x.eq)}`),el('b',won(num(x.amount))));if(fuOn!==x.id)return[b];const r=el('div','','row'),del=mgBtn('삭제',async()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}try{await store.del(x.id);fuOn='';if(fuId===x.id){fuId='';fuV=''}fuelUI();say('지웠습니다')}catch(e){say('지우지 못했습니다')}});r.style.margin='8px 0';r.append(mgBtn('수정',()=>{fuId=x.id;fuEq=x.eq;fuV=String(num(x.amount)/1e4);fuOn='';fuelUI();$('fuel').scrollIntoView({block:'center'})}),del);return[b,r]};
- const l=el('div','','ls'),kk=eqAll().map(mgKey);if(kk.length>1&&ls.length){const d=el('div','','by');kk.forEach(k=>{const x=el('span',mgShort(k)+' ');x.append(el('b',won(mgSum(ls.filter(i=>mgHas(i,k)),i=>mgCut(i,k)))));d.append(x)});l.append(d)}l.append(...ls.flatMap(row));box.replaceChildren(hd,eq,am,pad,sv,...(fuId?[mgBtn('고치기 그만두기',()=>{fuId='';fuV='';fuEq='';fuelUI()})]:[]),...(ls.length?[l]:[]))}
+  try{const o=x?mgBody(x):{memo:''};if(k!==COM)delete o.eqs;await store.put(fuId||newId('m'),{...o,kind:'cost',eq:k,date:d,cat:'유류대',amount:String(v)});fuV='';fuId='';fuOn='';fuEq='';fuT=false;fuelUI();say(`${mgShort(k)} 기름 ${won(v)} 넣었습니다`)}catch(e){sv.disabled=false;say('저장하지 못했습니다. 다시 눌러 주세요')}},'p');
+ const row=x=>{const b=mgBtn('',()=>{fuOn=fuOn===x.id?'':x.id;fuelUI()},'ln');b.append(el('span',`${+x.date.slice(5,7)}월 ${+x.date.slice(8)}일 · ${mgShort(x.eq)}`),el('b',won(num(x.amount))));if(fuOn!==x.id)return[b];const r=el('div','','row'),del=mgBtn('삭제',async()=>{if(del.textContent==='삭제'){del.textContent='정말 삭제';return}try{await store.del(x.id);fuOn='';if(fuId===x.id){fuId='';fuV=''}fuT=!!fuV;fuelUI();say('지웠습니다')}catch(e){say('지우지 못했습니다')}});r.style.margin='8px 0';r.append(mgBtn('수정',()=>{fuId=x.id;fuEq=x.eq;fuV=String(num(x.amount)/1e4);fuOn='';fuelUI();$('fuel').scrollIntoView({block:'center'})}),del);return[b,r]};
+ const l=el('div','','ls'),kk=eqAll().map(mgKey);if(kk.length>1&&ls.length){const d=el('div','','by');kk.forEach(k=>{const x=el('span',mgShort(k)+' ');x.append(el('b',won(mgSum(ls.filter(i=>mgHas(i,k)),i=>mgCut(i,k)))));d.append(x)});l.append(d)}l.append(...ls.flatMap(row));box.replaceChildren(hd,eq,am,pad,sv,...(fuId?[mgBtn('고치기 그만두기',()=>{fuT=false;fuId='';fuV='';fuEq='';fuelUI()})]:[]),...(ls.length?[l]:[]))}
 const mgLow=p=>p.unit==='L'?num(p.q)<10:num(p.q)<=1;
 function mgPart(){const all=items.filter(i=>i.kind==='part').sort((a,b)=>(a.o??999)-(b.o??999)||a.name.localeCompare(b.name)),low=all.filter(mgLow).sort((a,b)=>num(a.q)-num(b.q)),out=[],qs=p=>num(p.q)?num(p.q).toLocaleString('ko-KR')+p.unit:'없음',ords=mgOf('ord'),wait=ords.filter(o=>!o.done),past=ords.filter(o=>o.done),ot=ordTag();
  if(wait.length&&scrOn('ord'))out.push(mgFold('ord','주문한 것',wait.length+'건',()=>wait.map(ordCard)));
@@ -2447,7 +2452,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2027-01-01 14:37';
+const VER='2027-01-01 15:45';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
