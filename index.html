@@ -154,6 +154,10 @@ body.gated main,body.gated #rpad{display:none!important}body.gated #msg{position
 #pmnag .item{margin:0 0 12px}.pmk{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}.pmk.bk-warn{border-left:5px solid #e0a100}#pm>button{margin:0 0 12px}.pmx{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15.5px;line-height:1.5;margin-top:10px;user-select:text;-webkit-user-select:text}.pmg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:6px}.pmg button{margin:0;padding:11px 0;font-size:16px}.pmg .w{grid-column:span 4}.pmg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pmr{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:9px 0}.pmr:last-child{border:0}.pmr>div{display:flex;gap:7px;flex:none}.pmr>div button{width:auto;margin:0;padding:9px 13px;font-size:15.5px}.pmr .pma{flex:1;min-width:0;margin:0;padding:4px 0;border:0;background:none;text-align:left;color:var(--ink)}.pma b{display:block;font-size:17.5px}.pma small{font-size:14.5px;font-weight:400;color:var(--mut)}.pma small.due{color:var(--bad)}.pmr .pmb{color:var(--bad)}
 #bizpick p{margin:7px 0 0;word-break:keep-all}
+.pmok{color:#0b7a37;font-weight:700;margin:6px 0 0}@media (prefers-color-scheme:dark){.pmok{color:#5fd08a}}#pmnag .pmn{margin:2px 0 10px}
+#cal .mm{display:block;font-size:11px;line-height:1.3;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;letter-spacing:-.4px;margin-top:1px}#cal .mi{position:absolute;right:3px;top:3px;width:12px;height:12px;color:var(--mut)}#cal .mi svg{width:12px;height:12px;display:block}
+#duo{grid-template-columns:1fr 1fr 1.15fr;gap:7px}#duo button{font-size:15.5px;gap:5px;white-space:nowrap;letter-spacing:-.3px}#duo svg{width:18px;height:18px}#mopen{background:var(--card)}#mopen svg{color:var(--mut)}#mopen[aria-expanded=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.memo{display:block;margin-bottom:12px}.memo>.mi{float:left;width:20px;height:20px;color:var(--mut);margin-right:8px}.memo>.mi svg{width:20px;height:20px}.memo .mt{margin-left:28px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45}.memo button{width:100%;margin-top:8px}.mq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.mq button{margin:0;padding:10px 0;font-size:15px;white-space:nowrap}.memo textarea{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -205,7 +209,8 @@ body.gated main,body.gated #rpad{display:none!important}body.gated #msg{position
 <div id="calkey" hidden><span><i class="mn"></i>미청구</span><span><i class="mb"></i>미입금</span><span><i class="mg0"></i>더 받은 날 · 추가 비용</span></div></div>
 <div id="dhead" hidden></div>
 <div id="daylist"></div>
-<div class="duo" id="duo" hidden><button type="button" id="popen" class="fh"></button><button type="button" id="addday" class="p" hidden></button></div>
+<div class="duo" id="duo" hidden><button type="button" id="popen" class="fh"></button><button type="button" id="mopen" class="fh"></button><button type="button" id="addday" class="p" hidden></button></div>
+<div id="membox" hidden></div>
 <div id="planbox" class="item" hidden><b id="ptitle"></b><div id="pday"></div>
 <div id="pform" class="fb" hidden><label for="ptime">시간 (없으면 비움)</label><input type="time" id="ptime">
 <label for="ptext">약속 내용</label><input id="ptext" placeholder="예: 김소장 점심">
@@ -858,7 +863,7 @@ function dueCard(x){const n=dueLeft(x),c=el('div','','item'),t=el('div',''),b=el
 function dueSoon(){const a=dueList().filter(x=>dueLeft(x)<=DUEN);return a.length?[el('h2','보험·세금 만기 알림'),...a.map(dueCard)]:[]}
 /* 90: 화면 고르기. 끄면 화면에서만 감추고 기록은 건드리지 않는다. 이 휴대폰에만 남는다(scr: {이름: 0 끔, 1 켬}, 적힌 것이 없으면 켬) */
 let SCR=lsJ('scr',{});if(!SCR||typeof SCR!=='object'||Array.isArray(SCR))SCR={};
-const SCRUP={cost:'mg',cat:'cost',year:'cost',swap:'mg',part:'mg',ord:'part',ven:'ord'},scrSet=k=>k==='say'?!!SCR.say:SCR[k]===undefined||!!SCR[k];
+const SCRUP={cost:'mg',cat:'cost',year:'cost',swap:'mg',part:'mg',ord:'part',ven:'ord'},scrSet=k=>k==='say'||k==='memo'?!!SCR[k]:k==='plan'&&SCR.plan===undefined?typeof plans==='function'&&plans().length>0:SCR[k]===undefined||!!SCR[k];
 /* 자기도 켜져 있고 위의 것도 켜져 있어야 보인다 */
 const scrOn=k=>k==='ven'?scrOn('ord'):scrSet(k)&&(!SCRUP[k]||scrOn(SCRUP[k]));
 /* 장부의 아래 항목들: 제목을 누르면 펴지고 다시 누르면 접힌다. 처음에는 모두 접혀 있다 */
@@ -870,7 +875,7 @@ document.querySelectorAll('h2[data-f]').forEach(h=>{const b=el('button','','fh')
  h.className='fd '+k;box.className='fb '+k;h.replaceChildren(b);h.after(box);n.hidden=true;b.append(icon(h.dataset.f),t,n,ar);const f=folds[h.dataset.f]={sec:h.closest('section').id,get on(){return !box.hidden},open(v){v=v&&scrOn(h.dataset.f);if(v&&FOLD)for(const k in folds)if(k!==h.dataset.f&&folds[k].sec===f.sec&&folds[k].on)folds[k].open(false);box.hidden=!v;b.setAttribute('aria-expanded',v);f.draw()},note(v){n.textContent=v;n.hidden=!v},draw(){ar.textContent=box.hidden?'▼':'▲';if(h.dataset.f==='fuel'&&!box.hidden&&store)fuelUI();if(h.dataset.f==='scr'&&!box.hidden&&store)scrUI();if(h.dataset.f==='pm'&&!box.hidden&&store)pmList()}};b.onclick=()=>f.open(box.hidden);f.open(!FOLD||!!h.dataset.open)});
 /* 여러 줄을 흰 카드 하나로 묶는다 */
 ['fuel,unpaid,sum,list','me,rate,equip,client,ven,scr,back,pm','to'].forEach(g=>{const w=el('div','','cg');g.split(',').forEach((k,i)=>{const h=document.querySelector(`h2[data-f=${k}]`),b=h.nextElementSibling;if(!i)h.before(w);w.append(h,b)})});
-const SCRL=[['장부','',[['fuel','기름 넣기'],['unpaid','미수금 목록'],['sum','이 달 청구 목록'],['list','이 달 합계'],['send','확인서 보내기'],['stm','거래명세표']]],
+const SCROFF=['plan','memo'],SCRL=[['장부','',[['plan','약속 넣기'],['memo','메모'],['fuel','기름 넣기'],['unpaid','미수금 목록'],['sum','이 달 청구 목록'],['list','이 달 합계'],['send','확인서 보내기'],['stm','거래명세표']]],
  ['장비','mg',[['cost','쓴 돈'],['cat','종류별로 보기'],['year','일 년 모아 보기'],['swap','교환 기록'],['part','부속 재고'],['ord','부속 주문하기']]],['일수','days'],['서류','docs']],scrOp=new Set();
 /* 켜고 끈 것을 화면에 맞춘다 */
 function scrDo(){const book=['fuel','unpaid','sum','list','send','stm'],H=k=>document.querySelector(`h2[data-f=${k}]`);
@@ -882,8 +887,8 @@ function scrDo(){const book=['fuel','unpaid','sum','list','send','stm'],H=k=>doc
 function scrPut(o){Object.assign(SCR,o);
  /* 장비 안의 큰 것 셋을 다 끄면 탭을 끈 것으로 친다 */
  if(scrSet('mg')&&!['cost','swap','part'].some(scrSet)){Object.assign(SCR,{mg:0,cost:1,swap:1,part:1});scrOp.delete('mg')}
- lsP('scr',SCR);scrDo();sayBtn();scrUI();navSync()}
-const scrMain=()=>SCRL.reduce((n,[,k,l])=>n+(k&&!scrSet(k)?1:(l||[]).filter(([x])=>!scrSet(x)).length),0);
+ lsP('scr',SCR);scrDo();sayBtn();if(store)render();scrUI();navSync()}
+const scrMain=()=>SCRL.reduce((n,[,k,l])=>n+(k&&!scrSet(k)?1:(l||[]).filter(([x])=>!SCROFF.includes(x)&&!scrSet(x)).length),0);
 function scrUI(){const box=$('scr');if(!box||!folds.scr)return;const off=scrMain();folds.scr.note(off?off+'개 끔':'');if(!folds.scr.on)return;
  const y=k=>box.querySelector(`[data-k="${k}"]`)?.getBoundingClientRect().top;
  /* 누른 줄이 화면에서 제자리에 있게 한다(위의 부속 거래처 줄이 없어지거나 생길 때) */
@@ -892,7 +897,7 @@ function scrUI(){const box=$('scr');if(!box||!folds.scr)return;const off=scrMain
  const due=()=>{const n=invs().filter(i=>!i.paid).length+unbilled().length;return!scrSet('unpaid')&&n?`받을 돈 ${n}건이 안 보입니다`:''};
  const kid=([k,t])=>{const up=SCRUP[k],dep=up&&up!=='mg',b=sw(k,t,k==='unpaid'?due():k==='part'&&!scrSet('part')?'등록 탭의 부속 거래처도 같이 꺼짐':k==='ord'&&scrOn('part')&&!scrSet('ord')?'등록 탭의 부속 거래처도 같이 꺼짐':'',dep?'t':'',k==='unpaid');if(dep&&!scrSet(up)){b.disabled=true;b.setAttribute('aria-checked',false)}return b};
  const qk=el('div','','q2'),q=(t,o,m)=>{const b=el('button',t);b.type='button';b.onclick=()=>{const all={};SCRL.forEach(([,k,l])=>{if(k)all[k]=1;(l||[]).forEach(([x])=>all[x]=1)});scrPut({...all,...o});say(m)};qk.append(b)};
- q('모두 켜기',{},'모두 켰습니다');q('간단히',{fuel:0,days:0,mg:0},'간단히 바꿨습니다. 기록은 그대로입니다');
+ q('모두 켜기',{},'모두 켰습니다');q('간단히',{plan:0,memo:0,fuel:0,days:0,mg:0},'간단히 바꿨습니다. 기록은 그대로입니다');
  const out=[el('p','안 쓰는 것은 끄세요. 꺼도 기록은 그대로 있고, 다시 켜면 나옵니다.','mut'),qk];
  SCRL.forEach(([t,k,l])=>{if(!l){out.push(sw(k,t));return}
   const id=k||'book',shut=k&&!scrSet(k),op=!shut&&scrOp.has(id),r=el('div','','zr'),b=el('button','','zz'),n=el('div',''),c=l.filter(([x])=>scrSet(x)&&(!SCRUP[x]||SCRUP[x]==='mg'||scrSet(SCRUP[x]))).length;b.type='button';n.append(el('b',t));
@@ -903,12 +908,18 @@ function scrUI(){const box=$('scr');if(!box||!folds.scr)return;const off=scrMain
  out.push(sw('say','말로 적기','켜면 작성 탭 맨 위에 단추가 나옵니다'));
  out.push(el('p','작성, 장부, 등록 탭은 늘 나옵니다.','mut'));box.replaceChildren(...out)}
 const foldAll=s=>{if(s==='reg'){scrOp.clear();bgReset()}if(s==='book'){lcOn=null;lcMore=false;if(sOn){sOn='';sCo=null;if(store)render()}}if(FOLD)Object.values(folds).forEach(f=>{if(f.sec===s)f.open(f===folds.me&&!BIZ)})};
+const memoOf=d=>scrSet('memo')&&items.find(i=>i.kind==='memo'&&i.date===d),MMQ=['휴무','비','눈','장비 수리'];let memOn=false;const memCut=t=>t.split(/[,.\n]/)[0].replace(/\s/g,'').slice(0,4);ICO.memo='<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14.5 6.5l3 3"/>';
+function memoUI(){const w=$('membox'),x=day&&memoOf(day),o=$('mopen');if(!day)memOn=false;w.hidden=!day||!memOn&&!x;o.setAttribute('aria-expanded',memOn);o.replaceChildren(icon('memo',''),el('b',memOn?'메모 닫기':x?'메모 고치기':'메모'));o.onclick=()=>{memOn=!memOn;memoUI()};if(w.hidden){w.textContent='';return}const wk=day+(x?.id||'');if(memOn&&w.dataset.k===wk&&$('mtext'))return;w.dataset.k=memOn?wk:'';memOn?$('duo').after(w):$('dhead').after(w);
+ const c=el('div','','item memo');if(!memOn){c.append(icon('memo','mi'),el('div',x.text,'mt'));w.replaceChildren(c);return}
+ const t=el('textarea','');t.id='mtext';t.rows=2;t.placeholder='예: 비 와서 쉼. 예초기 날 갈았음';t.value=x?.text||'';t.setAttribute('aria-label','메모');const q=el('div','','mq');MMQ.forEach(k=>{const b=el('button',k);b.type='button';b.onclick=()=>{t.value=t.value.trim()?t.value.trim()+', '+k:k};q.append(b)});
+ const sv=el('button','메모 저장','p');sv.type='button';sv.onclick=async()=>{const v=t.value.trim();if(!v){say('메모를 적어 주세요');return}try{await store.put(x?.id||newId('n'),{kind:'memo',date:day,text:v});memOn=false;render();navSync();say('메모를 저장했습니다')}catch(e){say('저장하지 못했습니다. 다시 눌러 주세요')}};c.append(q,t,sv);
+ if(x){const d=el('button','메모 지우기');d.type='button';d.onclick=async()=>{if(d.textContent==='메모 지우기'){d.textContent='정말 지우기';return}try{await store.del(x.id);memOn=false;render();navSync();say('메모를 지웠습니다')}catch(e){say('지우지 못했습니다. 다시 눌러 주세요')}};c.append(d)}w.replaceChildren(c)}
 let planDay='';const planOpen=v=>{$('pform').hidden=!v;$('popen').setAttribute('aria-expanded',v);$('popen').replaceChildren(icon('due',''),el('b',v?'약속 닫기':'약속 넣기'))};
 $('popen').onclick=()=>planOpen($('pform').hidden);
 function foldNotes(){const u=invs().filter(i=>!i.paid),m=ofMonth();
  const b=unbilled().length;folds.unpaid.note([u.length?`미입금 ${u.length}건 · ${won(u.reduce((t,i)=>t+i.total,0))}`:'',b?`미청구 ${b}건`:''].filter(Boolean).join('\n')||'없음');const k=invs().filter(i=>i.month===$('month').value).length;{const w=invs().filter(i=>i.month===$('month').value&&!i.paid).length;folds.sum.note(w?`못 받은 ${w}건`:k?'다 받음':'청구한 것 없음')};folds.list.note(m.length?won(m.reduce((t,l)=>t+amtOf(l),0)):'');fuelUI()}
-function planUI(){$('planbox').hidden=$('dhead').hidden=$('duo').hidden=!day;if(day)$('dhead').textContent=`${+day.slice(5,7)}월 ${+day.slice(8)}일 ${'일월화수목금토'[new Date(day+'T00:00:00').getDay()]}요일`;foldNotes();
- if(day){if(planDay!==day){planDay=day;planOpen(!FOLD)}$('ptitle').hidden=!plans().some(x=>x.date===day);$('ptitle').textContent=`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 약속`;$('pday').replaceChildren(...plans().filter(x=>x.date===day).map(planCard))}
+function planUI(){if(SCR.plan===undefined&&plans().length){SCR.plan=1;lsP('scr',SCR)}memoUI();$('planbox').hidden=$('dhead').hidden=$('duo').hidden=!day;const pO=scrSet('plan'),mO=scrSet('memo');$('popen').hidden=!pO;$('mopen').hidden=!mO;$('duo').style.gridTemplateColumns=pO&&mO?'':pO||mO?'1fr 1fr':'1fr';if(!pO){$('pform').hidden=true;if(!plans().some(x=>x.date===day))$('planbox').hidden=true}if(day)$('dhead').textContent=`${+day.slice(5,7)}월 ${+day.slice(8)}일 ${'일월화수목금토'[new Date(day+'T00:00:00').getDay()]}요일`;foldNotes();
+ if(day){if(planDay!==day){planDay=day;planOpen(!FOLD&&pO)}$('ptitle').hidden=!plans().some(x=>x.date===day);$('ptitle').textContent=`${Number(day.slice(5,7))}월 ${Number(day.slice(8))}일 약속`;$('pday').replaceChildren(...plans().filter(x=>x.date===day).map(planCard))}
  const t=today(),near=plans().filter(x=>x.date===t||x.date===addDay(t));
  $('soon').replaceChildren(...dueSoon(),...(near.length?[el('h2','오늘·내일 약속'),...near.map(planCard)]:[]))}
 $('padd').onclick=async()=>{const text=$('ptext').value.trim();if(!day)return;if(!text){say('약속 내용을 넣어 주세요');return}
@@ -927,7 +938,8 @@ function calendar(){calTop();const late=$('month').value<today().slice(0,7);cons
   if(overDay(n))b.append(el('i','','mg0'));
   if(late){if(n.some(l=>status(l)==='open'))b.append(el('i','','mn'));if(n.some(l=>status(l)==='billed'))b.append(el('i','','mb'))}
   const pl=plans().filter(x=>x.date===date);if(pl.length)b.append(el('span',pl.length>1?`약속 ${pl.length}`:pl[0].text.slice(0,4),'pl'));
-  b.onclick=()=>{day=day===date?'':date;render()};cells.push(b)}
+  const me=memoOf(date);if(me&&!n.length)b.append(icon('memo','mi'),el('span',memCut(me.text),'mm'));
+  b.onclick=()=>{day=day===date?'':date;memOn=false;render()};cells.push(b)}
  $('cal').replaceChildren(...cells)}
 $('fc').onchange=()=>{skipped.clear();extras=[];$('fp').value='';$('stmt').textContent='';render()};$('fp').onchange=()=>{$('stmt').textContent='';render()};
 
@@ -1206,7 +1218,7 @@ function busy(){if(isReq()||signOn||saving||sayOn&&(sayR||$('saytx')?.value.trim
 const awLog=t=>{const d=new Date(),p=n=>String(n).padStart(2,'0');lsP('awlog',[...lsJ('awlog',[]),`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${t}`].slice(-14))};
 let gone=0,backAt=0,sawHid=false,calDay=today();
 /* 88: 다시 열면 장부는 이번 달로, 펴 놓은 날짜는 닫고 맨 위부터. 확인서·명세표에서 고르던 것이나 적던 약속이 있으면 보던 달 그대로 */
-function bookBusy(){return $('bco').value||$('fc').value||$('fp').value||skipped.size||extras.length||$('stmt').querySelector('img')?'고르던 확인서나 명세표가':day&&!$('pform').hidden?'적던 약속이':''}
+function bookBusy(){return $('bco').value||$('fc').value||$('fp').value||skipped.size||extras.length||$('stmt').querySelector('img')?'고르던 확인서나 명세표가':day&&!$('pform').hidden?'적던 약속이':day&&memOn?'적던 메모가':''}
 function bookNow(){const n=today(),m=n.slice(0,7);if(!mgForm)mgMon=m;dyear=+n.slice(0,4);if($('month').value===m&&!day&&calDay===n)return false;calDay=n;goMonth(m);return true}
 function leave(at,why){if(gone)return;gone=outAt&&at-outAt<6e4?2:1;outAt=0;if(why)awLog(why)}
 function comeBack(why){if(!gone)return;const h=gone;gone=0;backAt=Date.now();const from=navTab,b=h===2?'앱이 내보낸 것':navTab===2?'이미 장부':busy();awLog(`${why} · ${b?'그대로('+(b==='-'?'창이 열림':b)+')':'장부로'} · 화면 ${from}`);
@@ -1546,7 +1558,7 @@ const navOk=()=>!isReq()&&!document.body.classList.contains('signing');
 /* 지금 화면에서 펴 놓은 것들의 이름표. 새로 펴지는 것을 만들면 navKeys와 navSet 두 곳에 넣어야 뒤로 가기가 그것부터 닫는다 */
 function navKeys(){const k=[],add=(on,n)=>{if(on)k.push(n)},sec=n=>{for(const f in folds)if(folds[f].sec===n&&f!=='to'&&!(f==='me'&&!BIZ))add(folds[f].on,'f:'+f)};
  if(navTab===1){add(sayOn,'sy');add(sayOn&&sayEd,'syr');add(signOn,'sg');add(cellOn(),'cell');add(askOn(),'cella');add($('preview').firstChild,'pv');for(const f in FO)add(FO[f].hand&&FOLD,'w:'+f)}
- if(navTab===2){sec('book');if(folds.sum.on){add(sOn,'s:'+sOn);add(sCo!==null,'sy:'+sCo)}if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add($('stmt').querySelector('img'),'stmt');add(xOn,'xg');add(selShut,'sl');if(folds.list.on){add(lcOn!==null,'lc:'+lcOn);add(lcMore,'lcm')}}
+ if(navTab===2){sec('book');if(folds.sum.on){add(sOn,'s:'+sOn);add(sCo!==null,'sy:'+sCo)}if(folds.unpaid.on)unOpen.forEach((v,m)=>add(v,'u:'+m));add(day,'day');add(day&&!$('pform').hidden,'plan');add(day&&memOn,'memo');add($('stmt').querySelector('img'),'stmt');add(xOn,'xg');add(selShut,'sl');if(folds.list.on){add(lcOn!==null,'lc:'+lcOn);add(lcMore,'lcm')}}
  if(navTab===3){sec('reg');if(folds.pm.on){add(PM.v==='form','pf');add(PM.v==='code','pc')}add(addCol!==null||coMove,'swat');add(coMove,'move');add(regOpen,'r');add(regOpen&&regEdit,'re');add(tidyMore,'ct');scrOp.forEach(k=>add(1,'sc:'+k));add(folds.rate.on&&rateNew,'rn');add($('reg').querySelector('details[open]'),'adv');add($('bklist').firstChild,'bo');if(folds.back.on){add(BG.g,'bg');add(BG.f,'bf');add(BG.done,'bd');for(let i=0;i<=BG.i;i++)add(1,'bs'+i)}}
  if(navTab===4){add(chosen.size,'ck');add(docOpen,'d');add(docOpen&&docEdit,'de');add(docView,'v')}
  if(navTab===5){add(dTab==='회사별','co');dOpenM.forEach(i=>add(1,'m:'+i));dOpenC.forEach(c=>add(1,'c:'+c));add(dMore,'more')}
@@ -1557,7 +1569,7 @@ function navSet(want,exact){const w=new Set(want),has=n=>w.has(n),fold=n=>{for(c
   set=(S,p)=>{[...S].forEach(x=>{if(!has(p+x))S.delete(x)});if(exact)want.filter(x=>x.startsWith(p)).forEach(x=>S.add(p==='m:'?+x.slice(2):x.slice(2)))};
  if(navTab===1){if(!has('syr')&&sayEd)sayBack();if(!has('sy')&&sayOn)sayOff();else if(exact&&has('sy')&&!sayOn)sayOpen(true);if(!has('cell')&&cellOn())cellOff();else if(!has('cella')&&askOn())askOff();if(!has('pv'))$('preview').textContent='';if(signOn&&!has('sg')){if(skSt.length)signDone();else signFold(false)};for(const f in FO)if(FOLD&&FO[f].hand&&!has('w:'+f))foSet(f,false)}
  if(!has('sl'))selShut?.();
- if(navTab===2){if(sOn&&!has('s:'+sOn)){sOn='';sCo=null}else if(sCo!==null&&!has('sy:'+sCo))sCo=null;if(exact){const v=p=>want.find(x=>x.startsWith(p))?.slice(p.length);sOn=v('s:')||'';sCo=v('sy:')??null}if(!has('xg')&&xOn)xFold(false);if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('day'))day='';if(!has('lcm'))lcMore=false;else if(exact)lcMore=true;if(lcOn!==null&&!has('lc:'+lcOn))lcOn=null;if(exact){const c=want.find(x=>x.startsWith('lc:'));if(c!==undefined){lcOn=c.slice(3);lcMon=$('month').value}}render()}
+ if(navTab===2){if(sOn&&!has('s:'+sOn)){sOn='';sCo=null}else if(sCo!==null&&!has('sy:'+sCo))sCo=null;if(exact){const v=p=>want.find(x=>x.startsWith(p))?.slice(p.length);sOn=v('s:')||'';sCo=v('sy:')??null}if(!has('xg')&&xOn)xFold(false);if(!has('stmt')&&$('stmt').querySelector('img'))stmtReset();fold('book');unOpen.forEach((v,m)=>{if(v&&!has('u:'+m))unOpen.set(m,false)});if(exact)want.filter(x=>x.startsWith('u:')).forEach(x=>unOpen.set(x.slice(2),true));if(!has('plan')&&day&&!$('pform').hidden)planOpen(false);if(!has('memo'))memOn=false;if(!has('day'))day='';if(!has('lcm'))lcMore=false;else if(exact)lcMore=true;if(lcOn!==null&&!has('lc:'+lcOn))lcOn=null;if(exact){const c=want.find(x=>x.startsWith('lc:'));if(c!==undefined){lcOn=c.slice(3);lcMon=$('month').value}}render()}
  if(navTab===3){fold('reg');if(PM.v==='form'&&!has('pf')||PM.v==='code'&&!has('pc')){PM.v='';pmList()}if(!has('bo'))$('bklist').textContent='';{const o=JSON.stringify([BG.i,BG.f,BG.g,BG.done]);while(BG.i>=0&&!has('bs'+BG.i))BG.i--;if(!has('bf'))BG.f=false;if(!has('bd'))BG.done=false;if(!has('bg'))BG.g=false;if(exact){BG.g=BG.g||has('bg');BG.f=BG.f||has('bf')}if(o!==JSON.stringify([BG.i,BG.f,BG.g,BG.done])){BG.err=null;guideUI()}}if(!has('ct'))tidyMore=false;set(scrOp,'sc:');scrUI();if(!has('move'))coMove='';if(!has('swat'))addCol=null;if(!has('re'))regEdit=false;if(!has('rn')&&rateNew){rateNew=false;rateUI()}if(!has('r'))regOpen='';if(!has('adv'))$('reg').querySelectorAll('details[open]').forEach(d=>d.open=false);registry()}
  if(navTab===4){if(!has('v'))docShut();if(!has('ck')&&chosen.size){chosen.clear();$('dlist').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false);docCount()}const o=docOpen,ed=docEdit;if(!has('de'))docEdit=false;if(!has('d'))docOpen='';if(ddb&&(o!==docOpen||ed!==docEdit))docFix(o)}
  if(navTab===5){if(!has('co'))dTab='월별';else if(exact)dTab='회사별';set(dOpenM,'m:');set(dOpenC,'c:');if(!has('more'))dMore=false;else if(exact)dMore=true;daysUI()}
@@ -1589,7 +1601,7 @@ addEventListener('popstate',e=>{const h=e.state;if(!h?.nav||!navOk())return;if(n
 /* 무엇을 눌러 펴거나 접었든 여기서 한꺼번에 기록한다 */
 window.addEventListener('click',()=>{navY=scrollY},true);window.addEventListener('click',()=>navSync());window.addEventListener('toggle',()=>navSync(),true);
 /* 85: 펴지는 단추는 모두 aria-expanded를 달고 있어 여기서 한꺼번에 다룬다(고급 설정 같은 details도).
-   107: 보는 것은 누른 단추가 화면의 그 자리에 그대로 있고 밑으로만 펴진다(접을 때도 같다). 글을 적는 것만 자판에 안 가리게 맨 위로 올라온다.
+   107·125: 보는 것은 그 자리에서 밑으로 펴지고, 화면에 안 들어오면 들어올 만큼만 올린다. 접을 때는 누른 단추가 제자리에 있다. 글을 적는 것은 맨 위로 올리되 밑에 빈자리가 생기지 않는 데까지만.
    맨 아래 것은 올라올 만큼 길이가 모자라서 끝에 빈자리(rpad)를 잠깐 두었다가 화면을 밀면 도로 없앤다 */
 const rpad=el('div','');rpad.id='rpad';document.body.append(rpad);let rGo=0,rAt=null;
 const rBody=()=>rpad.getBoundingClientRect().top+scrollY,rFit=y=>{rpad.style.height=Math.max(0,Math.min(innerHeight,Math.ceil(y+innerHeight-rBody())))+'px'};
@@ -1602,12 +1614,18 @@ addEventListener('click',e=>{rAt=null;const b=e.target.closest?.('[aria-expanded
 /* 110: 장부의 네 칸(기름 넣기~이 달 합계)은 열면 맨 위로 올라오고, 다 닫으면 처음 누르기 전에 보던 자리(달력)로 돌아간다 */
 const B4=['fuel','unpaid','sum','list'],b4On=()=>B4.some(f=>folds[f].on),b4Of=b=>navTab===2&&B4.includes(b.closest('h2[data-f]')?.dataset.f);let b4Y=0;
 const b4Back=()=>{rGo=0;rpad.style.height='0';scrollTo(0,Math.max(0,Math.min(b4Y,Math.floor(rBody())-innerHeight)))};
-const RTYPE=[...B4,'pm','me','rate','equip','client','ven','send','stm'],rType=b=>b.nodeName==='SUMMARY'||b.id==='popen'||b.id==='xgo'||b.classList.contains('regname')||RTYPE.includes(b.closest('h2[data-f]')?.dataset.f);
+const RTYPE=[...B4,'pm','me','rate','equip','client','ven','send','stm'],rType=b=>b.nodeName==='SUMMARY'||b.id==='popen'||b.id==='mopen'||b.id==='xgo'||b.classList.contains('regname')||RTYPE.includes(b.closest('h2[data-f]')?.dataset.f);
+/* 편 내용의 맨 밑. 표는 다음 달 줄 앞까지 */
+const rEnd=b=>{const q=x=>x.getBoundingClientRect().bottom,t=b.closest('tr');if(t){let z=t;while(z.nextElementSibling?.classList.contains('sub'))z=z.nextElementSibling;return q(z)}const h=b.closest('h2[data-f]');if(h)return q(h.nextElementSibling);const f=b.nodeName==='SUMMARY'?b.parentNode:b.closest('.fold,.dc');if(f&&(f.firstElementChild===b))return q(f);const n=b.nextElementSibling;return Math.max(q(b),n&&!n.matches('button,[aria-expanded]')&&!n.querySelector(':scope>[aria-expanded]')?q(n):0)};
+const rUp=f=>requestAnimationFrame(()=>{const h=document.querySelector(`h2[data-f=${f}]`);if(!h?.offsetParent)return;const y=Math.round(h.getBoundingClientRect().top+scrollY-8),w=Math.max(0,Math.min(y,Math.floor(rBody())-innerHeight));if(w>scrollY+2||scrollY>y+2&&f==='pm')scrollTo({top:w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+addEventListener('change',e=>{const f={bco:'send',fc:'stm'}[e.target.id];if(f&&e.target.value)rUp(f)});
 const rOn=b=>b.nodeName==='SUMMARY'?b.parentNode.open:b.getAttribute('aria-expanded')==='true';
 addEventListener('click',()=>{const a=rAt;rAt=null;if(!a)return;let c=0;const go=()=>{if(navTab!==a.t)return;const b=a.b.isConnected?a.b:rAll(a.sec,a.k)[a.n];if(!b||rOn(b)===a.on){if(c++<20)requestAnimationFrame(go);return}
  if(a.on&&b4Of(b)&&!b4On()){b4Back();return}
- const y=scrollY+b.getBoundingClientRect().top;if(a.on||!rType(b)){const w=Math.max(0,y-a.top);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w);return}
- const w=Math.max(0,Math.round(y-8));rFit(w);if(Math.abs(w-scrollY)<2)return;rGo=performance.now()+900;scrollTo({top:w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};requestAnimationFrame(go)});
+ const y=scrollY+b.getBoundingClientRect().top;if(a.on){const w=Math.max(0,y-a.top);rFit(w);if(Math.abs(w-scrollY)>.5)scrollTo(0,w);return}
+ const end=Math.max(0,Math.floor(rBody())-innerHeight),top=Math.max(0,Math.round(y-8));let w;if(rType(b))w=Math.min(top,end);
+ else{w=Math.max(0,Math.round(y-a.top));const z=rEnd(b)+scrollY+12-innerHeight;if(z>w)w=Math.max(w,Math.min(top,z));w=Math.round(Math.min(w,end))}
+ rFit(w);if(Math.abs(w-scrollY)<2)return;rGo=performance.now()+900;scrollTo({top:w,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};requestAnimationFrame(go)});
 function tab(n){n=n===true?1:n;rpad.style.height='0';rGo=0;navY=scrollY;navTab=n;navIn=true;try{tab_(n)}finally{navIn=false}navSync()}
 function tab_(n){if(n!==1)sayOff();$('saybox').hidden=n!==1||!sayOn;if(n!==1&&edFrom&&!unsaved())endEdit();if(n===1){dayTurn();dfTell()}['f','book','reg','docs','days','mg'].forEach((id,i)=>{$(id).hidden=n!==i+1;$('t'+(i+1)).setAttribute('aria-selected',n===i+1)});$('soon').hidden=n>2;$('bknag').hidden=true;$('verline').hidden=n!==3;$('awbox')?.remove();pmUI();if(n===1)paper();if(n===2)render();if(n===5)daysUI();if(n===6)mgUI();if(n===4&&ddb)draw()}
 $('t5').onclick=()=>tab(5);$('t6').onclick=()=>{mgForm=null;tab(6)};$('yprev').onclick=()=>stayAt('#ylab',()=>{dyear--;daysUI()});$('ynext').onclick=()=>stayAt('#ylab',()=>{dyear++;daysUI()});$('dco').onchange=daysUI;
@@ -1950,7 +1968,7 @@ function guideUI(){const w=$('bkg');if(!w)return;if(pmIn()&&BG.i<0){if(BG.done){
  if(BG.i>=0)out.push(bgStep());
  else if(BG.done){const c=el('div','','item bk-c');c.append(el('h3','자동 백업이 켜졌습니다'),...BG.log.map(t=>el('p','✓ '+t,'bk-ok')),el('p','이제 일보를 적으면 저절로 백업됩니다. 휴대폰을 바꿔도 그대로 가져올 수 있습니다.','mut'),bgB('확인',()=>{BG.done=false;BG.g=false;guideUI();navSync()},'p'));out.push(c)}
  else if(BG.f)out.push(fileCard());
- else{if(on){const b=bgB('',()=>{BG.g=!BG.g;guideUI();navSync()},'bk-fold');b.setAttribute('aria-expanded',BG.g);b.append(el('b','켜는 방법과 알림 다시 보기'),el('span',BG.g?'▲':'▼'));out.push(b)}
+ else{if(on){const b=bgB('',()=>{BG.g=!BG.g;guideUI();navSync()},'bk-fold');b.setAttribute('aria-expanded',BG.g);b.append(el('b','백업하는 방법과 설정'),el('span',BG.g?'▲':'▼'));out.push(b)}
   if(!on||BG.g){const c=el('div','','item bk-c'),k=(t,m,b,cl,x=[])=>{const d=el('div','',cl);d.append(el('b',t),el('p',m,'mut'),...x,b);return d},W=bgW();
    c.append(el('h3','어떻게 백업할까요?'),k('자동으로 하기','처음 한 번만 켜면 저절로 올라갑니다. 10분쯤 걸리고 이메일이 있어야 합니다. 돈은 안 듭니다.',bgB(W.s&&!bkReady()?'이어서 켜기':'차례차례 켜기',()=>{const S=[1,2,3],n=W.s&&!bkReady()?S.indexOf(W.s):0;bgGo(n?W.m||'new':'new',Math.max(0,W.m==='res'&&n?n-1:n))},'p'),'bk-k on'),k('구글 드라이브에 저장하기','쉽습니다. 대신 일주일마다 직접 눌러야 합니다. 단추를 누르면 보낼 곳을 고르는 창이 뜹니다.'+(+ls('bkfat')?` 마지막으로 한 날은 ${bkTime(ls('bkfat')).replace(/ [\d:]+$/,'')}입니다.`:''),bgB('지금 저장하기',bkFile),'bk-k',[bgOl(DRV),el('p',DRW,'due bk-n')]));out.push(c,alarmCard())}}
  const a=document.activeElement?.id,v=a&&/^bkg(id|re|tk)$/.test(a)&&$(a)?.value;w.replaceChildren(...out);w.classList.toggle('live',live);if(v&&$(a)&&!$(a).value)$(a).value=v}
@@ -1998,49 +2016,49 @@ let pmAt=0;const pmGet=async()=>{const r=await fetch('block.txt?'+Date.now(),{ca
 async function pmLook(){if(!PMP||isReq()||window.claude||pmOwn()||!navigator.onLine||Date.now()-pmAt<6e5)return;pmAt=Date.now();try{const b=(await pmGet()).includes(pmTag())?'1':'';if(b!==getLs('pmb')){ls('pmb',b);pmUI()}}catch(e){}}
 addEventListener('online',()=>{pmAt=0;pmLook()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)pmLook()});
 const pmSend=()=>talkOpen(`작업일보를 쓰려고 합니다. 제 휴대폰 번호표는 ${pmFmt(pmTag())} 입니다.`);
-async function pmTake(text,tell){const m=PMR.exec(String(text||'').replace(/\s+/g,''));if(!m){tell('복사한 글에 허락 번호가 없습니다. 받은 글을 길게 눌러 통째로 복사한 뒤 다시 눌러 주세요');return false}
+async function pmTake(text,tell){const m=PMR.exec(String(text||'').replace(/\s+/g,''));if(!m&&pmRead(text)){tell('이것은 번호표입니다. 번호표는 보내기만 하면 됩니다. 답으로 받은 긴 글(허락 번호)을 복사해서 다시 눌러 주세요');return false}if(!m){tell('복사한 글에 허락 번호가 없습니다. 받은 글을 길게 눌러 통째로 복사한 뒤 다시 눌러 주세요');return false}
  if(m[1]!==pmTag()){tell(`다른 휴대폰(${pmFmt(m[1])})의 허락 번호입니다. 이 휴대폰 번호표는 ${pmFmt(pmTag())} 입니다`);return false}
  if(!await pmVer(m[1],m[2],m[3])){tell('허락 번호가 맞지 않습니다. 글이 잘리지 않게 통째로 복사해 주세요');return false}
  if(pmLeft(m[2])<0){tell('기한이 이미 지난 허락 번호입니다. 새로 받아 주세요');return false}
  ls('pmc',m[0]);return m[2]}
 /* [붙여 넣고 열기]: 복사한 것을 바로 읽고, 휴대폰이 못 읽게 하면 붙여 넣을 칸을 내준다 */
-function pmPaste(done){const w=el('div',''),p=el('p','','due'),tell=t=>{p.textContent=t;p.hidden=!t};p.hidden=true;const go=async t=>{tell('');const e=await pmTake(t,tell);if(e)done(e)},b=bgB('붙여 넣고 열기',async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){t=null}if(t){go(t);return}if(!w.querySelector('textarea')){const a=el('textarea','');a.rows=3;a.placeholder='여기를 길게 눌러 붙여넣기';a.setAttribute('aria-label','허락 번호');a.oninput=()=>{if(a.value.replace(/\s/g,'').length>60)go(a.value)};a.style.marginTop='10px';b.after(a)}tell(t===null?'아래 칸을 길게 눌러 [붙여넣기]를 해 주세요':'복사한 글이 없습니다. 받은 글을 먼저 복사하거나, 아래 칸을 길게 눌러 붙여 넣어 주세요');w.querySelector('textarea').focus()});w.append(b,p);return w}
+function pmPaste(done){const w=el('div',''),p=el('p','','due'),tell=t=>{p.textContent=t;p.hidden=!t};p.hidden=true;const go=async t=>{tell('');const e=await pmTake(t,tell);if(e)done(e)},b=bgB('2. 받은 허락 번호 붙여 넣기',async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){t=null}if(t){go(t);return}if(!w.querySelector('textarea')){const a=el('textarea','');a.rows=3;a.placeholder='여기를 길게 눌러 붙여넣기';a.setAttribute('aria-label','허락 번호');a.oninput=()=>{if(a.value.replace(/\s/g,'').length>60)go(a.value)};a.style.marginTop='10px';b.after(a)}tell(t===null?'아래 칸을 길게 눌러 [붙여넣기]를 해 주세요':'복사한 글이 없습니다. 받은 글을 먼저 복사하거나, 아래 칸을 길게 눌러 붙여 넣어 주세요');w.querySelector('textarea').focus()});w.append(b,p);return w}
 /* 가져오기 안내(#bkg)를 번호표 화면으로 옮겨 와서 쓴다 */
 function pmBack(i=0){pmR=true;pmBk=pmBk||$('bkg');pmGate();bgGo('res',i);scrollTo(0,0)}
 function pmGate(){let g=$('pmgate');if(!g){g=el('div','');g.id='pmgate';document.body.append(g)}const c=(...x)=>{const d=el('div','','item bk-c');d.append(...x);return d};
  if(/KAKAOTALK/i.test(navigator.userAgent)){g.replaceChildren(c(el('h3','작업일보'),el('p','카카오톡 안에서는 쓸 수 없습니다. 오른쪽 아래(또는 위)의 점 세 개를 누르고 다른 브라우저로 열기를 골라 주세요.')));return}
  if(pmR){g.replaceChildren(pmBk,$('msg'));return}
  const n=el('div',pmFmt(pmTag()),'pmn'),f=el('input','');f.type='file';f.id='pmfile';f.hidden=true;f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text()),k=j._info?.pm;if(k?.p!==PMP||!k.k?.d){m.textContent='이 파일에는 허락 열쇠가 없습니다. 주인 휴대폰에서 만든 백업 파일을 골라 주세요';m.hidden=false;return}lsP('pmkey',k);await importBook(j);setTimeout(()=>location.reload(),300)}catch(e){m.textContent='백업 파일이 아닙니다';m.hidden=false}f.value=''};const m=el('p','','due');m.hidden=true;
- g.replaceChildren(c(el('h3','작업일보'),el('p','허락받은 휴대폰에서만 쓸 수 있습니다. 아래 번호표를 알려 주신 분께 보내세요.','mut'),el('p','이 휴대폰 번호표','mut'),n,bgB('번호표 보내기',pmSend,'p')),
+ g.replaceChildren(c(el('h3','작업일보'),el('p','허락받은 휴대폰에서만 쓸 수 있습니다. 아래 번호표를 알려 주신 분께 보내세요.','mut'),el('p','이 휴대폰 번호표','mut'),n,bgB('1. 번호표 보내기',pmSend,'p')),
   c(el('h3','허락 번호를 받으셨으면'),el('p','받은 글을 길게 눌러 복사한 뒤 누르세요.','mut'),pmPaste(()=>{location.reload()})),el('p','지금은 기록이 하나도 안 만들어집니다.','mut pmc'),c(el('h3','앱 주인이십니까?'),el('p','휴대폰을 바꾸셨거나 기록이 지워졌으면 백업에서 되살릴 수 있습니다.','mut'),bgB('깃허브 백업에서 가져오기',()=>pmBack()),bgB('백업 파일에서 가져오기',()=>f.click()),m,f),$('msg'))}
 /* 장부 맨 위 알림: 끝나기 7일 전부터, 끝난 뒤, 막혔을 때 */
-function pmUI(){const w=$('pmnag');if(!w)return;const s=pmState(),on=!!PMP&&(navTab===2&&/soon|end|block|need/.test(s.k)||navTab===1&&/end|block|need/.test(s.k)&&!edFrom);w.hidden=!on;if(!on){w.textContent='';w.dataset.k='';return}const key=[s.k,s.e,s.n].join();if(w.dataset.k===key&&w.firstChild)return;w.dataset.k=key;const d=el('div','','item bk-c '+(s.k==='soon'?'bk-warn':'bk-bad')),sd=bgB('번호표 보내기',pmSend);
+function pmUI(){const w=$('pmnag');if(!w)return;const s=pmState(),on=!!PMP&&(navTab===2&&/soon|end|block|need/.test(s.k)||navTab===1&&/end|block|need/.test(s.k)&&!edFrom);w.hidden=!on;if(!on){w.textContent='';w.dataset.k='';return}const key=[s.k,s.e,s.n].join();if(w.dataset.k===key&&w.firstChild)return;w.dataset.k=key;const d=el('div','','item bk-c '+(s.k==='soon'?'bk-warn':'bk-bad')),sd=bgB(s.k==='block'?'번호표 보내기':'1. 번호표 보내기',pmSend),my=()=>[el('p','이 휴대폰 번호표','mut'),el('div',pmFmt(pmTag()),'pmn')];
  const keep='지난 기록 보기, 확인서 보내기, 백업은 그대로 됩니다.',ps=()=>pmPaste(e=>{say(e==='000000'?'이제 계속 쓸 수 있습니다':`${pmSayD(e)} 쓸 수 있습니다`);pmUI()});
- if(s.k==='soon')d.append(el('b',s.n?`허락 기한이 ${s.n}일 남았습니다`:'허락 기한이 오늘까지입니다'),el('p',`${pmSayD(s.e)} 쓸 수 있습니다. 더 쓰시려면 번호표를 보내 새 허락 번호를 받으세요.`,'mut'),sd,ps());
- else if(s.k==='need'){d.className='item bk-c bk-warn';d.append(el('b',`${pmSayD(s.e).slice(6)} 허락 번호를 받아 주세요`),el('p',`아래 [번호표 보내기]를 눌러 앱을 알려 주신 분께 보내면 허락 번호를 보내 드립니다. 한 번만 하면 됩니다. ${s.n?s.n+'일 남았습니다.':'오늘까지입니다.'}`,'mut'),sd,ps())}
- else if(s.k==='need-stop')d.append(el('b','허락 번호가 있어야 새 일보를 적습니다'),el('p','번호표를 보내 허락 번호를 받으세요. '+keep,'mut'),sd,ps());
- else if(s.k==='end')d.append(el('b','허락 기한이 끝났습니다'),el('p','새 일보는 못 적습니다. '+keep,'mut'),sd,ps());
+ if(s.k==='soon')d.append(el('b',s.n?`허락 기한이 ${s.n}일 남았습니다`:'허락 기한이 오늘까지입니다'),el('p',`${pmSayD(s.e)} 쓸 수 있습니다. 더 쓰시려면 번호표를 보내 새 허락 번호를 받으세요.`,'mut'),...my(),sd,ps());
+ else if(s.k==='need'){d.className='item bk-c bk-warn';d.append(el('b',`${pmSayD(s.e).slice(6)} 허락 번호를 받아 주세요`),el('p',`번호표를 앱을 알려 주신 분께 보내면, 허락 번호를 답으로 보내 드립니다. 그것을 복사해서 넣으면 끝입니다. 한 번만 하면 됩니다. ${s.n?s.n+'일 남았습니다.':'오늘까지입니다.'}`,'mut'),...my(),sd,ps())}
+ else if(s.k==='need-stop')d.append(el('b','허락 번호가 있어야 새 일보를 적습니다'),el('p','번호표를 보내 허락 번호를 받으세요. '+keep,'mut'),...my(),sd,ps());
+ else if(s.k==='end')d.append(el('b','허락 기한이 끝났습니다'),el('p','새 일보는 못 적습니다. '+keep,'mut'),...my(),sd,ps());
  else d.append(el('b','이 휴대폰은 새로 적는 것이 막혔습니다'),el('p','앱을 알려 주신 분께 물어보세요. '+keep,'mut'),sd);w.replaceChildren(d)}
 /* ---- 주인 휴대폰: 열쇠 만들기, 허락해 주기, 명단 ---- */
 const PM={v:'',t:'',n:'',m:null,b:'',c:null,x:''};
 const pmShow=()=>{const h=document.querySelector('h2[data-f=pm]'),on=!!pmKey();[h,h.nextElementSibling].forEach(x=>x.classList.toggle('soff',!on))};
 async function pmMake(b){if(pmKey())return;b.disabled=true;try{const k=await crypto.subtle.generateKey(PMQ,true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey),p=j.x+j.y;if(p.length!==86)throw 0;pmSave({k:{kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d},p,c:Date.now(),l:[]});pmShow();$('awbox')?.remove();folds.pm.open(true);navSync();document.querySelector('h2[data-f=pm]').scrollIntoView({block:'start'})}catch(e){b.disabled=false;say('열쇠를 만들지 못했습니다. 앱을 닫았다 열고 다시 눌러 주세요')}}
 async function pmSign(t,e){const k=pmKey(),q=await crypto.subtle.importKey('jwk',{...k.k,ext:true},PMQ,false,['sign']),s=b64e(new Uint8Array(await crypto.subtle.sign(PMS,q,pmMsg(t,e))));if(!await pmVer(t,e,s))throw 0;return`J${t}${e}.${s}`}
-const pmText=x=>`작업일보 허락 번호입니다.\n이 글을 통째로 복사해서 작업일보에서 [붙여 넣고 열기]를 누르세요.\n(${x.e==='000000'?'기한 없이 계속':pmSayD(x.e)} 쓸 수 있습니다)\n\n#${x.c}`;
-const pmGo=v=>{PM.v=v;pmList();navSync();const y=document.querySelector('h2[data-f=pm]').getBoundingClientRect().top+scrollY-8;if(scrollY>y)scrollTo(0,y)};
+const pmText=x=>`작업일보 허락 번호입니다.\n이 글을 통째로 복사해서 작업일보에서 [2. 받은 허락 번호 붙여 넣기]를 누르세요.\n(${x.e==='000000'?'기한 없이 계속':pmSayD(x.e)} 쓸 수 있습니다)\n\n#${x.c}`;
+const pmGo=v=>{PM.v=v;pmList();navSync();const y=document.querySelector('h2[data-f=pm]').getBoundingClientRect().top+scrollY-8;if(v)rUp('pm');else if(scrollY>y)scrollTo(0,y)};
 const pmCopy=(t,ok)=>navigator.clipboard?.writeText(t).then(()=>say(ok)).catch(()=>say('복사하지 못했습니다. 글을 길게 눌러 복사해 주세요'));
 const pmOff=()=>pmKey().l.filter(x=>x.off).map(x=>x.t).sort();let pmNet=null;
 function pmList(){const box=$('pm'),K=pmKey();if(!box||!K||!folds.pm?.on)return;const c=(...x)=>{const d=el('div','','bk-c pmk');d.append(...x);return d},live=K.l.filter(x=>!x.off);folds.pm.note(PMP===K.p&&live.length?live.length+'대':'');
  const bk=Math.max(bkOn()&&+ls('bkat')>K.c?+ls('bkat'):0,+ls('bkfat')>K.c?+ls('bkfat'):0),safe=c(el('b','허락 열쇠 백업'),el('p',bk?`백업됨 · ${bkTime(bk)}`:'아직 백업이 안 됐습니다. 휴대폰을 잃어버리면 열쇠도 없어집니다.',bk?'mut':'due'),...(bk&&bkOn()?[el('p',`깃허브 저장소: ${ls('ghrepo')}`,'pmx'),el('p','휴대폰을 잃어버리면 이 이름과 깃허브 비밀번호로 되살립니다. 종이에 적어 두세요.','mut')]:[]),...(bk?[]:[bgB('지금 백업하기',()=>{if(bkOn())bkRun(true).then(pmList);else bgOpen(()=>{if(+ls('bkfat'))bkFile();else guideUI()})})]));
  if(PMP!==K.p){const t='WLK1.'+K.p;box.replaceChildren(c(el('b',PMP?'이 앱에 맞는 열쇠가 아닙니다':'허락 열쇠를 만들었습니다'),el('p',PMP?'주인 휴대폰의 열쇠만 쓸 수 있습니다.':'아래 [확인 글자 복사]를 누르고, 클로드 방에 붙여 넣어 보내 주세요. 그러면 잠그는 파일을 만들어 드립니다. 그 파일을 올리기 전에는 아무것도 안 잠깁니다.','mut'),...(PMP?[]:[el('div',t,'pmx'),bgB('확인 글자 복사',()=>pmCopy(t,'복사했습니다. 클로드 방에 붙여 넣어 보내 주세요'),'p'),el('p','이 글자는 남이 봐도 괜찮습니다. 비밀 열쇠는 화면에 나오지 않고 이 휴대폰에만 있습니다.','mut')])),safe);return}
  if(PM.v==='code'&&PM.c){const x=PM.c;box.replaceChildren(c(el('h3',`${x.n}님 허락 번호`),el('p',`${pmFmt(x.t)} 휴대폰에서만 됩니다. 남에게 알려 줘도 다른 휴대폰은 안 열립니다. ${x.e==='000000'?'기한 없이 계속':pmSayD(x.e)} 쓸 수 있습니다.`,'mut'),el('div',pmText(x),'pmx'),bgB('카톡·문자로 보내기',()=>talkOpen(pmText(x)),'p'),bgB('복사하기',()=>pmCopy(pmText(x),'복사했습니다')),bgB('명단 보기',()=>pmGo(''))));return}
- if(PM.v==='form'){const t=el('input',''),n=el('input',''),g=el('div','','pmg'),d=el('p','','mut'),w=el('p','','due');t.id='pmt';n.id='pmn';t.autocomplete=n.autocomplete='off';t.value=PM.t;n.value=PM.n;t.placeholder='예: 7K2M-94QX';n.placeholder='예: 김기사';const L=(s,i)=>{const l=el('label',s);l.htmlFor=i;return l},end=()=>PM.m===null?null:PM.m?pmAdd(PM.b||today(),PM.m):'';
+ if(PM.v==='form'){const t=el('input',''),n=el('input',''),g=el('div','','pmg'),d=el('p','','mut'),w=el('p','','due'),yes=()=>{w.textContent='번호표가 맞습니다';w.className='pmok'},no=x=>{w.textContent=x;w.className='due'};t.id='pmt';n.id='pmn';t.autocomplete=n.autocomplete='off';t.value=PM.t;n.value=PM.n;t.placeholder='예: 7K2M-94QX';n.placeholder='예: 김기사';const L=(s,i)=>{const l=el('label',s);l.htmlFor=i;return l},end=()=>PM.m===null?null:PM.m?pmAdd(PM.b||today(),PM.m):'';
   const see=()=>{[...g.children].forEach(b=>b.setAttribute('aria-pressed',PM.m!==null&&+b.dataset.m===PM.m));const e=end();d.textContent=e===null?'기한을 골라 주세요.':e?`${pmSayD(pmE(e))} 쓸 수 있습니다.`:'끝나는 날 없이 계속 쓸 수 있습니다.'};
   [1,2,3,4,5,6,7,8,9,10,11,12,0].forEach(m=>{const b=bgB(m?m+'개월':'계속',()=>{PM.m=m;see()},m?'':'w');b.dataset.m=m;g.append(b)});
-  t.oninput=()=>{PM.t=t.value;const r=pmRead(t.value);w.textContent=!r&&t.value.replace(/[^0-9A-Za-z]/g,'').length>=8?'번호표가 맞지 않습니다. 받은 글을 다시 봐 주세요':'';if(r&&t.value!==pmFmt(r)){t.value=PM.t=pmFmt(r);w.textContent=''}};n.oninput=()=>{PM.n=n.value};
-  const ps=bgB('복사한 번호표 넣기',async()=>{let x='';try{x=await navigator.clipboard.readText()}catch(e){}const r=pmRead(x);if(r){t.value=PM.t=pmFmt(r);w.textContent='';say('번호표를 넣었습니다')}else{w.textContent='복사한 글에서 번호표를 못 찾았습니다. 칸을 길게 눌러 붙여 넣거나 직접 적어 주세요';t.focus()}});
-  const go=bgB('허락 번호 만들기',async()=>{const r=pmRead(PM.t),nm=PM.n.trim(),e=end();if(!r){w.textContent='받은 번호표 여덟 글자를 넣어 주세요';t.focus();return}if(!nm){say('쓰는 사람 이름을 적어 주세요');n.focus();return}if(e===null){say('기한을 골라 주세요');return}go.disabled=true;try{const c=await pmSign(r,pmE(e)),K=pmKey(),x={t:r,n:nm,e:pmE(e),c,at:today()};pmSave({...K,l:[x,...K.l.filter(y=>y.t!==r)]});Object.assign(PM,{c:x,t:'',n:'',m:null,b:''});pmGo('code')}catch(q){go.disabled=false;say('만들지 못했습니다. 다시 눌러 주세요')}},'p');
-  see();box.replaceChildren(c(el('h3','휴대폰 허락해 주기'),L('받은 번호표','pmt'),t,ps,w,L('쓰는 사람 이름','pmn'),n,el('label',PM.b?`늘리는 기한 (${pmSayD(pmE(PM.b))} 뒤로)`:'기한'),g,d,go));return}
+  t.oninput=()=>{PM.t=t.value;const r=pmRead(t.value);if(r){if(t.value!==pmFmt(r))t.value=PM.t=pmFmt(r);yes()}else no(t.value.replace(/[^0-9A-Za-z]/g,'').length>=8?'번호표가 맞지 않습니다. 받은 글을 다시 봐 주세요':'')};n.oninput=()=>{PM.n=n.value};
+  const ps=bgB('복사한 번호표 넣기',async()=>{let x='';try{x=await navigator.clipboard.readText()}catch(e){}const r=pmRead(x);if(r){t.value=PM.t=pmFmt(r);yes();say('번호표를 넣었습니다')}else if(pmRead(t.value)){yes();say('적어 두신 번호표가 맞습니다. 그대로 두시면 됩니다')}else{no('복사한 글에서 번호표를 못 찾았습니다. 칸을 길게 눌러 붙여 넣거나 직접 적어 주세요');t.focus()}});
+  const go=bgB('허락 번호 만들기',async()=>{const r=pmRead(PM.t),nm=PM.n.trim(),e=end();if(!r){no('받은 번호표 여덟 글자를 넣어 주세요');t.focus();return}if(!nm){say('쓰는 사람 이름을 적어 주세요');n.focus();return}if(e===null){say('기한을 골라 주세요');return}go.disabled=true;try{const c=await pmSign(r,pmE(e)),K=pmKey(),x={t:r,n:nm,e:pmE(e),c,at:today()};pmSave({...K,l:[x,...K.l.filter(y=>y.t!==r)]});Object.assign(PM,{c:x,t:'',n:'',m:null,b:''});pmGo('code')}catch(q){go.disabled=false;say('만들지 못했습니다. 다시 눌러 주세요')}},'p');
+  if(pmRead(t.value))yes();see();box.replaceChildren(c(el('h3','휴대폰 허락해 주기'),L('받은 번호표','pmt'),t,ps,w,L('쓰는 사람 이름','pmn'),n,el('label',PM.b?`늘리는 기한 (${pmSayD(pmE(PM.b))} 뒤로)`:'기한'),g,d,go));return}
  const rows=K.l.map(x=>{const r=el('div','','pmr'),l=pmLeft(x.e),a=el('button','','pma'),bs=el('div',''),st=x.off?`막음 · ${+x.off.slice(5,7)}월 ${+x.off.slice(8)}일`:l<0?`기한 끝남 · ${pmSayD(x.e).replace('까지','')}`:l<=7?`${l?l+'일 남음':'오늘까지'} · ${pmSayD(x.e)}`:pmSayD(x.e);a.type='button';a.append(el('b',x.n),el('small',st,x.off||l<=7?'due':''));a.setAttribute('aria-label',x.n+' 허락 번호 보기');a.onclick=()=>{PM.c=x;pmGo('code')};
   const set=v=>{const K=pmKey();pmSave({...K,l:K.l.map(y=>y.t===x.t?{...y,off:v}:y)});PM.x='';pmNet=null;pmList()};
   if(x.off)bs.append(bgB('풀기',()=>set('')));else{if(x.e!=='000000')bs.append(bgB('늘리기',()=>{Object.assign(PM,{t:pmFmt(x.t),n:x.n,m:null,b:l>0?pmDay(x.e):''});pmGo('form')}));const k=PM.x===x.t;bs.append(bgB(k?'정말 막기':'막기',()=>{if(k)set(today());else{PM.x=x.t;pmList()}},'pmb'))}r.append(a,bs);return r});
@@ -2072,7 +2090,7 @@ async function bkMore(){const box=$('bklist'),wait=el('p','불러오는 중입�
 async function bkSee(ref,when){const box=$('bklist');box.replaceChildren(el('p','불러오는 중입니다…','mut'));
  try{const n=JSON.parse(await bkApi(bkUrl+'?ref='+ref,{raw:true}));delete n._info;if(!Object.keys(n).length||!Object.values(n).every(o=>o&&(o.kind||typeof o.date==='string'&&typeof o.company==='string')))throw new Error('백업 내용을 읽지 못했습니다');
   const J=JSON.stringify,cmp=()=>{const m=JSON.parse(getLs('worklogs')||'{}');return{m,gone:Object.keys(m).filter(k=>!(k in n)),back:Object.keys(n).filter(k=>!(k in m)),chg:Object.keys(n).filter(k=>k in m&&J(m[k])!==J(n[k]))}},c=cmp(),
-   name=o=>o.date&&!o.kind?`${+o.date.slice(5,7)}월 ${+o.date.slice(8)}일 ${o.company||''}`.trim():({inv:'청구서',co:'거래처',eq:'장비',plan:'약속',rate:'일대표',stp:'도장'})[o.kind]||'장비 기록',
+   name=o=>o.date&&!o.kind?`${+o.date.slice(5,7)}월 ${+o.date.slice(8)}일 ${o.company||''}`.trim():({inv:'청구서',co:'거래처',eq:'장비',plan:'약속',memo:'메모',rate:'일대표',stp:'도장'})[o.kind]||'장비 기록',
    line=(t,ks,S)=>{const d=el('div','','item');d.append(el('b',`${t} ${ks.length}건`),el('div',ks.slice(0,6).map(k=>name(S[k])).join(', ')+(ks.length>6?' …':''),'mut'));return ks.length?[d]:[]};
   const no=el('button','그만두기'),go=el('button','그때로 되돌리기','p'),r=el('div','','row'),same=!c.gone.length&&!c.back.length&&!c.chg.length;no.type=go.type='button';no.onclick=()=>{box.textContent=''};r.append(no,...(same?[]:[go]));
   go.onclick=async()=>{go.disabled=no.disabled=true;go.textContent='되돌리는 중…';const w=await bkRun();
@@ -2400,7 +2418,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2027-01-01 08:10';
+const VER='2027-01-01 11:53';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
