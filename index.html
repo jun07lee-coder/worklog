@@ -70,7 +70,7 @@ main>h1{display:none}
 #mg .ym{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:16px}#mg .ym>:not(:first-child){text-align:right;white-space:nowrap}#mg .ym.h{border:0;font-size:14px;color:var(--mut);padding-bottom:4px}#mg .fb h3{font-size:16px;margin:14px 0 4px}
 #prt{display:none}@page{size:A4;margin:0}
 @media print{html,body{background:#fff!important;margin:0!important;padding:0!important}body.pr>*:not(#prt){display:none!important}body.pr>#prt{display:block}#prt img{display:block;width:210mm;height:296mm;object-fit:contain;break-after:page}#prt img:last-child{break-after:auto}}
-#newver{display:flex;align-items:center;gap:10px;background:#17181a;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:17px}#newver[hidden]{display:none}#newver b{flex:1;line-height:1.35}#newver button{width:auto;flex:none;margin:0;padding:11px 14px;background:var(--acc);color:#17181a;border:0}#verline{text-align:center;margin:18px 0 4px;font-size:15px}
+#newver{display:flex;align-items:center;gap:10px;background:#17181a;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:17px}#newver[hidden]{display:none}#newver b{flex:1;line-height:1.35}#newver button{width:auto;flex:none;margin:0;padding:11px 14px;background:var(--acc);color:#17181a;border:0}#verline{white-space:pre-line;text-align:center;margin:18px 0 4px;font-size:15px}
 .k1{--c:#f09a93}.k2{--c:#8fbcee}.k3{--c:#8fd0a6}.k4{--c:#c0a3ea}.k5{--c:#b7bec8}.k6{--c:#86d3cf}.k7{--c:#e8a9cf}
 h2.fd{margin:10px 0 0}.fh{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0}.fd .fh{min-height:58px;padding:6px 14px;font-size:18px;font-weight:700;background:var(--c);color:#17181a;border:0;border-radius:10px}.fd .fh[aria-expanded=true]{border-radius:10px 10px 0 0}.fh i{font-style:normal;font-size:22px;flex:none}.fh b{flex:1;min-width:0}.fd .fh span{font-size:15px;font-weight:600;text-align:right;white-space:pre-line;line-height:1.35}
 .fd+.fb{padding:10px 10px 14px;border:2px solid var(--c);border-top:0;border-radius:0 0 10px 10px;background:var(--card);background:color-mix(in srgb,var(--c) 20%,var(--card))}.fd+.fb>.btn:not(.p){border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -2472,7 +2472,7 @@ b2Load();stampUI();stampUI('2');
 function start(d){blank();if(d?.v){editId=d.editId;fill(d.v)}connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 /* 새 버전 알림: 올라와 있는 파일의 VER가 이 앱보다 뒤면 맨 위에 알린다 */
-const VER='2027-01-01 19:49';
+const VER='2027-01-02 17:47';
 const verText=v=>`${+v.slice(5,7)}월 ${+v.slice(8,10)}일 ${v.slice(11)}`;
 let verAt=0;
 async function verLook(){const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)return'';return /const VER='(\d{4}-\d\d-\d\d \d\d:\d\d)'/.exec(await r.text())?.[1]||''}
@@ -2480,7 +2480,9 @@ async function verCheck(){if(!/^https?:$/.test(location.protocol)||!navOk()||!na
 $('newver').lastChild.onclick=e=>{const b=e.currentTarget;if(unsaved()&&!b.dataset.ok){b.dataset.ok='1';$('newver').firstChild.textContent='저장 안 한 내용이 있습니다. 그래도 바꾸려면 한 번 더';return}b.textContent='바꾸는 중…';location.reload()};
 setTimeout(verCheck,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 /* 저장공간이 모자랄 때 브라우저가 장부를 정리하지 못하게 부탁한다 */
-const verLine=()=>{$('verline').textContent=`이 앱은 ${verText(VER)} 것입니다`+(verSafe?' · 장부 보호 켜짐':'')};let verSafe=false;verLine();
+const verLine=()=>{$('verline').textContent=`이 앱은 ${verText(VER)} 것입니다`+(verSafe?' · 장부 보호 켜짐':'')+(window.caches?(verOff?'\n인터넷이 안 되는 곳에서도 열립니다':'\n인터넷 없이 열기는 아직 준비가 안 됐습니다'):'')};let verSafe=false,verOff=false;verLine();
+/* sw.js가 화면 한 벌을 휴대폰에 두었나 */
+const offLook=async()=>{try{const on=!!navigator.serviceWorker?.controller&&!!await caches.match(new URL('./',location).href);if(on!==verOff){verOff=on;verLine()}}catch(e){}};if(window.caches){offLook();[2e3,8e3,2e4].forEach(t=>setTimeout(offLook,t))}
 $('verline').onclick=()=>{let b=$('awbox');if(b){b.remove();return}b=el('div','');b.append(el('p',['(나갔다 온 기록)',...lsJ('awlog',[]).slice().reverse()].join('\n'),'mut'));b.id='awbox';b.firstChild.style.cssText='white-space:pre-line;font-size:14px;text-align:center';if(PMP&&!pmOwn()){const c=pmCode();b.prepend(el('p',`이 휴대폰 번호표 ${pmFmt(pmTag())} · ${c?pmSayD(c.e):/^need|gate/.test(pmState().k)?'허락 번호를 아직 안 넣었습니다':'계속'}`,'mut pmc'))}if(!PMP&&!pmKey()&&window.crypto?.subtle){const k=bgB('허락 열쇠 만들기',()=>pmMake(k));b.append(el('p','앱 주인만 누르세요. 허락받은 휴대폰만 쓰게 하는 열쇠를 이 휴대폰에 만듭니다.','mut pmc'),k)}$('verline').after(b)};
 async function keepSafe(){const s=navigator.storage;if(verSafe||!s?.persist||!logs.length||!navOk())return;try{verSafe=await s.persisted()||await s.persist();verLine()}catch(e){}}
 setTimeout(keepSafe,1500);window.addEventListener('click',()=>{if(!verSafe)keepSafe()},{once:true});
